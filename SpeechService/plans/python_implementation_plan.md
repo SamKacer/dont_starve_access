@@ -1,5 +1,7 @@
 # Speech Service Implementation Plan
 
+(This plan has been completed)
+
 1. Replace the placeholder `main()` in `main.py` with a standard-library HTTP server. No additional web framework dependency is needed.
 
 2. Add CLI parsing for `--port`, defaulting to `8080`, and reject invalid port values outside `1-65535`.
