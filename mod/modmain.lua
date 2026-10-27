@@ -23,7 +23,7 @@ local function Speak(text)
 end
 
 local function HookMenuButton(button)
-    if button.dont_starve_access_speech_hooked then
+    if button.dont_starve_access_speech_hooked or button.GetText == nil then
         return
     end
 
@@ -41,7 +41,25 @@ local function HookMenuButton(button)
             return
         end
 
-        Speak(self:GetText())
+        local text = self:GetText()
+        if self.IsEnabled and not self:IsEnabled() then
+            text = text .. ", unavailable"
+        end
+        Speak(text)
+    end
+end
+
+local function HookNamedWidget(widget, label)
+    if widget.dont_starve_access_speech_hooked then
+        return
+    end
+
+    widget.dont_starve_access_speech_hooked = true
+
+    local original_on_gain_focus = widget.OnGainFocus
+    widget.OnGainFocus = function(self, ...)
+        original_on_gain_focus(self, ...)
+        Speak(label)
     end
 end
 
@@ -76,3 +94,67 @@ MainScreen.ShowMenu = function(self, ...)
 
     return original_show_menu(self, ...)
 end
+
+-- The Play screen displays custom save-slot widgets rather than ordinary Menu
+-- buttons. Hook them at creation so each keyboard focus move announces both
+-- the slot number and the visible save description.
+local LoadGameScreen = GLOBAL.require("screens/loadgamescreen")
+local original_make_save_tile = LoadGameScreen.MakeSaveTile
+
+LoadGameScreen.MakeSaveTile = function(self, slotnum)
+    local tile = original_make_save_tile(self, slotnum)
+    local label = "Save slot " .. tostring(slotnum) .. ": " .. tile.text:GetString()
+
+    local original_on_gain_focus = tile.OnGainFocus
+    tile.OnGainFocus = function(widget, ...)
+        original_on_gain_focus(widget, ...)
+        if self.dont_starve_access_active then
+            Speak(label)
+        end
+    end
+
+    return tile
+end
+
+local original_load_game_on_become_active = LoadGameScreen.OnBecomeActive
+LoadGameScreen.OnBecomeActive = function(self, ...)
+    self.dont_starve_access_active = true
+    return original_load_game_on_become_active(self, ...)
+end
+
+AddClassPostConstruct("screens/loadgamescreen", function(screen)
+    -- Cancel and Morgue are constructed with the menu, so they need a
+    -- post-construction hook. Save tiles were already hooked above.
+    for _, button in ipairs(screen.bmenu.items) do
+        HookMenuButton(button)
+    end
+end)
+
+-- Selecting an empty save slot opens NewGameScreen. Its standard text buttons
+-- are created in its constructor, and its DLC selectors are custom widgets.
+local NewGameScreen = GLOBAL.require("screens/newgamescreen")
+local original_make_dlc_button = NewGameScreen.MakeDLCButton
+
+local DLC_NAMES = {}
+local function AddDLCName(dlc_index, name)
+    if dlc_index ~= nil then
+        DLC_NAMES[dlc_index] = name
+    end
+end
+
+AddDLCName(GLOBAL.MAIN_GAME, "Base game")
+AddDLCName(GLOBAL.REIGN_OF_GIANTS, "Reign of Giants")
+AddDLCName(GLOBAL.CAPY_DLC, "Shipwrecked")
+AddDLCName(GLOBAL.PORKLAND_DLC, "Hamlet")
+
+NewGameScreen.MakeDLCButton = function(self, dlc_index, dlc_icon)
+    local button = original_make_dlc_button(self, dlc_index, dlc_icon)
+    HookNamedWidget(button, DLC_NAMES[dlc_index] or "World type")
+    return button
+end
+
+AddClassPostConstruct("screens/newgamescreen", function(screen)
+    for _, button in ipairs(screen.menu.items) do
+        HookMenuButton(button)
+    end
+end)

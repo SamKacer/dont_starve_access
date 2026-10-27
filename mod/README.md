@@ -14,6 +14,10 @@ currently focused menu item's visible text to the local speech service at
 - Moving keyboard focus to another menu item announces that item.
 - The game keeps its existing keyboard controls and visual focus behavior; the
   mod only observes focus and sends speech requests.
+- After selecting **Play!**, each save tile is announced as, for example,
+  `Save slot 1: New Game` or `Save slot 2: Survival 1-6`.
+- Selecting an empty slot opens the New Game screen, where its text buttons
+  (including **Start**) and DLC/world-type selectors are announced.
 
 ## Install without the Mods menu
 
@@ -42,5 +46,6 @@ result.
 
 ## Scope
 
-This iteration handles standard menu buttons. It does not yet announce custom
-dialogs, world-selection screens, or in-game UI.
+This iteration handles standard menu buttons, save slots, and the New Game
+screen's world-type selectors. It does not yet announce custom dialogs,
+world-selection screens, or in-game UI.
