@@ -1,5 +1,5 @@
 -- Don't Starve Access -- original single-player Don't Starve.
--- Announce the focused main-menu item through the local speech bridge.
+-- Announce focused standard-menu items through the local speech bridge.
 
 local SPEECH_URL = "http://127.0.0.1:8080/speak"
 
@@ -8,7 +8,7 @@ local function Speak(text)
         return
     end
 
-    print("[Don't Starve Access] Speaking main-menu item: " .. text)
+    print("[Don't Starve Access] Speaking menu item: " .. text)
 
     GLOBAL.TheSim:QueryServer(
         SPEECH_URL,
@@ -32,32 +32,47 @@ local function HookMenuButton(button)
     local original_on_gain_focus = button.OnGainFocus
     button.OnGainFocus = function(self, ...)
         original_on_gain_focus(self, ...)
+
+        -- MainScreen first focuses the first internally-added item while it is
+        -- constructing its reversed list. That is Exit, not the item players
+        -- receive focus on after the frontend becomes active.
+        if self.parent.dont_starve_access_skip_next_focus_announcement then
+            self.parent.dont_starve_access_skip_next_focus_announcement = nil
+            return
+        end
+
         Speak(self:GetText())
     end
 end
 
-local function HookMainMenu(screen)
-    for _, button in ipairs(screen.menu.items) do
+-- MainScreen creates its menu buttons through Menu:AddItem. Decorating the
+-- button immediately after creation means the game's first SetFocus call is
+-- announced normally; no unreliable manual lookup of the focused item is
+-- needed. This also handles every later item, including the final one.
+AddClassPostConstruct("widgets/menu", function(menu)
+    local original_add_item = menu.AddItem
+
+    menu.AddItem = function(self, ...)
+        local button = original_add_item(self, ...)
         HookMenuButton(button)
-    end
-end
-
-AddClassPostConstruct("screens/mainscreen", function(screen)
-    -- The initial main menu is already built by MainScreen's constructor.
-    HookMainMenu(screen)
-
-    local original_show_menu = screen.ShowMenu
-    screen.ShowMenu = function(self, ...)
-        original_show_menu(self, ...)
-        HookMainMenu(self)
+        return button
     end
 
-    -- Its first item gained focus before the hook was installed, so announce it
-    -- once explicitly. Later keyboard focus changes use the wrapped handler.
-    local focused = screen.menu:GetDeepestFocus()
-    if focused then
-        Speak(focused:GetText())
-    end
-
-    print("[Don't Starve Access] Main-menu speech hooks installed.")
+    print("[Don't Starve Access] Menu speech hook installed.")
 end)
+
+-- MainScreen builds its initial list in reverse order, then enables reverse
+-- focus afterward. Mark only that construction-time SetFocus call so the
+-- temporary Exit focus is not announced. MainScreen's later activation focuses
+-- Play! and is announced normally.
+local MainScreen = GLOBAL.require("screens/mainscreen")
+local original_show_menu = MainScreen.ShowMenu
+
+MainScreen.ShowMenu = function(self, ...)
+    if not self.dont_starve_access_initial_menu_created then
+        self.dont_starve_access_initial_menu_created = true
+        self.menu.dont_starve_access_skip_next_focus_announcement = true
+    end
+
+    return original_show_menu(self, ...)
+end

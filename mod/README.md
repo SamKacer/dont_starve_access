@@ -4,11 +4,14 @@ Early accessibility prototype for the original single-player Don't Starve.
 
 ## Current behavior
 
-At the main menu, the mod sends the currently focused menu item's visible text
-to the local speech service at `http://127.0.0.1:8080/speak`.
+At menus built with the game's standard `Menu` widget, the mod sends the
+currently focused menu item's visible text to the local speech service at
+`http://127.0.0.1:8080/speak`.
 
-- The initially focused item is announced once when the main menu opens.
-- Moving keyboard focus to another main-menu item announces that item.
+- The initially focused item is announced when the frontend activates it. An
+  internal temporary focus used while building the reversed main-menu list is
+  ignored.
+- Moving keyboard focus to another menu item announces that item.
 - The game keeps its existing keyboard controls and visual focus behavior; the
   mod only observes focus and sends speech requests.
 
@@ -33,10 +36,11 @@ Use PowerShell to read relevant log entries without navigating the game UI:
 Select-String -LiteralPath 'C:\Users\samue\Documents\Klei\DoNotStarve\log.txt' -Pattern "Don't Starve Access|LUA ERROR|dont_starve_access"
 ```
 
-A successful startup logs `Main-menu speech hooks installed.` Each focus change
-logs the text submitted to the speech service and the asynchronous HTTP result.
+A successful startup logs `Menu speech hook installed.` Each focus change logs
+`Speaking menu item:` followed by the submitted text and the asynchronous HTTP
+result.
 
 ## Scope
 
-This iteration handles only main-menu buttons. It does not yet announce
-submenus, dialogs, world-selection screens, or in-game UI.
+This iteration handles standard menu buttons. It does not yet announce custom
+dialogs, world-selection screens, or in-game UI.
