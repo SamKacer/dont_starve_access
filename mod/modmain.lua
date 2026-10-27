@@ -1,6 +1,8 @@
 -- Don't Starve Access -- original single-player Don't Starve.
 -- Announce focused standard-menu items through the local speech bridge.
 
+local require = GLOBAL.require
+
 local SPEECH_URL = "http://127.0.0.1:8080/speak"
 
 local function Speak(text)
@@ -20,6 +22,18 @@ local function Speak(text)
         "POST",
         text
     )
+end
+
+-- patch buttons to speak their text on gain focus
+local Button = require "widgets/button" 
+if not Button.dont_starve_access_patched then
+    Button.dont_starve_access_patched = true
+
+    local original_button_OnGainFocus = Button.OnGainFocus
+    Button.OnGainFocus = function(self, ...)
+        original_button_OnGainFocus(self, ...)
+        Speak(self:GetText())
+    end
 end
 
 local function HookMenuButton(button)
@@ -72,7 +86,7 @@ AddClassPostConstruct("widgets/menu", function(menu)
 
     menu.AddItem = function(self, ...)
         local button = original_add_item(self, ...)
-        HookMenuButton(button)
+        --HookMenuButton(button)
         return button
     end
 
@@ -126,7 +140,7 @@ AddClassPostConstruct("screens/loadgamescreen", function(screen)
     -- Cancel and Morgue are constructed with the menu, so they need a
     -- post-construction hook. Save tiles were already hooked above.
     for _, button in ipairs(screen.bmenu.items) do
-        HookMenuButton(button)
+        --HookMenuButton(button)
     end
 end)
 
@@ -155,7 +169,7 @@ end
 
 AddClassPostConstruct("screens/newgamescreen", function(screen)
     for _, button in ipairs(screen.menu.items) do
-        HookMenuButton(button)
+        --HookMenuButton(button)
     end
 end)
 
