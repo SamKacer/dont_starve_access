@@ -62,22 +62,6 @@ local function HookNamedWidget(widget, label)
     end
 end
 
--- MainScreen creates its menu buttons through Menu:AddItem. Decorating the
--- button immediately after creation means the game's first SetFocus call is
--- announced normally; no unreliable manual lookup of the focused item is
--- needed. This also handles every later item, including the final one.
-AddClassPostConstruct("widgets/menu", function(menu)
-    local original_add_item = menu.AddItem
-
-    menu.AddItem = function(self, ...)
-        local button = original_add_item(self, ...)
-        --HookMenuButton(button)
-        return button
-    end
-
-    print("[Don't Starve Access] Menu speech hook installed.")
-end)
-
 -- MainScreen builds its initial list in reverse order, then enables reverse
 -- focus afterward. Mark only that construction-time SetFocus call so the
 -- temporary Exit focus is not announced. MainScreen's later activation focuses
@@ -121,14 +105,6 @@ LoadGameScreen.OnBecomeActive = function(self, ...)
     return original_load_game_on_become_active(self, ...)
 end
 
-AddClassPostConstruct("screens/loadgamescreen", function(screen)
-    -- Cancel and Morgue are constructed with the menu, so they need a
-    -- post-construction hook. Save tiles were already hooked above.
-    for _, button in ipairs(screen.bmenu.items) do
-        --HookMenuButton(button)
-    end
-end)
-
 -- Selecting an empty save slot opens NewGameScreen. Its standard text buttons
 -- are created in its constructor, and its DLC selectors are custom widgets.
 local NewGameScreen = GLOBAL.require("screens/newgamescreen")
@@ -151,12 +127,6 @@ NewGameScreen.MakeDLCButton = function(self, dlc_index, dlc_icon)
     HookNamedWidget(button, DLC_NAMES[dlc_index] or "World type")
     return button
 end
-
-AddClassPostConstruct("screens/newgamescreen", function(screen)
-    for _, button in ipairs(screen.menu.items) do
-        --HookMenuButton(button)
-    end
-end)
 
 -- CharacterSelectScreen handles portrait movement itself, rather than through
 -- Menu buttons. Reuse its selected character and profile unlock check so the
