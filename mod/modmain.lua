@@ -32,21 +32,6 @@ if not Button.dont_starve_access_patched then
     local original_button_OnGainFocus = Button.OnGainFocus
     Button.OnGainFocus = function(self, ...)
         original_button_OnGainFocus(self, ...)
-        Speak(self:GetText())
-    end
-end
-
-local function HookMenuButton(button)
-    if button.dont_starve_access_speech_hooked or button.GetText == nil then
-        return
-    end
-
-    button.dont_starve_access_speech_hooked = true
-
-    local original_on_gain_focus = button.OnGainFocus
-    button.OnGainFocus = function(self, ...)
-        original_on_gain_focus(self, ...)
-
         -- MainScreen first focuses the first internally-added item while it is
         -- constructing its reversed list. That is Exit, not the item players
         -- receive focus on after the frontend becomes active.
