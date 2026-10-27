@@ -18,6 +18,9 @@ currently focused menu item's visible text to the local speech service at
   `Save slot 1: New Game` or `Save slot 2: Survival 1-6`.
 - Selecting an empty slot opens the New Game screen, where its text buttons
   (including **Start**) and DLC/world-type selectors are announced.
+- Selecting **Change Character** announces the selected character's name,
+  title, quote, and listed traits as the player moves between portraits.
+  Locked characters are announced by name as locked and unavailable.
 
 ## Install without the Mods menu
 
@@ -46,6 +49,6 @@ result.
 
 ## Scope
 
-This iteration handles standard menu buttons, save slots, and the New Game
-screen's world-type selectors. It does not yet announce custom dialogs,
-world-selection screens, or in-game UI.
+This iteration handles standard menu buttons, save slots, the New Game screen's
+world-type selectors, and character selection. It does not yet announce custom
+dialogs, world-selection screens, or in-game UI.

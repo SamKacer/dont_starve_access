@@ -158,3 +158,57 @@ AddClassPostConstruct("screens/newgamescreen", function(screen)
         HookMenuButton(button)
     end
 end)
+
+-- CharacterSelectScreen handles portrait movement itself, rather than through
+-- Menu buttons. Reuse its selected character and profile unlock check so the
+-- spoken state exactly matches what the game will allow the player to choose.
+local CharacterSelectScreen = GLOBAL.require("screens/characterselectscreen")
+
+local function CleanCharacterText(text)
+    text = text or ""
+    text = string.gsub(text, "\n", "; ")
+    text = string.gsub(text, "%*", "")
+    return text
+end
+
+local function AnnounceCharacter(screen, character)
+    local strings = GLOBAL.STRINGS
+    local name = strings.CHARACTER_NAMES[character] or character
+
+    if not screen.profile:IsCharacterUnlocked(character) then
+        Speak(name .. ". Locked. This character cannot be selected yet.")
+        return
+    end
+
+    local parts = {
+        name,
+        CleanCharacterText(strings.CHARACTER_TITLES[character]),
+        CleanCharacterText(strings.CHARACTER_QUOTES[character]),
+        CleanCharacterText(strings.CHARACTER_DESCRIPTIONS[character]),
+    }
+
+    local message = {}
+    for _, part in ipairs(parts) do
+        if part ~= "" then
+            table.insert(message, part)
+        end
+    end
+
+    Speak(table.concat(message, ". "))
+end
+
+local original_select_portrait = CharacterSelectScreen.SelectPortrait
+CharacterSelectScreen.SelectPortrait = function(self, portrait)
+    original_select_portrait(self, portrait)
+
+    if self.dont_starve_access_active then
+        AnnounceCharacter(self, self:GetCharacterForPortrait(portrait))
+    end
+end
+
+local original_character_select_on_become_active = CharacterSelectScreen.OnBecomeActive
+CharacterSelectScreen.OnBecomeActive = function(self, ...)
+    original_character_select_on_become_active(self, ...)
+    self.dont_starve_access_active = true
+    AnnounceCharacter(self, self:GetCharacterForPortrait(self.portrait_idx))
+end
