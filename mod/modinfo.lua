@@ -1,6 +1,6 @@
-name = "Speech Bridge POC"
-description = "Proof of concept: sends one startup message to a local speech service."
-author = "Accessibility Mod Prototype"
+name = "Don't Starve Access"
+description = "Keyboard-focused speech feedback for the original single-player Don't Starve."
+author = "Don't Starve Access"
 version = "0.1.0"
 
 api_version = 6
