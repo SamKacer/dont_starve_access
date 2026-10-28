@@ -190,15 +190,16 @@ end
 -- By patching Text widget to check for whether its parent is a FollowText when its SetString method is called,
 -- we can intercept when the talker text appears on screen and so can speak it at the right time
 do
+    -- Text.SetString is called by components/talker in Talker.Say
     local original_text_SetString = Text.SetString
     Text.SetString = function(self, text, ...)
         original_text_SetString(self, text, ...)
 
         -- if parent is FollowText, then speak the visible text
         if self.parent and self.parent:is_a(FollowText) then
-            local name = self.parent.target and self.parent.target.name or "Unknown"
-            print("Follow text became visible for " .. name .. ": " .. text)
-            Speak(name .. " says " .. text)
+            local talker_name = self.parent.target and self.parent.target.name or "Unknown"
+            print("Follow text became visible for " .. talker_name .. ": " .. text)
+            Speak(talker_name .. " says " .. text)
         end
     end
     print("Patched Text to speak FollowText when visible")
