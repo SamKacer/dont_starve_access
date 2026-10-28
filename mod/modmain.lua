@@ -3,6 +3,9 @@
 
 local require = GLOBAL.require
 
+local FollowText = require "widgets/followtext"
+local Text = require "widgets/text"
+
 local SPEECH_URL = "http://127.0.0.1:8080/speak"
 
 local function Speak(text)
@@ -181,3 +184,23 @@ CharacterSelectScreen.OnBecomeActive = function(self, ...)
     self.dont_starve_access_active = true
     AnnounceCharacter(self, self:GetCharacterForPortrait(self.portrait_idx))
 end
+
+-- speak talker lines
+-- these always are rendered using a FollowText widget
+-- By patching Text widget to check for whether its parent is a FollowText when its SetString method is called,
+-- we can intercept when the talker text appears on screen and so can speak it at the right time
+do
+    local original_text_SetString = Text.SetString
+    Text.SetString = function(self, text, ...)
+        original_text_SetString(self, text, ...)
+
+        -- if parent is FollowText, then speak the visible text
+        if self.parent and self.parent:is_a(FollowText) then
+            print("Follow text became visible: " .. text)
+            Speak(text)
+        end
+    end
+    print("Patched Text to speak FollowText when visible")
+end
+
+
