@@ -205,4 +205,33 @@ do
     print("Patched Text to speak FollowText when visible")
 end
 
+-- poll target entity of action button (spacebar) and speak it when it changes
+do
+    local POLL_INTERVAL = 0.1
+    AddPlayerPostInit(function(inst)
+        local last_target = nil
 
+        inst:DoPeriodicTask(POLL_INTERVAL, function()
+            if not inst:IsValid() then
+                return
+            end
+
+            local pc = inst.components.playercontroller
+            if pc == nil then
+                return
+            end
+
+            local buffered_action = pc:GetActionButtonAction()
+            local target = buffered_action and buffered_action.target
+
+            if target ~= last_target then
+                print("Action Button target changed")
+                last_target = target
+                local target_name = target and target.name
+                if target_name then
+                    Speak(target_name)
+                end
+            end
+        end)
+    end)
+end
