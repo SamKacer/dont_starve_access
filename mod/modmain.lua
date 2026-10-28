@@ -84,10 +84,12 @@ local MainScreen = GLOBAL.require("screens/mainscreen")
 local original_show_menu = MainScreen.ShowMenu
 
 MainScreen.ShowMenu = function(self, ...)
-    if not self.dont_starve_access_initial_menu_created then
-        self.dont_starve_access_initial_menu_created = true
-        self.menu.dont_starve_access_skip_next_focus_announcement = true
-    end
+    quarantined(function()
+        if not self.dont_starve_access_initial_menu_created then
+            self.dont_starve_access_initial_menu_created = true
+            self.menu.dont_starve_access_skip_next_focus_announcement = true
+        end
+    end)
 
     return original_show_menu(self, ...)
 end
@@ -100,15 +102,19 @@ local original_make_save_tile = LoadGameScreen.MakeSaveTile
 
 LoadGameScreen.MakeSaveTile = function(self, slotnum)
     local tile = original_make_save_tile(self, slotnum)
-    local label = "Save slot " .. tostring(slotnum) .. ": " .. tile.text:GetString()
+    quarantined(function()
+        local label = "Save slot " .. tostring(slotnum) .. ": " .. tile.text:GetString()
 
-    local original_on_gain_focus = tile.OnGainFocus
-    tile.OnGainFocus = function(widget, ...)
-        original_on_gain_focus(widget, ...)
-        if self.dont_starve_access_active then
-            Speak(label)
+        local original_on_gain_focus = tile.OnGainFocus
+        tile.OnGainFocus = function(widget, ...)
+            original_on_gain_focus(widget, ...)
+            quarantined(function()
+                if self.dont_starve_access_active then
+                    Speak(label)
+                end
+            end)
         end
-    end
+    end)
 
     return tile
 end
@@ -183,17 +189,20 @@ end
 local original_select_portrait = CharacterSelectScreen.SelectPortrait
 CharacterSelectScreen.SelectPortrait = function(self, portrait)
     original_select_portrait(self, portrait)
-
-    if self.dont_starve_access_active then
-        AnnounceCharacter(self, self:GetCharacterForPortrait(portrait))
-    end
+    quarantined(function()
+        if self.dont_starve_access_active then
+            AnnounceCharacter(self, self:GetCharacterForPortrait(portrait))
+        end
+    end)
 end
 
 local original_character_select_on_become_active = CharacterSelectScreen.OnBecomeActive
 CharacterSelectScreen.OnBecomeActive = function(self, ...)
     original_character_select_on_become_active(self, ...)
-    self.dont_starve_access_active = true
-    AnnounceCharacter(self, self:GetCharacterForPortrait(self.portrait_idx))
+    quarantined(function()
+        self.dont_starve_access_active = true
+        AnnounceCharacter(self, self:GetCharacterForPortrait(self.portrait_idx))
+    end)
 end
 
 -- speak talker lines
@@ -206,12 +215,14 @@ do
     Text.SetString = function(self, text, ...)
         original_text_SetString(self, text, ...)
 
-        -- if parent is FollowText, then speak the visible text
-        if self.parent and self.parent:is_a(FollowText) then
-            local talker_name = self.parent.target and self.parent.target.name or "Unknown"
-            print("Follow text became visible for " .. talker_name .. ": " .. text)
-            Speak(talker_name .. " says " .. text)
-        end
+        quarantined(function()
+            -- if parent is FollowText, then speak the visible text
+            if self.parent and self.parent:is_a(FollowText) then
+                local talker_name = self.parent.target and self.parent.target.name or "Unknown"
+                print("Follow text became visible for " .. talker_name .. ": " .. text)
+                Speak(talker_name .. " says " .. text)
+            end
+        end)
     end
     print("Patched Text to speak FollowText when visible")
 end
