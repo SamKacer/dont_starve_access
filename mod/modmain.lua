@@ -257,3 +257,26 @@ do
         end)
     end)
 end
+
+-- speak when player picks up items
+AddPlayerPostInit(function(inst)
+    local handle_item = function(item, prefix)
+            if not item or not item.name then
+            return
+        end
+        local message = prefix .. item.name
+        local quantity = item.components.stackable ~= nil
+            and item.components.stackable.stacksize
+            or 1
+        if quantity > 1 then
+            message = message .. " x " .. tostring(quantity)
+        end
+        Speak(message)
+    end
+    inst:ListenForEvent("onpickup", function(inst, data)
+        handle_item(data.item, "Picked up ")
+    end)
+    inst:ListenForEvent("picksomething", function(inst, data)
+        handle_item(data.loot, "Picked ")
+    end)
+end)
