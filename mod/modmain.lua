@@ -196,8 +196,9 @@ do
 
         -- if parent is FollowText, then speak the visible text
         if self.parent and self.parent:is_a(FollowText) then
-            print("Follow text became visible: " .. text)
-            Speak(text)
+            local name = self.parent.target and self.parent.target.name or "Unknown"
+            print("Follow text became visible for " .. name .. ": " .. text)
+            Speak(name .. " says " .. text)
         end
     end
     print("Patched Text to speak FollowText when visible")
