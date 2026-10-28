@@ -6,6 +6,15 @@ local require = GLOBAL.require
 local FollowText = require "widgets/followtext"
 local Text = require "widgets/text"
 
+-- executes provided function inside xpcall, printing stacktrace in case of error
+-- all of the patched functions need to wrap the code we are patching in to avoid game crashing to due a bug in this mod's code
+local function quarantined(fn)
+    local success, result = GLOBAL.xpcall(fn, GLOBAL.debug.traceback)
+    if not success then
+        print("Error occurred:\n" .. tostring(result))
+    end
+end
+
 local SPEECH_URL = "http://127.0.0.1:8080/speak"
 
 local function Speak(text)
@@ -35,19 +44,21 @@ if not Button.dont_starve_access_patched then
     local original_button_OnGainFocus = Button.OnGainFocus
     Button.OnGainFocus = function(self, ...)
         original_button_OnGainFocus(self, ...)
-        -- MainScreen first focuses the first internally-added item while it is
-        -- constructing its reversed list. That is Exit, not the item players
-        -- receive focus on after the frontend becomes active.
-        if self.parent.dont_starve_access_skip_next_focus_announcement then
-            self.parent.dont_starve_access_skip_next_focus_announcement = nil
-            return
-        end
+        quarantined(function()
+            -- MainScreen first focuses the first internally-added item while it is
+            -- constructing its reversed list. That is Exit, not the item players
+            -- receive focus on after the frontend becomes active.
+            if self.parent.dont_starve_access_skip_next_focus_announcement then
+                self.parent.dont_starve_access_skip_next_focus_announcement = nil
+                return
+            end
 
-        local text = self:GetText()
-        if self.IsEnabled and not self:IsEnabled() then
-            text = text .. ", unavailable"
-        end
-        Speak(text)
+            local text = self:GetText()
+            if self.IsEnabled and not self:IsEnabled() then
+                text = text .. ", unavailable"
+            end
+            Speak(text)
+        end)
     end
 end
 
