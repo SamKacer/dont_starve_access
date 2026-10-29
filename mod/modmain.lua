@@ -300,17 +300,26 @@ AddHotkeyHandler(GLOBAL.KEY_T, function()
     Speak(phase .. ", day " .. tostring(day_number))
 end)
 
--- hotkey to report player's health
-AddHotkeyHandler(GLOBAL.KEY_H, function()
-    local player = GLOBAL.GetPlayer()
-    if not player then
-        return
-    end
+local function AddStatReporter(key, stat, currval, maxval)
+    local currval = currval or "current"
+    local maxval = maxval or "max"
+    AddHotkeyHandler(key, function()
+        local player = GLOBAL.GetPlayer()
+        if not player then
+            return
+        end
 
-    local health = player.components.health
-    if not health then
-        return
-    end
+        local stat_component= player.components[stat]
+        if not stat_component then
+            return
+        end
 
-    Speak(tostring(health.currenthealth) .. "of " .. tostring(health.maxhealth) .. " health")
-end)
+        Speak(stat_component[currval] .. " of " .. stat_component[maxval] .. " " .. stat)
+    end)
+end
+
+
+AddStatReporter(GLOBAL.KEY_H, "health", "currenthealth", "maxhealth")
+AddStatReporter(GLOBAL.KEY_J, "sanity")
+AddStatReporter(GLOBAL.KEY_K, "hunger")
+
