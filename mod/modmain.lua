@@ -281,15 +281,21 @@ AddPlayerPostInit(function(inst)
     end)
 end)
 
--- hotkey for announcing time
-GLOBAL.TheInput:AddKeyDownHandler(GLOBAL.KEY_T, function(...)
-    quarantined(function()
-        local clock = GLOBAL.GetClock()
-        if not clock then
-            return
-        end
-        local day_number = clock.numcycles + 1
-        local phase = clock.phase -- night, dusk, day, etc.
-        Speak(phase .. ", day " .. tostring(day_number))
+local function AddHotkeyHandler(key, handler)
+    GLOBAL.TheInput:AddKeyDownHandler(GLOBAL.KEY_T, function(...)
+        quarantined(function()
+            handler()
+        end)
     end)
+end
+
+-- hotkey for announcing time
+AddHotkeyHandler(GLOBAL.KEY_T, function()
+    local clock = GLOBAL.GetClock()
+    if not clock then
+        return
+    end
+    local day_number = clock.numcycles + 1
+    local phase = clock.phase -- night, dusk, day, etc.
+    Speak(phase .. ", day " .. tostring(day_number))
 end)
