@@ -282,7 +282,7 @@ AddPlayerPostInit(function(inst)
 end)
 
 local function AddHotkeyHandler(key, handler)
-    GLOBAL.TheInput:AddKeyDownHandler(GLOBAL.KEY_T, function(...)
+    GLOBAL.TheInput:AddKeyDownHandler(key, function(...)
         quarantined(function()
             handler()
         end)
@@ -298,4 +298,19 @@ AddHotkeyHandler(GLOBAL.KEY_T, function()
     local day_number = clock.numcycles + 1
     local phase = clock.phase -- night, dusk, day, etc.
     Speak(phase .. ", day " .. tostring(day_number))
+end)
+
+-- hotkey to report player's health
+AddHotkeyHandler(GLOBAL.KEY_H, function()
+    local player = GLOBAL.GetPlayer()
+    if not player then
+        return
+    end
+
+    local health = player.components.health
+    if not health then
+        return
+    end
+
+    Speak(tostring(health.currenthealth) .. "of " .. tostring(health.maxhealth) .. " health")
 end)
