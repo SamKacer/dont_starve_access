@@ -314,7 +314,7 @@ local function AddStatReporter(key, stat, currval, maxval)
             return
         end
 
-        Speak(stat_component[currval] .. " of " .. stat_component[maxval] .. " " .. stat)
+        Speak(math.floor(stat_component[currval]) .. " of " .. stat_component[maxval] .. " " .. stat)
     end)
 end
 
