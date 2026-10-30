@@ -446,3 +446,27 @@ do
         end
     end)
 end
+
+-- inventory handling
+do
+    local function GetInventory()
+        local player = GLOBAL.GetPlayer()
+        if player and player.HUD and player.HUD.controls then
+            return player.HUD.controls.inv
+        end
+        return nil
+    end
+    -- navigate the inventory using WASD while it's open like you would with a controller's DPad
+    -- V opens/closes inventory
+    AddHotkeyHandler(GLOBAL.KEY_V, function()
+        local inv = GetInventory()
+        if inv then
+            if inv.open then
+                inv:CloseControllerInventory()
+            else
+                inv:OpenControllerInventory()
+            end
+        end
+    end)
+
+end
