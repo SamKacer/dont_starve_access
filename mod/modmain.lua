@@ -412,4 +412,23 @@ do
         local distsq = GLOBAL.distsq({x, y, z}, {xx, yy, zz})
         Speak(format_selected_ent_string(distsq))
     end)
+    -- hotkey to interact with scanner cursor (left mouse click)
+    AddHotkeyHandler(GLOBAL.KEY_O, function()
+        if not selected_ent or not selected_ent:IsValid() then
+            return
+        end
+        local player = GLOBAL.GetPlayer()
+        if not player then
+            return
+        end
+        local pc = player.components.playercontroller
+        if not pc then
+            return
+        end
+
+        local lmb, rmb = pc:GetSceneItemControllerAction(selected_ent)
+        if lmb then
+            pc:DoAction(lmb)
+        end
+    end)
 end
