@@ -426,6 +426,16 @@ do
             return
         end
 
+        if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL) then
+            if not selected_ent.components.inspectable then
+                Speak("not inspectable")
+                return
+            end
+            local inspect_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.LOOKAT)
+            pc:DoAction(inspect_action)
+            return
+        end
+
         local lmb, rmb = pc:GetSceneItemControllerAction(selected_ent)
         if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
             if rmb then
