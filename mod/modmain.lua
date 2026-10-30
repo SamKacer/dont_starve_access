@@ -331,17 +331,17 @@ do
         "east ", "north east ", "north ", "north west ", "west ", "south west ", "south ", "south east "
     }
     function get_direction_from_player_to_selected_ent()
-        local x1, y1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-        local x2, y2 = selected_ent.Transform:GetWorldPosition()
+        local x1, y1, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+        local x2, y2, z2 = selected_ent.Transform:GetWorldPosition()
         local dx = x2 - x1
-        local dy = y2 - y1 -- Or dz if using Don't Starve's X/Z ground plane
+        local dz = z1 - z2
         
-        if dx == 0 and dy == 0 then
+        if dx == 0 and dz == 0 then
             return ""
         end
         
         -- Get angle in radians (-pi to pi)
-        local angle = math.atan2(dy, dx)
+        local angle = math.atan2(dz, dx)
         
         -- Normalize to 0 to 2*pi
         if angle < 0 then
