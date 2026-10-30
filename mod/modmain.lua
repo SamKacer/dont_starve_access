@@ -328,9 +328,9 @@ do
     local selected_ent -- the ent that the player cycled to with their scanner cursor
     local function format_selected_ent_string(distsq)
         local distance = math.floor(math.sqrt(distsq))
-        local distance_str = distance == 0 and "here" or tostring(distance)
+        local distance_str = distance == 0 and "here" or tostring(distance) .. " distance"
         local display_name = selected_ent:GetDisplayName()
-        return display_name .. ", " .. distance_str .. " distance"
+        return display_name .. ", " .. distance_str
     end
     
     -- handler to scan through nearby stuff
