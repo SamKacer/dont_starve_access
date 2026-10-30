@@ -427,7 +427,11 @@ do
         end
 
         local lmb, rmb = pc:GetSceneItemControllerAction(selected_ent)
-        if lmb then
+        if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
+            if rmb then
+                pc:DoAction(rmb)
+            end
+        elseif lmb then
             pc:DoAction(lmb)
         end
     end)
