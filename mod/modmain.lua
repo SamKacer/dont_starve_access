@@ -326,6 +326,13 @@ AddStatReporter(GLOBAL.KEY_K, "hunger")
 -- scanner
 do
     local selected_ent -- the ent that the player cycled to with their scanner cursor
+    local function format_selected_ent_string(distsq)
+        local distance = math.floor(math.sqrt(distsq))
+        local distance_str = distance == 0 and "here" or tostring(distance)
+        local display_name = selected_ent:GetDisplayName()
+        return display_name .. ", " .. distance_str .. " distance"
+    end
+    
     -- handler to scan through nearby stuff
     AddHotkeyHandler(GLOBAL.KEY_U, function()
         local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
@@ -362,9 +369,20 @@ do
             end
         end
         selected_ent = nearby_ents[idx].ent
-        local distance = math.floor(math.sqrt(nearby_ents[idx].distsq))
-        local distance_str = distance == 0 and "here" or tostring(distance)
-        local display_name = selected_ent:GetDisplayName()
-        Speak(display_name .. ", " .. distance_str .. " distance," .. tostring(idx) .. " of " .. tostring(#nearby_ents))
+        Speak(format_selected_ent_string(nearby_ents[idx].distsq) .. ", " .. tostring(idx) .. " of " .. tostring(#nearby_ents))
+    end)
+    -- hotkey to speak distance to selected entity
+    AddHotkeyHandler(GLOBAL.KEY_I, function()
+        if not selected_ent or not selected_ent:IsValid() then
+            return
+        end
+        local player = GLOBAL.GetPlayer()
+        if not player then
+            return
+        end
+        local x, y, z = player.Transform:GetWorldPosition()
+        local xx, yy, zz = selected_ent.Transform:GetWorldPosition()
+        local distsq = GLOBAL.distsq({x, y, z}, {xx, yy, zz})
+        Speak(format_selected_ent_string(distsq))
     end)
 end
