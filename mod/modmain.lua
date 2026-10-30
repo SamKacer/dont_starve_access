@@ -355,7 +355,7 @@ do
     end
     local function format_selected_ent_string(distsq)
         local distance = math.floor(math.sqrt(distsq))
-        local distance_str = distance == 0 and "here" or get_direction_from_player_to_selected_ent() .. tostring(distance) .. " distance"
+        local distance_str = distance == 0 and "here" or get_direction_from_player_to_selected_ent() .. tostring(distance) .. (distance == 1 and " metre" or " metres")
         local display_name = selected_ent:GetDisplayName()
         return display_name .. ", " .. distance_str
     end
