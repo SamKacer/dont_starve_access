@@ -469,4 +469,17 @@ do
         end
     end)
 
+    -- patch SelectSlot to report current slot
+    local Inv = require "widgets/inventorybar"
+    local original_SelectSlot = Inv.SelectSlot
+    Inv.SelectSlot = function(self, slot)
+        local result = original_SelectSlot(self, slot)
+        quarantined(function()
+            local display_name = slot.tile and slot.tile and slot.tile.item and slot.tile.item:GetDisplayName() or "empty"
+            Speak(display_name .. ", slot " .. tostring(slot.num))
+        end)
+        return result
+    end
+
+
 end
