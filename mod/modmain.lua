@@ -326,9 +326,36 @@ AddStatReporter(GLOBAL.KEY_K, "hunger")
 -- scanner
 do
     local selected_ent -- the ent that the player cycled to with their scanner cursor
+    -- have trailing space for later concatanation
+    local directions = {
+        "east ", "north east ", "north ", "north west ", "west ", "south west ", "south ", "south east "
+    }
+    function get_direction_from_player_to_selected_ent()
+        local x1, y1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+        local x2, y2 = selected_ent.Transform:GetWorldPosition()
+        local dx = x2 - x1
+        local dy = y2 - y1 -- Or dz if using Don't Starve's X/Z ground plane
+        
+        if dx == 0 and dy == 0 then
+            return ""
+        end
+        
+        -- Get angle in radians (-pi to pi)
+        local angle = math.atan2(dy, dx)
+        
+        -- Normalize to 0 to 2*pi
+        if angle < 0 then
+            angle = angle + 2 * math.pi
+        end
+        
+        -- pi/8 is half a sector (22.5 deg), pi/4 is a full sector (45 deg)
+        local index = math.floor((angle + math.pi / 8) / (math.pi / 4)) % 8
+        
+        return directions[index + 1]
+    end
     local function format_selected_ent_string(distsq)
         local distance = math.floor(math.sqrt(distsq))
-        local distance_str = distance == 0 and "here" or tostring(distance) .. " distance"
+        local distance_str = distance == 0 and "here" or get_direction_from_player_to_selected_ent() .. tostring(distance) .. " distance"
         local display_name = selected_ent:GetDisplayName()
         return display_name .. ", " .. distance_str
     end
