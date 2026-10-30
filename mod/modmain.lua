@@ -323,3 +323,48 @@ AddStatReporter(GLOBAL.KEY_H, "health", "currenthealth", "maxhealth")
 AddStatReporter(GLOBAL.KEY_J, "sanity")
 AddStatReporter(GLOBAL.KEY_K, "hunger")
 
+-- scanner
+do
+    local selected_ent -- the ent that the player cycled to with their scanner cursor
+    -- handler to scan through nearby stuff
+    AddHotkeyHandler(GLOBAL.KEY_U, function()
+        local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+        local nearby_ents = GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, {"inlimbo", "player"})
+        -- enrich with distsq to player
+        for i, ent in ipairs(nearby_ents) do
+            local xx, yy, zz = ent.Transform:GetWorldPosition()
+            nearby_ents[i] = {ent = ent, distsq= GLOBAL.distsq({x, y, z}, {xx, yy, zz})}
+        end
+        -- sort by distance to player desending
+        table.sort(nearby_ents, function(a, b)
+            return a.distsq < b.distsq 
+        end)
+
+        -- compute next selected ent
+        -- for now, no wrapping around
+        local idx
+        if not selected_ent then
+            idx = 1
+        else
+            for i, ent_table in ipairs(nearby_ents) do
+                local ent = ent_table.ent
+                if ent.GUID == selected_ent.GUID then
+                    if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
+                        idx = math.max(i - 1, 1)
+                    else
+                        idx = math.min(i + 1, #nearby_ents)
+                    end
+                    break
+                end
+            end
+            if not idx then
+                idx = 1
+            end
+        end
+        selected_ent = nearby_ents[idx].ent
+        local distance = math.floor(math.sqrt(nearby_ents[idx].distsq))
+        local distance_str = distance == 0 and "here" or tostring(distance)
+        local display_name = selected_ent:GetDisplayName()
+        Speak(display_name .. ", " .. distance_str .. " distance," .. tostring(idx) .. " of " .. tostring(#nearby_ents))
+    end)
+end
