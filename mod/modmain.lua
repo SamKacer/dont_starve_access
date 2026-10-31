@@ -475,7 +475,11 @@ do
     Inv.SelectSlot = function(self, slot)
         local result = original_SelectSlot(self, slot)
         quarantined(function()
-            local display_name = slot.tile and slot.tile and slot.tile.item and slot.tile.item:GetDisplayName() or "empty"
+            local item = slot.tile and slot.tile and slot.tile.item
+            local display_name = item
+                and slot.tile.item:GetDisplayName() ..
+                    (item.components.stackable and " x " .. tostring(item.components.stackable.stacksize) or "")
+                or "empty"
             Speak(display_name .. ", slot " .. tostring(slot.num))
         end)
         return result
