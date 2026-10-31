@@ -332,7 +332,7 @@ do
 		"south ",
 		"south east ",
 	}
-	function get_direction_from_player_to_selected_ent()
+	local function get_direction_from_player_to_selected_ent()
 		local x1, y1, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
 		local x2, y2, z2 = selected_ent.Transform:GetWorldPosition()
 		local dx = x2 - x1
