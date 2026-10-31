@@ -499,6 +499,11 @@ do
 	Inv.SelectSlot = function(self, slot)
 		local result = original_SelectSlot(self, slot)
 		quarantined(function()
+			local inv = GetInventory()
+			if inv and inv.dont_starve_access_skip_next_focus_announcement then
+				inv.dont_starve_access_skip_next_focus_announcement = nil
+				return
+			end
 			local item = slot.tile and slot.tile and slot.tile.item
 			local display_name = item
 					and slot.tile.item:GetDisplayName() .. (item.components.stackable and " x " .. tostring(
@@ -509,4 +514,9 @@ do
 		end)
 		return result
 	end
+	-- when inventory bar is created, it selects slot during construction, for which the focus gain
+	-- report needs to be suppressed
+	AddClassPostConstruct("widgets/inventorybar", function(self)
+		self.dont_starve_access_skip_next_focus_announcement = true
+	end)
 end
