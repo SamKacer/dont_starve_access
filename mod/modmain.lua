@@ -3,77 +3,75 @@
 
 local require = GLOBAL.require
 
-local FollowText = require "widgets/followtext"
-local Text = require "widgets/text"
+local FollowText = require("widgets/followtext")
+local Text = require("widgets/text")
 
 -- executes provided function inside xpcall, printing stacktrace in case of error
 -- all of the patched functions need to wrap the code we are patching in to avoid game crashing to due a bug in this mod's code
 local function quarantined(fn)
-    local success, result = GLOBAL.xpcall(fn, GLOBAL.debug.traceback)
-    if not success then
-        print("Error occurred:\n" .. tostring(result))
-    end
+	local success, result = GLOBAL.xpcall(fn, GLOBAL.debug.traceback)
+	if not success then
+		print("Error occurred:\n" .. tostring(result))
+	end
 end
 
 local SPEECH_URL = "http://127.0.0.1:8080/speak"
 
 local function Speak(text)
-    if text == nil or text == "" then
-        return
-    end
+	if text == nil or text == "" then
+		return
+	end
 
-    print("[Don't Starve Access] Speaking menu item: " .. text)
+	print("[Don't Starve Access] Speaking menu item: " .. text)
 
-    GLOBAL.TheSim:QueryServer(
-        SPEECH_URL,
-        function(response, is_successful, result_code)
-            print("[Don't Starve Access] Speech request completed. success="
-                .. tostring(is_successful)
-                .. ", code=" .. tostring(result_code))
-        end,
-        "POST",
-        text
-    )
+	GLOBAL.TheSim:QueryServer(SPEECH_URL, function(response, is_successful, result_code)
+		print(
+			"[Don't Starve Access] Speech request completed. success="
+				.. tostring(is_successful)
+				.. ", code="
+				.. tostring(result_code)
+		)
+	end, "POST", text)
 end
 
 -- patch buttons to speak their text on gain focus
-local Button = require "widgets/button" 
+local Button = require("widgets/button")
 if not Button.dont_starve_access_patched then
-    Button.dont_starve_access_patched = true
+	Button.dont_starve_access_patched = true
 
-    local original_button_OnGainFocus = Button.OnGainFocus
-    Button.OnGainFocus = function(self, ...)
-        original_button_OnGainFocus(self, ...)
-        quarantined(function()
-            -- MainScreen first focuses the first internally-added item while it is
-            -- constructing its reversed list. That is Exit, not the item players
-            -- receive focus on after the frontend becomes active.
-            if self.parent.dont_starve_access_skip_next_focus_announcement then
-                self.parent.dont_starve_access_skip_next_focus_announcement = nil
-                return
-            end
+	local original_button_OnGainFocus = Button.OnGainFocus
+	Button.OnGainFocus = function(self, ...)
+		original_button_OnGainFocus(self, ...)
+		quarantined(function()
+			-- MainScreen first focuses the first internally-added item while it is
+			-- constructing its reversed list. That is Exit, not the item players
+			-- receive focus on after the frontend becomes active.
+			if self.parent.dont_starve_access_skip_next_focus_announcement then
+				self.parent.dont_starve_access_skip_next_focus_announcement = nil
+				return
+			end
 
-            local text = self:GetText()
-            if self.IsEnabled and not self:IsEnabled() then
-                text = text .. ", unavailable"
-            end
-            Speak(text)
-        end)
-    end
+			local text = self:GetText()
+			if self.IsEnabled and not self:IsEnabled() then
+				text = text .. ", unavailable"
+			end
+			Speak(text)
+		end)
+	end
 end
 
 local function HookNamedWidget(widget, label)
-    if widget.dont_starve_access_speech_hooked then
-        return
-    end
+	if widget.dont_starve_access_speech_hooked then
+		return
+	end
 
-    widget.dont_starve_access_speech_hooked = true
+	widget.dont_starve_access_speech_hooked = true
 
-    local original_on_gain_focus = widget.OnGainFocus
-    widget.OnGainFocus = function(self, ...)
-        original_on_gain_focus(self, ...)
-        Speak(label)
-    end
+	local original_on_gain_focus = widget.OnGainFocus
+	widget.OnGainFocus = function(self, ...)
+		original_on_gain_focus(self, ...)
+		Speak(label)
+	end
 end
 
 -- MainScreen builds its initial list in reverse order, then enables reverse
@@ -84,14 +82,14 @@ local MainScreen = GLOBAL.require("screens/mainscreen")
 local original_show_menu = MainScreen.ShowMenu
 
 MainScreen.ShowMenu = function(self, ...)
-    quarantined(function()
-        if not self.dont_starve_access_initial_menu_created then
-            self.dont_starve_access_initial_menu_created = true
-            self.menu.dont_starve_access_skip_next_focus_announcement = true
-        end
-    end)
+	quarantined(function()
+		if not self.dont_starve_access_initial_menu_created then
+			self.dont_starve_access_initial_menu_created = true
+			self.menu.dont_starve_access_skip_next_focus_announcement = true
+		end
+	end)
 
-    return original_show_menu(self, ...)
+	return original_show_menu(self, ...)
 end
 
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
@@ -101,28 +99,28 @@ local LoadGameScreen = GLOBAL.require("screens/loadgamescreen")
 local original_make_save_tile = LoadGameScreen.MakeSaveTile
 
 LoadGameScreen.MakeSaveTile = function(self, slotnum)
-    local tile = original_make_save_tile(self, slotnum)
-    quarantined(function()
-        local label = "Save slot " .. tostring(slotnum) .. ": " .. tile.text:GetString()
+	local tile = original_make_save_tile(self, slotnum)
+	quarantined(function()
+		local label = "Save slot " .. tostring(slotnum) .. ": " .. tile.text:GetString()
 
-        local original_on_gain_focus = tile.OnGainFocus
-        tile.OnGainFocus = function(widget, ...)
-            original_on_gain_focus(widget, ...)
-            quarantined(function()
-                if self.dont_starve_access_active then
-                    Speak(label)
-                end
-            end)
-        end
-    end)
+		local original_on_gain_focus = tile.OnGainFocus
+		tile.OnGainFocus = function(widget, ...)
+			original_on_gain_focus(widget, ...)
+			quarantined(function()
+				if self.dont_starve_access_active then
+					Speak(label)
+				end
+			end)
+		end
+	end)
 
-    return tile
+	return tile
 end
 
 local original_load_game_on_become_active = LoadGameScreen.OnBecomeActive
 LoadGameScreen.OnBecomeActive = function(self, ...)
-    self.dont_starve_access_active = true
-    return original_load_game_on_become_active(self, ...)
+	self.dont_starve_access_active = true
+	return original_load_game_on_become_active(self, ...)
 end
 
 -- Selecting an empty save slot opens NewGameScreen. Its standard text buttons
@@ -132,9 +130,9 @@ local original_make_dlc_button = NewGameScreen.MakeDLCButton
 
 local DLC_NAMES = {}
 local function AddDLCName(dlc_index, name)
-    if dlc_index ~= nil then
-        DLC_NAMES[dlc_index] = name
-    end
+	if dlc_index ~= nil then
+		DLC_NAMES[dlc_index] = name
+	end
 end
 
 AddDLCName(GLOBAL.MAIN_GAME, "Base game")
@@ -143,9 +141,9 @@ AddDLCName(GLOBAL.CAPY_DLC, "Shipwrecked")
 AddDLCName(GLOBAL.PORKLAND_DLC, "Hamlet")
 
 NewGameScreen.MakeDLCButton = function(self, dlc_index, dlc_icon)
-    local button = original_make_dlc_button(self, dlc_index, dlc_icon)
-    HookNamedWidget(button, DLC_NAMES[dlc_index] or "World type")
-    return button
+	local button = original_make_dlc_button(self, dlc_index, dlc_icon)
+	HookNamedWidget(button, DLC_NAMES[dlc_index] or "World type")
+	return button
 end
 
 -- CharacterSelectScreen handles portrait movement itself, rather than through
@@ -154,55 +152,55 @@ end
 local CharacterSelectScreen = GLOBAL.require("screens/characterselectscreen")
 
 local function CleanCharacterText(text)
-    text = text or ""
-    text = string.gsub(text, "\n", "; ")
-    text = string.gsub(text, "%*", "")
-    return text
+	text = text or ""
+	text = string.gsub(text, "\n", "; ")
+	text = string.gsub(text, "%*", "")
+	return text
 end
 
 local function AnnounceCharacter(screen, character)
-    local strings = GLOBAL.STRINGS
-    local name = strings.CHARACTER_NAMES[character] or character
+	local strings = GLOBAL.STRINGS
+	local name = strings.CHARACTER_NAMES[character] or character
 
-    if not screen.profile:IsCharacterUnlocked(character) then
-        Speak(name .. ". Locked. This character cannot be selected yet.")
-        return
-    end
+	if not screen.profile:IsCharacterUnlocked(character) then
+		Speak(name .. ". Locked. This character cannot be selected yet.")
+		return
+	end
 
-    local parts = {
-        name,
-        CleanCharacterText(strings.CHARACTER_TITLES[character]),
-        CleanCharacterText(strings.CHARACTER_QUOTES[character]),
-        CleanCharacterText(strings.CHARACTER_DESCRIPTIONS[character]),
-    }
+	local parts = {
+		name,
+		CleanCharacterText(strings.CHARACTER_TITLES[character]),
+		CleanCharacterText(strings.CHARACTER_QUOTES[character]),
+		CleanCharacterText(strings.CHARACTER_DESCRIPTIONS[character]),
+	}
 
-    local message = {}
-    for _, part in ipairs(parts) do
-        if part ~= "" then
-            table.insert(message, part)
-        end
-    end
+	local message = {}
+	for _, part in ipairs(parts) do
+		if part ~= "" then
+			table.insert(message, part)
+		end
+	end
 
-    Speak(table.concat(message, ". "))
+	Speak(table.concat(message, ". "))
 end
 
 local original_select_portrait = CharacterSelectScreen.SelectPortrait
 CharacterSelectScreen.SelectPortrait = function(self, portrait)
-    original_select_portrait(self, portrait)
-    quarantined(function()
-        if self.dont_starve_access_active then
-            AnnounceCharacter(self, self:GetCharacterForPortrait(portrait))
-        end
-    end)
+	original_select_portrait(self, portrait)
+	quarantined(function()
+		if self.dont_starve_access_active then
+			AnnounceCharacter(self, self:GetCharacterForPortrait(portrait))
+		end
+	end)
 end
 
 local original_character_select_on_become_active = CharacterSelectScreen.OnBecomeActive
 CharacterSelectScreen.OnBecomeActive = function(self, ...)
-    original_character_select_on_become_active(self, ...)
-    quarantined(function()
-        self.dont_starve_access_active = true
-        AnnounceCharacter(self, self:GetCharacterForPortrait(self.portrait_idx))
-    end)
+	original_character_select_on_become_active(self, ...)
+	quarantined(function()
+		self.dont_starve_access_active = true
+		AnnounceCharacter(self, self:GetCharacterForPortrait(self.portrait_idx))
+	end)
 end
 
 -- speak talker lines
@@ -210,114 +208,111 @@ end
 -- By patching Text widget to check for whether its parent is a FollowText when its SetString method is called,
 -- we can intercept when the talker text appears on screen and so can speak it at the right time
 do
-    -- Text.SetString is called by components/talker in Talker.Say
-    local original_text_SetString = Text.SetString
-    Text.SetString = function(self, text, ...)
-        original_text_SetString(self, text, ...)
+	-- Text.SetString is called by components/talker in Talker.Say
+	local original_text_SetString = Text.SetString
+	Text.SetString = function(self, text, ...)
+		original_text_SetString(self, text, ...)
 
-        quarantined(function()
-            -- if parent is FollowText, then speak the visible text
-            if self.parent and self.parent:is_a(FollowText) then
-                local talker_name = self.parent.target and self.parent.target.name or "Unknown"
-                print("Follow text became visible for " .. talker_name .. ": " .. text)
-                Speak(talker_name .. " says " .. text)
-            end
-        end)
-    end
-    print("Patched Text to speak FollowText when visible")
+		quarantined(function()
+			-- if parent is FollowText, then speak the visible text
+			if self.parent and self.parent:is_a(FollowText) then
+				local talker_name = self.parent.target and self.parent.target.name or "Unknown"
+				print("Follow text became visible for " .. talker_name .. ": " .. text)
+				Speak(talker_name .. " says " .. text)
+			end
+		end)
+	end
+	print("Patched Text to speak FollowText when visible")
 end
 
 -- poll target entity of action button (spacebar) and speak it when it changes
 do
-    local POLL_INTERVAL = 0.1
-    AddPlayerPostInit(function(inst)
-        local last_target = nil
+	local POLL_INTERVAL = 0.1
+	AddPlayerPostInit(function(inst)
+		local last_target = nil
 
-        inst:DoPeriodicTask(POLL_INTERVAL, function()
-            if not inst:IsValid() then
-                return
-            end
+		inst:DoPeriodicTask(POLL_INTERVAL, function()
+			if not inst:IsValid() then
+				return
+			end
 
-            local pc = inst.components.playercontroller
-            if pc == nil then
-                return
-            end
+			local pc = inst.components.playercontroller
+			if pc == nil then
+				return
+			end
 
-            local buffered_action = pc:GetActionButtonAction()
-            local target = buffered_action and buffered_action.target
+			local buffered_action = pc:GetActionButtonAction()
+			local target = buffered_action and buffered_action.target
 
-            if target ~= last_target then
-                print("Action Button target changed")
-                last_target = target
-                local target_name = target and target.name
-                if target_name then
-                    Speak(target_name)
-                end
-            end
-        end)
-    end)
+			if target ~= last_target then
+				print("Action Button target changed")
+				last_target = target
+				local target_name = target and target.name
+				if target_name then
+					Speak(target_name)
+				end
+			end
+		end)
+	end)
 end
 
 -- speak when player picks up items
 AddPlayerPostInit(function(inst)
-    local handle_item = function(item, prefix)
-            if not item or not item.name then
-            return
-        end
-        local message = prefix .. item.name
-        local quantity = item.components.stackable ~= nil
-            and item.components.stackable.stacksize
-            or 1
-        if quantity > 1 then
-            message = message .. " x " .. tostring(quantity)
-        end
-        Speak(message)
-    end
-    inst:ListenForEvent("onpickup", function(inst, data)
-        handle_item(data.item, "Picked up ")
-    end)
-    inst:ListenForEvent("picksomething", function(inst, data)
-        handle_item(data.loot, "Picked ")
-    end)
+	local handle_item = function(item, prefix)
+		if not item or not item.name then
+			return
+		end
+		local message = prefix .. item.name
+		local quantity = item.components.stackable ~= nil and item.components.stackable.stacksize or 1
+		if quantity > 1 then
+			message = message .. " x " .. tostring(quantity)
+		end
+		Speak(message)
+	end
+	inst:ListenForEvent("onpickup", function(inst, data)
+		handle_item(data.item, "Picked up ")
+	end)
+	inst:ListenForEvent("picksomething", function(inst, data)
+		handle_item(data.loot, "Picked ")
+	end)
 end)
 
 local function AddHotkeyHandler(key, handler)
-    GLOBAL.TheInput:AddKeyDownHandler(key, function(...)
-        quarantined(function()
-            handler()
-        end)
-    end)
+	GLOBAL.TheInput:AddKeyDownHandler(key, function(...)
+		quarantined(function()
+			handler()
+		end)
+	end)
 end
 
 -- hotkey for announcing time
 AddHotkeyHandler(GLOBAL.KEY_T, function()
-    local clock = GLOBAL.GetClock()
-    if not clock then
-        return
-    end
-    local day_number = clock.numcycles + 1
-    local phase = clock.phase -- night, dusk, day, etc.
-    Speak(phase .. ", day " .. tostring(day_number))
+	local clock = GLOBAL.GetClock()
+	if not clock then
+		return
+	end
+	local day_number = clock.numcycles + 1
+	local phase = clock.phase -- night, dusk, day, etc.
+	Speak(phase .. ", day " .. tostring(day_number))
 end)
 
 local function AddStatReporter(key, stat, currval, maxval)
-    local currval = currval or "current"
-    local maxval = maxval or "max"
-    AddHotkeyHandler(key, function()
-        local player = GLOBAL.GetPlayer()
-        if not player then
-            return
-        end
+	local currval = currval or "current"
+	local maxval = maxval or "max"
+	AddHotkeyHandler(key, function()
+		local player = GLOBAL.GetPlayer()
+		if not player then
+			return
+		end
 
-        local stat_component= player.components[stat]
-        if not stat_component then
-            return
-        end
+		local stat_component = player.components[stat]
+		if not stat_component then
+			return
+		end
 
-        Speak(math.floor(stat_component[currval]) .. " of " .. stat_component[maxval] .. " " .. stat)
-    end)
+		Speak(math.floor(stat_component[currval]) .. " of " .. stat_component[maxval] .. " " .. stat)
+	end)
 end
-
 
 AddStatReporter(GLOBAL.KEY_H, "health", "currenthealth", "maxhealth")
 AddStatReporter(GLOBAL.KEY_J, "sanity")
@@ -325,165 +320,180 @@ AddStatReporter(GLOBAL.KEY_K, "hunger")
 
 -- scanner
 do
-    local selected_ent -- the ent that the player cycled to with their scanner cursor
-    -- have trailing space for later concatanation
-    local directions = {
-        "east ", "north east ", "north ", "north west ", "west ", "south west ", "south ", "south east "
-    }
-    function get_direction_from_player_to_selected_ent()
-        local x1, y1, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-        local x2, y2, z2 = selected_ent.Transform:GetWorldPosition()
-        local dx = x2 - x1
-        local dz = z1 - z2
-        
-        if dx == 0 and dz == 0 then
-            return ""
-        end
-        
-        -- Get angle in radians (-pi to pi)
-        local angle = math.atan2(dz, dx)
-        
-        -- Normalize to 0 to 2*pi
-        if angle < 0 then
-            angle = angle + 2 * math.pi
-        end
-        
-        -- pi/8 is half a sector (22.5 deg), pi/4 is a full sector (45 deg)
-        local index = math.floor((angle + math.pi / 8) / (math.pi / 4)) % 8
-        
-        return directions[index + 1]
-    end
-    local function format_selected_ent_string(distsq)
-        local distance = math.floor(math.sqrt(distsq))
-        local distance_str = distance == 0 and "here" or get_direction_from_player_to_selected_ent() .. tostring(distance) .. (distance == 1 and " metre" or " metres")
-        local display_name = selected_ent:GetDisplayName()
-        return display_name .. ", " .. distance_str
-    end
-    
-    -- handler to scan through nearby stuff
-    AddHotkeyHandler(GLOBAL.KEY_U, function()
-        local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-        local nearby_ents = GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, {"inlimbo", "player"})
-        -- enrich with distsq to player
-        for i, ent in ipairs(nearby_ents) do
-            local xx, yy, zz = ent.Transform:GetWorldPosition()
-            nearby_ents[i] = {ent = ent, distsq= GLOBAL.distsq({x, y, z}, {xx, yy, zz})}
-        end
-        -- sort by distance to player desending
-        table.sort(nearby_ents, function(a, b)
-            return a.distsq < b.distsq 
-        end)
+	local selected_ent -- the ent that the player cycled to with their scanner cursor
+	-- have trailing space for later concatanation
+	local directions = {
+		"east ",
+		"north east ",
+		"north ",
+		"north west ",
+		"west ",
+		"south west ",
+		"south ",
+		"south east ",
+	}
+	function get_direction_from_player_to_selected_ent()
+		local x1, y1, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+		local x2, y2, z2 = selected_ent.Transform:GetWorldPosition()
+		local dx = x2 - x1
+		local dz = z1 - z2
 
-        -- compute next selected ent
-        -- for now, no wrapping around
-        local idx
-        if not selected_ent then
-            idx = 1
-        else
-            for i, ent_table in ipairs(nearby_ents) do
-                local ent = ent_table.ent
-                if ent.GUID == selected_ent.GUID then
-                    if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
-                        idx = math.max(i - 1, 1)
-                    else
-                        idx = math.min(i + 1, #nearby_ents)
-                    end
-                    break
-                end
-            end
-            if not idx then
-                idx = 1
-            end
-        end
-        selected_ent = nearby_ents[idx].ent
-        Speak(format_selected_ent_string(nearby_ents[idx].distsq) .. ", " .. tostring(idx) .. " of " .. tostring(#nearby_ents))
-    end)
-    -- hotkey to speak distance to selected entity
-    AddHotkeyHandler(GLOBAL.KEY_I, function()
-        if not selected_ent or not selected_ent:IsValid() then
-            return
-        end
-        local player = GLOBAL.GetPlayer()
-        if not player then
-            return
-        end
-        local x, y, z = player.Transform:GetWorldPosition()
-        local xx, yy, zz = selected_ent.Transform:GetWorldPosition()
-        local distsq = GLOBAL.distsq({x, y, z}, {xx, yy, zz})
-        Speak(format_selected_ent_string(distsq))
-    end)
-    -- hotkey to interact with scanner cursor (left mouse click)
-    AddHotkeyHandler(GLOBAL.KEY_O, function()
-        if not selected_ent or not selected_ent:IsValid() then
-            return
-        end
-        local player = GLOBAL.GetPlayer()
-        if not player then
-            return
-        end
-        local pc = player.components.playercontroller
-        if not pc then
-            return
-        end
+		if dx == 0 and dz == 0 then
+			return ""
+		end
 
-        if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL) then
-            if not selected_ent.components.inspectable then
-                Speak("not inspectable")
-                return
-            end
-            local inspect_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.LOOKAT)
-            pc:DoAction(inspect_action)
-            return
-        end
+		-- Get angle in radians (-pi to pi)
+		local angle = math.atan2(dz, dx)
 
-        local lmb, rmb = pc:GetSceneItemControllerAction(selected_ent)
-        if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
-            if rmb then
-                pc:DoAction(rmb)
-            end
-        elseif lmb then
-            pc:DoAction(lmb)
-        end
-    end)
+		-- Normalize to 0 to 2*pi
+		if angle < 0 then
+			angle = angle + 2 * math.pi
+		end
+
+		-- pi/8 is half a sector (22.5 deg), pi/4 is a full sector (45 deg)
+		local index = math.floor((angle + math.pi / 8) / (math.pi / 4)) % 8
+
+		return directions[index + 1]
+	end
+	local function format_selected_ent_string(distsq)
+		local distance = math.floor(math.sqrt(distsq))
+		local distance_str = distance == 0 and "here"
+			or get_direction_from_player_to_selected_ent()
+				.. tostring(distance)
+				.. (distance == 1 and " metre" or " metres")
+		local display_name = selected_ent:GetDisplayName()
+		return display_name .. ", " .. distance_str
+	end
+
+	-- handler to scan through nearby stuff
+	AddHotkeyHandler(GLOBAL.KEY_U, function()
+		local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+		local nearby_ents = GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, { "inlimbo", "player" })
+		-- enrich with distsq to player
+		for i, ent in ipairs(nearby_ents) do
+			local xx, yy, zz = ent.Transform:GetWorldPosition()
+			nearby_ents[i] = { ent = ent, distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz }) }
+		end
+		-- sort by distance to player desending
+		table.sort(nearby_ents, function(a, b)
+			return a.distsq < b.distsq
+		end)
+
+		-- compute next selected ent
+		-- for now, no wrapping around
+		local idx
+		if not selected_ent then
+			idx = 1
+		else
+			for i, ent_table in ipairs(nearby_ents) do
+				local ent = ent_table.ent
+				if ent.GUID == selected_ent.GUID then
+					if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
+						idx = math.max(i - 1, 1)
+					else
+						idx = math.min(i + 1, #nearby_ents)
+					end
+					break
+				end
+			end
+			if not idx then
+				idx = 1
+			end
+		end
+		selected_ent = nearby_ents[idx].ent
+		Speak(
+			format_selected_ent_string(nearby_ents[idx].distsq)
+				.. ", "
+				.. tostring(idx)
+				.. " of "
+				.. tostring(#nearby_ents)
+		)
+	end)
+	-- hotkey to speak distance to selected entity
+	AddHotkeyHandler(GLOBAL.KEY_I, function()
+		if not selected_ent or not selected_ent:IsValid() then
+			return
+		end
+		local player = GLOBAL.GetPlayer()
+		if not player then
+			return
+		end
+		local x, y, z = player.Transform:GetWorldPosition()
+		local xx, yy, zz = selected_ent.Transform:GetWorldPosition()
+		local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
+		Speak(format_selected_ent_string(distsq))
+	end)
+	-- hotkey to interact with scanner cursor (left mouse click)
+	AddHotkeyHandler(GLOBAL.KEY_O, function()
+		if not selected_ent or not selected_ent:IsValid() then
+			return
+		end
+		local player = GLOBAL.GetPlayer()
+		if not player then
+			return
+		end
+		local pc = player.components.playercontroller
+		if not pc then
+			return
+		end
+
+		if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL) then
+			if not selected_ent.components.inspectable then
+				Speak("not inspectable")
+				return
+			end
+			local inspect_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.LOOKAT)
+			pc:DoAction(inspect_action)
+			return
+		end
+
+		local lmb, rmb = pc:GetSceneItemControllerAction(selected_ent)
+		if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
+			if rmb then
+				pc:DoAction(rmb)
+			end
+		elseif lmb then
+			pc:DoAction(lmb)
+		end
+	end)
 end
 
 -- inventory handling
 do
-    local function GetInventory()
-        local player = GLOBAL.GetPlayer()
-        if player and player.HUD and player.HUD.controls then
-            return player.HUD.controls.inv
-        end
-        return nil
-    end
-    -- navigate the inventory using WASD while it's open like you would with a controller's DPad
-    -- V opens/closes inventory
-    AddHotkeyHandler(GLOBAL.KEY_V, function()
-        local inv = GetInventory()
-        if inv then
-            if inv.open then
-                inv:CloseControllerInventory()
-            else
-                inv:OpenControllerInventory()
-            end
-        end
-    end)
+	local function GetInventory()
+		local player = GLOBAL.GetPlayer()
+		if player and player.HUD and player.HUD.controls then
+			return player.HUD.controls.inv
+		end
+		return nil
+	end
+	-- navigate the inventory using WASD while it's open like you would with a controller's DPad
+	-- V opens/closes inventory
+	AddHotkeyHandler(GLOBAL.KEY_V, function()
+		local inv = GetInventory()
+		if inv then
+			if inv.open then
+				inv:CloseControllerInventory()
+			else
+				inv:OpenControllerInventory()
+			end
+		end
+	end)
 
-    -- patch SelectSlot to report current slot
-    local Inv = require "widgets/inventorybar"
-    local original_SelectSlot = Inv.SelectSlot
-    Inv.SelectSlot = function(self, slot)
-        local result = original_SelectSlot(self, slot)
-        quarantined(function()
-            local item = slot.tile and slot.tile and slot.tile.item
-            local display_name = item
-                and slot.tile.item:GetDisplayName() ..
-                    (item.components.stackable and " x " .. tostring(item.components.stackable.stacksize) or "")
-                or "empty"
-            Speak(display_name .. ", slot " .. tostring(slot.num))
-        end)
-        return result
-    end
-
-
+	-- patch SelectSlot to report current slot
+	local Inv = require("widgets/inventorybar")
+	local original_SelectSlot = Inv.SelectSlot
+	Inv.SelectSlot = function(self, slot)
+		local result = original_SelectSlot(self, slot)
+		quarantined(function()
+			local item = slot.tile and slot.tile and slot.tile.item
+			local display_name = item
+					and slot.tile.item:GetDisplayName() .. (item.components.stackable and " x " .. tostring(
+						item.components.stackable.stacksize
+					) or "")
+				or "empty"
+			Speak(display_name .. ", slot " .. tostring(slot.num))
+		end)
+		return result
+	end
 end
