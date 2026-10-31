@@ -298,8 +298,8 @@ AddHotkeyHandler(GLOBAL.KEY_T, function()
 end)
 
 local function AddStatReporter(key, stat, currval, maxval)
-	local currval = currval or "current"
-	local maxval = maxval or "max"
+	local current_value = currval or "current"
+	local max_value = maxval or "max"
 	AddHotkeyHandler(key, function()
 		local player = GLOBAL.GetPlayer()
 		if not player then
@@ -311,7 +311,7 @@ local function AddStatReporter(key, stat, currval, maxval)
 			return
 		end
 
-		Speak(math.floor(stat_component[currval]) .. " of " .. stat_component[maxval] .. " " .. stat)
+		Speak(math.floor(stat_component[current_value]) .. " of " .. stat_component[max_value] .. " " .. stat)
 	end)
 end
 
