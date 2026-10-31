@@ -530,3 +530,18 @@ do
 		self.dont_starve_access_skip_next_focus_announcement = true
 	end)
 end
+
+-- crafting
+do
+	AddHotkeyHandler(GLOBAL.KEY_C, function()
+		local player = GLOBAL.GetPlayer()
+		if not player then
+			return
+		end
+		local hud = player.HUD
+
+		if hud then
+			hud:OnControl(GLOBAL.CONTROL_OPEN_CRAFTING, true)
+		end
+	end)
+end
