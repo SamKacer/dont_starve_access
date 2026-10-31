@@ -7,7 +7,8 @@ local FollowText = require("widgets/followtext")
 local Text = require("widgets/text")
 
 -- executes provided function inside xpcall, printing stacktrace in case of error
--- all of the patched functions need to wrap the code we are patching in to avoid game crashing to due a bug in this mod's code
+-- all of the patched functions need to wrap the code we are patching in to avoid game crashing to due a bug
+-- in this mod's code
 local function quarantined(fn)
 	local success, result = GLOBAL.xpcall(fn, GLOBAL.debug.traceback)
 	if not success then
