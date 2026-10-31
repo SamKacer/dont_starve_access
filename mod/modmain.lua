@@ -3,6 +3,7 @@
 
 local require = GLOBAL.require
 
+local ControllerCrafting = require("widgets/controllercrafting")
 local FollowText = require("widgets/followtext")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
@@ -529,4 +530,28 @@ do
 	AddClassPostConstruct("widgets/inventorybar", function(self)
 		self.dont_starve_access_skip_next_focus_announcement = true
 	end)
+end
+
+-- crafting
+do
+	local original_ControllerCrafting_SelectRecipe = ControllerCrafting.SelectRecipe
+	ControllerCrafting.SelectRecipe = function(self, recipe)
+		original_ControllerCrafting_SelectRecipe(self, recipe)
+		quarantined(function()
+			if recipe then
+				Speak(recipe.name)
+			end
+		end)
+	end
+	local original_ControllerCrafting_OpenRecipeTab = ControllerCrafting.OpenRecipeTab
+	ControllerCrafting.OpenRecipeTab = function(self, idx)
+		local tab = original_ControllerCrafting_OpenRecipeTab(self, idx)
+		quarantined(function()
+			if tab then
+				-- can't use GetTooltip() because tab doesn't  get focus
+				Speak(tab.tooltip)
+			end
+		end)
+		return tab
+	end
 end
