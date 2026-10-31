@@ -24,7 +24,7 @@ local function Speak(text)
 
 	print("[Don't Starve Access] Speaking menu item: " .. text)
 
-	GLOBAL.TheSim:QueryServer(SPEECH_URL, function(response, is_successful, result_code)
+	GLOBAL.TheSim:QueryServer(SPEECH_URL, function(_response, is_successful, result_code)
 		print(
 			"[Don't Starve Access] Speech request completed. success="
 				.. tostring(is_successful)
@@ -269,16 +269,16 @@ AddPlayerPostInit(function(inst)
 		end
 		Speak(message)
 	end
-	inst:ListenForEvent("onpickup", function(inst, data)
+	inst:ListenForEvent("onpickup", function(_inst, data)
 		handle_item(data.item, "Picked up ")
 	end)
-	inst:ListenForEvent("picksomething", function(inst, data)
+	inst:ListenForEvent("picksomething", function(_inst, data)
 		handle_item(data.loot, "Picked ")
 	end)
 end)
 
 local function AddHotkeyHandler(key, handler)
-	GLOBAL.TheInput:AddKeyDownHandler(key, function(...)
+	GLOBAL.TheInput:AddKeyDownHandler(key, function()
 		quarantined(function()
 			handler()
 		end)
@@ -333,8 +333,8 @@ do
 		"south east ",
 	}
 	local function get_direction_from_player_to_selected_ent()
-		local x1, y1, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-		local x2, y2, z2 = selected_ent.Transform:GetWorldPosition()
+		local x1, _y1, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+		local x2, _y2, z2 = selected_ent.Transform:GetWorldPosition()
 		local dx = x2 - x1
 		local dz = z1 - z2
 
