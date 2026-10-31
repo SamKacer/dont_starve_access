@@ -5,6 +5,7 @@ local require = GLOBAL.require
 
 local FollowText = require("widgets/followtext")
 local Text = require("widgets/text")
+local Widget = require("widgets/widget")
 
 -- executes provided function inside xpcall, printing stacktrace in case of error
 -- all of the patched functions need to wrap the code we are patching in to avoid game crashing to due a bug
@@ -64,6 +65,15 @@ if not Button.dont_starve_access_patched then
 			Speak(text)
 		end)
 	end
+end
+
+-- fallback OnGainFocus widget reporter
+local original_Widget_OnGainFocus = Widget.OnGainFocus
+Widget.OnGainFocus = function(self)
+	original_Widget_OnGainFocus(self)
+	quarantined(function()
+		Speak(self.name)
+	end)
 end
 
 local function HookNamedWidget(widget, label)
