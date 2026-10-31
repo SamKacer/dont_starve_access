@@ -56,6 +56,11 @@ if not Button.dont_starve_access_patched then
 			if self.IsEnabled and not self:IsEnabled() then
 				text = text .. ", unavailable"
 			end
+
+			-- in controls screen, sibling text widget contains control mapping
+			if self.parent.name == "control" and self.parent.text then
+				text = text .. ", " .. self.parent.text:GetString()
+			end
 			Speak(text)
 		end)
 	end
