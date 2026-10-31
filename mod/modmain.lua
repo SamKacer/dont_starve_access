@@ -485,6 +485,13 @@ do
 			end
 		end
 	end)
+	-- hotkey for secondary action (right mouse click)
+	AddHotkeyHandler(GLOBAL.KEY_BACKSPACE, function()
+		local inv = GetInventory()
+		if inv and inv.open and inv.active_slot then
+			inv.active_slot:OnControl(GLOBAL.CONTROL_SECONDARY, true)
+		end
+	end)
 
 	-- patch SelectSlot to report current slot
 	local Inv = require("widgets/inventorybar")
