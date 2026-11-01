@@ -360,7 +360,14 @@ AddHotkeyHandler(GLOBAL.KEY_T, function()
 	end
 	local day_number = clock.numcycles + 1
 	local phase = clock.phase -- night, dusk, day, etc.
-	Speak(phase .. ", day " .. tostring(day_number))
+	local normalizedTime = clock:GetNormTime()
+
+	local totalMinutes = math.floor(normalizedTime * 16 * 60)
+
+	local segs = math.floor(totalMinutes / 60)
+	local minutes = totalMinutes % 60
+
+	Speak(tostring(segs) .. ":" .. tostring(minutes) .. ", " .. phase .. ", day " .. tostring(day_number))
 end)
 
 local function AddStatReporter(key, stat, currval, maxval)
