@@ -435,7 +435,7 @@ do
 	-- handler to scan through nearby stuff
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
 		local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-		local nearby_ents = GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, { "inlimbo", "player" })
+		local nearby_ents = GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, { "inlimbo", "player", "FX" })
 		-- enrich with distsq to player
 		for i, ent in ipairs(nearby_ents) do
 			local xx, yy, zz = ent.Transform:GetWorldPosition()
