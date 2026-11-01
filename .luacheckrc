@@ -4,4 +4,3 @@ read_globals = {
     "AddClassPostConstruct",
     "AddPlayerPostInit"
 }
-unused_secondaries =false

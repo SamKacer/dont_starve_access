@@ -350,8 +350,8 @@ do
 		"south east ",
 	}
 	local function get_direction_from_player_to_selected_ent()
-		local x1, _y1, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-		local x2, _y2, z2 = selected_ent.Transform:GetWorldPosition()
+		local x1, _, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+		local x2, _, z2 = selected_ent.Transform:GetWorldPosition()
 		local dx = x2 - x1
 		local dz = z1 - z2
 
