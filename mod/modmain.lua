@@ -272,8 +272,13 @@ do
 		original_text_SetString(self, text, ...)
 
 		quarantined(function()
-			-- if parent is FollowText, then speak the visible text
-			if self.parent and self.parent:is_a(FollowText) then
+			-- if parent is FollowText, and the follow text is the target's talker widget, then speak the visible text
+			if
+				self.parent
+				and self.parent:is_a(FollowText)
+				and self.parent.target.components.talker
+				and self.parent.target.components.talker.widget == self.parent
+			then
 				local talker_name = self.parent.target and self.parent.target.name or "Unknown"
 				print("Follow text became visible for " .. talker_name .. ": " .. text)
 				Speak(talker_name .. " says " .. text)
