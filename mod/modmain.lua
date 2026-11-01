@@ -54,11 +54,19 @@ end
 -- add controller controls into kbcontrols
 local kbcontrols = GetupvalueByName(ControlsScreen.RefreshControls, "kbcontrols")
 if kbcontrols then
-	for position, control in pairs({
-		[19] = GLOBAL.CONTROL_OPEN_INVENTORY,
+	for _, control in pairs({
+		[20] = GLOBAL.CONTROL_OPEN_INVENTORY,
+		[21] = GLOBAL.CONTROL_INVENTORY_USEONSELF,
+		[22] = GLOBAL.CONTROL_INVENTORY_USEONSCENE,
+		[23] = GLOBAL.CONTROL_INVENTORY_DROP,
+		[24] = GLOBAL.CONTROL_PUTSTACK,
+		[25] = GLOBAL.CONTROL_USE_ITEM_ON_ITEM,
+		[26] = GLOBAL.CONTROL_INVENTORY_EXAMINE,
 	}) do
 		if not table.contains(kbcontrols, control) then
-			table.insert(kbcontrols, position, control)
+			table.insert(kbcontrols, 20, control)
+		else
+			Speak("already contained")
 		end
 	end
 	Speak("Patched in additional game controls")
