@@ -475,11 +475,6 @@ do
 	end)
 end
 
-local function GetHUD()
-	local player = GLOBAL.GetPlayer()
-	return player and player.HUD
-end
-
 -- inventory handling
 do
 	local function GetInventory()
@@ -489,14 +484,21 @@ do
 		end
 		return nil
 	end
-	-- navigate the inventory using WASD while it's open like you would with a controller's DPad
-	-- V opens/closes inventory
-	AddHotkeyHandler(GLOBAL.KEY_V, function()
-		local hud = GetHUD()
-		if hud then
-			hud:OnControl(GLOBAL.CONTROL_OPEN_INVENTORY, true)
+
+	-- add control to open controller inventory to controls screen for mapping
+	-- use upvalue workaround to modify local variable
+	local ControlsScreen = require("screens/controlsscreen")
+	for i = 1, math.huge do
+		local name, value = GLOBAL.debug.getupvalue(ControlsScreen.RefreshControls, i)
+		if name == "kbcontrols" and not table.contains(value, GLOBAL.CONTROL_OPEN_INVENTORY) then
+			table.insert(value, 1, GLOBAL.CONTROL_OPEN_INVENTORY)
+			Speak("Patched in controller open inventory into controls list")
+			break
 		end
-	end)
+		if name == nil then
+			break
+		end
+	end
 	-- hotkey for secondary action (right mouse click)
 	AddHotkeyHandler(GLOBAL.KEY_BACKSPACE, function()
 		local inv = GetInventory()

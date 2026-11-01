@@ -2,5 +2,10 @@ std = lua51
 read_globals = {
     "GLOBAL",
     "AddClassPostConstruct",
-    "AddPlayerPostInit"
+    "AddPlayerPostInit",
+    table = {
+        fields = {
+            "contains"
+        }
+    }
 }
