@@ -4,6 +4,7 @@
 local require = GLOBAL.require
 
 local ControllerCrafting = require("widgets/controllercrafting")
+local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
@@ -35,6 +36,32 @@ local function Speak(text)
 				.. tostring(result_code)
 		)
 	end, "POST", text)
+end
+
+-- for getting access to local variables in the DS/DST source
+local function GetupvalueByName(func, upvalue_name)
+	for i = 1, math.huge do
+		local name, value = GLOBAL.debug.getupvalue(func, i)
+		if name == upvalue_name then
+			return value
+		end
+		if name == nil then
+			return
+		end
+	end
+end
+
+-- add controller controls into kbcontrols
+local kbcontrols = GetupvalueByName(ControlsScreen.RefreshControls, "kbcontrols")
+if kbcontrols then
+	for position, control in pairs({
+		[19] = GLOBAL.CONTROL_OPEN_INVENTORY,
+	}) do
+		if not table.contains(kbcontrols, control) then
+			table.insert(kbcontrols, position, control)
+		end
+	end
+	Speak("Patched in additional game controls")
 end
 
 -- patch buttons to speak their text on gain focus
@@ -485,20 +512,6 @@ do
 		return nil
 	end
 
-	-- add control to open controller inventory to controls screen for mapping
-	-- use upvalue workaround to modify local variable
-	local ControlsScreen = require("screens/controlsscreen")
-	for i = 1, math.huge do
-		local name, value = GLOBAL.debug.getupvalue(ControlsScreen.RefreshControls, i)
-		if name == "kbcontrols" and not table.contains(value, GLOBAL.CONTROL_OPEN_INVENTORY) then
-			table.insert(value, 1, GLOBAL.CONTROL_OPEN_INVENTORY)
-			Speak("Patched in controller open inventory into controls list")
-			break
-		end
-		if name == nil then
-			break
-		end
-	end
 	-- hotkey for secondary action (right mouse click)
 	AddHotkeyHandler(GLOBAL.KEY_BACKSPACE, function()
 		local inv = GetInventory()
