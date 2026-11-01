@@ -475,6 +475,11 @@ do
 	end)
 end
 
+local function GetHUD()
+	local player = GLOBAL.GetPlayer()
+	return player and player.HUD
+end
+
 -- inventory handling
 do
 	local function GetInventory()
@@ -487,13 +492,9 @@ do
 	-- navigate the inventory using WASD while it's open like you would with a controller's DPad
 	-- V opens/closes inventory
 	AddHotkeyHandler(GLOBAL.KEY_V, function()
-		local inv = GetInventory()
-		if inv then
-			if inv.open then
-				inv:CloseControllerInventory()
-			else
-				inv:OpenControllerInventory()
-			end
+		local hud = GetHUD()
+		if hud then
+			hud:OpenControllerInventory()
 		end
 	end)
 	-- hotkey for secondary action (right mouse click)
