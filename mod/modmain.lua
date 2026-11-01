@@ -51,6 +51,12 @@ local function GetupvalueByName(func, upvalue_name)
 	end
 end
 
+-- to enable "controller mod", which enables the game's built in mouseless UI
+-- luacheck: ignore
+GLOBAL.TheInput.ControllerAttached = function()
+	return true
+end
+
 -- add controller controls into kbcontrols
 local kbcontrols = GetupvalueByName(ControlsScreen.RefreshControls, "kbcontrols")
 if kbcontrols then
