@@ -540,7 +540,15 @@ do
 		original_ControllerCrafting_SelectRecipe(self, recipe)
 		quarantined(function()
 			if recipe then
-				Speak(recipe.name)
+				local message_parts = { recipe.name }
+				for _, ingredient in ipairs(recipe.ingredients) do
+					table.insert(message_parts, tostring(ingredient.amount) .. " " .. ingredient.type)
+				end
+				if recipe.numtogive > 1 then
+					table.insert(message_parts, "produces " .. tostring(recipe.numtogive))
+				end
+				local message = table.concat(message_parts, ", ")
+				Speak(message)
 			end
 		end)
 	end
