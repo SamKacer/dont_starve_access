@@ -494,7 +494,7 @@ do
 	AddHotkeyHandler(GLOBAL.KEY_V, function()
 		local hud = GetHUD()
 		if hud then
-			hud:OpenControllerInventory()
+			hud:OnControl(GLOBAL.CONTROL_OPEN_INVENTORY, true)
 		end
 	end)
 	-- hotkey for secondary action (right mouse click)
