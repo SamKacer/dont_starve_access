@@ -68,6 +68,10 @@ if kbcontrols then
 		[24] = GLOBAL.CONTROL_PUTSTACK,
 		[25] = GLOBAL.CONTROL_USE_ITEM_ON_ITEM,
 		[26] = GLOBAL.CONTROL_INVENTORY_EXAMINE,
+		[27] = GLOBAL.CONTROL_INVENTORY_LEFT,
+		[28] = GLOBAL.CONTROL_INVENTORY_RIGHT,
+		[29] = GLOBAL.CONTROL_INVENTORY_UP,
+		[30] = GLOBAL.CONTROL_INVENTORY_DOWN,
 	}) do
 		if not table.contains(kbcontrols, control) then
 			table.insert(kbcontrols, 20, control)
