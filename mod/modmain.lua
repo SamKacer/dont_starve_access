@@ -608,7 +608,7 @@ do
 			local display_name = "empty"
 			if item then
 				display_name = item:GetDisplayName()
-				if item.components.stackable then
+				if item.components.stackable and item.components.stackable.stacksize > 1 then
 					display_name = display_name .. " x " .. tostring(item.components.stackable.stacksize)
 				end
 			end
