@@ -615,10 +615,14 @@ do
 				if item.components.stackable and item.components.stackable.stacksize > 1 then
 					display_name = display_name .. " x " .. tostring(item.components.stackable.stacksize)
 				end
+				-- items can be perishable or have finite uses, but AFAIK not both
 				if item.components.perishable then
 					display_name = display_name
 						.. ", perishable "
 						.. string.format("%.0f%%", item.components.perishable:GetPercent() * 100)
+				elseif item.components.finiteuses then
+					display_name =
+						string.format("%s, %.0f%%", display_name, item.components.finiteuses:GetPercent() * 100)
 				end
 			end
 			Speak(display_name .. ", slot " .. tostring(slot.num))
