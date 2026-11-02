@@ -608,8 +608,17 @@ do
 			local display_name = "empty"
 			if item then
 				display_name = item:GetDisplayName()
+				local adjective = item:GetAdjective()
+				if adjective then
+					display_name = adjective .. " " .. display_name
+				end
 				if item.components.stackable and item.components.stackable.stacksize > 1 then
 					display_name = display_name .. " x " .. tostring(item.components.stackable.stacksize)
+				end
+				if item.components.perishable then
+					display_name = display_name
+						.. ", perishable "
+						.. string.format("%.0f%%", item.components.perishable:GetPercent() * 100)
 				end
 			end
 			Speak(display_name .. ", slot " .. tostring(slot.num))
