@@ -345,6 +345,14 @@ AddPlayerPostInit(function(inst)
 	end)
 end)
 
+local function IsCtrlDown()
+	return GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL)
+end
+
+local function IsShiftDown()
+	return GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT)
+end
+
 local function AddHotkeyHandler(key, handler)
 	GLOBAL.TheInput:AddKeyDownHandler(key, function()
 		quarantined(function()
@@ -454,7 +462,7 @@ do
 	-- handler to scan through nearby stuff
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
 		local category = scanner_categories[selected_category_index]
-		if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL) then
+		if IsCtrlDown() then
 			selected_category_index = (selected_category_index % #scanner_categories) + 1
 			selected_ent = nil
 			category = scanner_categories[selected_category_index]
@@ -494,7 +502,7 @@ do
 			for i, ent_table in ipairs(nearby_ents) do
 				local ent = ent_table.ent
 				if ent.GUID == selected_ent.GUID then
-					if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
+					if IsShiftDown() then
 						idx = math.max(i - 1, 1)
 					else
 						idx = math.min(i + 1, #nearby_ents)
@@ -543,7 +551,7 @@ do
 			return
 		end
 
-		if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL) then
+		if IsCtrlDown() then
 			if not selected_ent.components.inspectable then
 				Speak("not inspectable")
 				return
@@ -554,7 +562,7 @@ do
 		end
 
 		local lmb, rmb = pc:GetSceneItemControllerAction(selected_ent)
-		if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT) then
+		if IsShiftDown() then
 			if rmb then
 				pc:DoAction(rmb)
 			end
