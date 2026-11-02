@@ -80,7 +80,6 @@ if kbcontrols then
 			Speak("already contained")
 		end
 	end
-	Speak("Patched in additional game controls")
 end
 
 -- patch buttons to speak their text on gain focus
