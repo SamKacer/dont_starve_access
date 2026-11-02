@@ -454,6 +454,7 @@ do
 			name = "pickable",
 			filter = function(inst)
 				return inst.components.pickable and inst.components.pickable:CanBePicked()
+					or inst.components.inventoryitem and inst.components.inventoryitem.canbepickedup
 			end,
 		},
 	}
