@@ -457,6 +457,10 @@ do
 					or inst.components.inventoryitem and inst.components.inventoryitem.canbepickedup
 			end,
 		},
+		{
+			name = "creatures",
+			must_have_one_of_tags = { "animal", "monster", "bird", "insect", "smallcreature", "largecreature" },
+		},
 	}
 	local selected_category_index = 1
 
@@ -470,7 +474,8 @@ do
 			Speak(tostring(category.name))
 		end
 		local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-		local nearby_ents = GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, { "inlimbo", "player", "FX" })
+		local nearby_ents =
+			GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, { "inlimbo", "player", "FX" }, category.must_have_one_of_tags)
 		if category.filter then
 			local filtered_ents = {}
 			for _, ent in ipairs(nearby_ents) do
