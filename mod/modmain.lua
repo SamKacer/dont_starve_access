@@ -118,7 +118,7 @@ local original_Widget_OnGainFocus = Widget.OnGainFocus
 Widget.OnGainFocus = function(self)
 	original_Widget_OnGainFocus(self)
 	quarantined(function()
-		Speak(self.name)
+		--Speak(self.name)
 	end)
 end
 
