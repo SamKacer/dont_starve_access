@@ -468,7 +468,13 @@ do
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
 		local category = scanner_categories[selected_category_index]
 		if IsCtrlDown() then
-			selected_category_index = (selected_category_index % #scanner_categories) + 1
+			if IsShiftDown() then
+				-- previous category index
+				selected_category_index = ((selected_category_index - 2) % #scanner_categories) + 1
+			else
+				-- next category index
+				selected_category_index = (selected_category_index % #scanner_categories) + 1
+			end
 			selected_ent = nil
 			category = scanner_categories[selected_category_index]
 			Speak(tostring(category.name))
