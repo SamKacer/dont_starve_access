@@ -606,11 +606,13 @@ do
 				return
 			end
 			local item = slot.tile and slot.tile.item
-			local display_name = item
-					and slot.tile.item:GetDisplayName() .. (item.components.stackable and " x " .. tostring(
-						item.components.stackable.stacksize
-					) or "")
-				or "empty"
+			local display_name = "empty"
+			if item then
+				display_name = item:GetDisplayName()
+				if item.components.stackable then
+					display_name = display_name .. " x " .. tostring(item.components.stackable.stacksize)
+				end
+			end
 			Speak(display_name .. ", slot " .. tostring(slot.num))
 		end)
 		return result
