@@ -409,7 +409,7 @@ do
 	local function get_direction_from_player_to_selected_ent()
 		local x1, _, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
 		local x2, _, z2 = selected_ent.Transform:GetWorldPosition()
-		local dx = x2 - x1
+		local dx = x1 - x2
 		local dz = z1 - z2
 
 		if dx == 0 and dz == 0 then
