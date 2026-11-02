@@ -6,6 +6,7 @@ local require = GLOBAL.require
 local ControllerCrafting = require("widgets/controllercrafting")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
+
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 
@@ -439,10 +440,41 @@ do
 		return display_name .. ", " .. distance_str
 	end
 
+	local scanner_categories = {
+		{ name = "everything" },
+		{
+			name = "pickable",
+			filter = function(inst)
+				return inst.components.pickable and inst.components.pickable:CanBePicked()
+			end,
+		},
+	}
+	local selected_category_index = 1
+
 	-- handler to scan through nearby stuff
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
+		local category = scanner_categories[selected_category_index]
+		if GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL) then
+			selected_category_index = (selected_category_index % #scanner_categories) + 1
+			selected_ent = nil
+			category = scanner_categories[selected_category_index]
+			Speak(tostring(category.name))
+		end
 		local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
 		local nearby_ents = GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, { "inlimbo", "player", "FX" })
+		if category.filter then
+			local filtered_ents = {}
+			for _, ent in ipairs(nearby_ents) do
+				if category.filter(ent) then
+					table.insert(filtered_ents, ent)
+				end
+			end
+			if #filtered_ents == 0 then
+				Speak("empty")
+				return
+			end
+			nearby_ents = filtered_ents
+		end
 		-- enrich with distsq to player
 		for i, ent in ipairs(nearby_ents) do
 			local xx, yy, zz = ent.Transform:GetWorldPosition()
