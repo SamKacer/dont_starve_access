@@ -605,7 +605,7 @@ do
 				inv.dont_starve_access_skip_next_focus_announcement = nil
 				return
 			end
-			local item = slot.tile and slot.tile and slot.tile.item
+			local item = slot.tile and slot.tile.item
 			local display_name = item
 					and slot.tile.item:GetDisplayName() .. (item.components.stackable and " x " .. tostring(
 						item.components.stackable.stacksize
