@@ -316,7 +316,7 @@ do
 				last_target = target
 				local target_name = target and target.name
 				if target_name then
-					Speak(target_name)
+					Speak(target_name .. ", " .. tostring(buffered_action:GetActionString()))
 				end
 			end
 		end)
