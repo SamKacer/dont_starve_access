@@ -625,7 +625,13 @@ do
 						string.format("%s, %.0f%%", display_name, item.components.finiteuses:GetPercent() * 100)
 				end
 			end
-			Speak(display_name .. ", slot " .. tostring(slot.num))
+			local slot_name = nil
+			if slot.num then
+				slot_name = "slot " .. tostring(slot.num)
+			elseif slot.equipslot then
+				slot_name = slot.equipslot .. " slot"
+			end
+			Speak(display_name .. ", " .. tostring(slot_name))
 		end)
 		return result
 	end
