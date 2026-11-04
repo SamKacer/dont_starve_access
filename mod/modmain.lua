@@ -324,6 +324,7 @@ do
 end
 
 -- speak when player picks up items
+-- and announce when area changed
 AddPlayerPostInit(function(inst)
 	local handle_item = function(item, prefix)
 		if not item or not item.name then
@@ -341,6 +342,11 @@ AddPlayerPostInit(function(inst)
 	end)
 	inst:ListenForEvent("picksomething", function(_inst, data)
 		handle_item(data.loot, "Picked ")
+	end)
+
+	inst:ListenForEvent("changearea", function(_, area)
+		-- for now just announce the in game id for the node type
+		Speak("enterd " .. tostring(area.type))
 	end)
 end)
 
