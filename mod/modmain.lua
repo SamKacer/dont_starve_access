@@ -325,6 +325,7 @@ end
 
 -- speak when player picks up items
 -- and announce when area changed
+local last_area = nil
 AddPlayerPostInit(function(inst)
 	local handle_item = function(item, prefix)
 		if not item or not item.name then
@@ -346,7 +347,18 @@ AddPlayerPostInit(function(inst)
 
 	inst:ListenForEvent("changearea", function(_, area)
 		-- for now just announce the in game id for the node type
-		Speak("enterd " .. tostring(area.type))
+		-- treat "background" areas as nil and announce what has been left instead
+		if area.type ~= last_area then
+			if area.type == "background" then
+				if last_area then
+					Speak("left " .. last_area)
+				end
+				last_area = nil
+			else
+				Speak("entered " .. tostring(area.type))
+				last_area = area.type
+			end
+		end
 	end)
 end)
 
