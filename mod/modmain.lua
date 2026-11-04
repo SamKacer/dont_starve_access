@@ -673,3 +673,36 @@ do
 		return tab
 	end
 end
+
+-- world topology debug
+--[[AddSimPostInit(function()
+	quarantined(function()
+		local world = GLOBAL.GetWorld()
+		local nodes = world.topology.nodes
+		-- node type to count of node
+		local node_type_count = {}
+		-- story to count of nodes
+		stories = {}
+		for i, node in ipairs(nodes) do
+			node_type_count[node.type] = (node_type_count[node.type] or 0) + 1
+			local story = world.topology.ids[i]
+			if story ~= "START" then
+				story = string.sub(story, 1, string.find(story, ":") - 1)
+			end
+			stories[story] = (stories[story] or 0) + 1
+		end
+		local result_lines = {}
+		table.insert(result_lines, string.format("total number of nodes is %d. The counts per types are:\n", #nodes))
+		for type, count in pairs(node_type_count) do
+			table.insert(result_lines, string.format("%s = %d", type, count))
+		end
+		print(table.concat(result_lines, "\n"))
+		--print("topology ids are " .. table.concat(world.topology.ids), ", ")
+		local story_lines = { "Story node counts:" }
+		for story, count in pairs(stories) do
+			table.insert(story_lines, string.format("%s = %d", story, count))
+		end
+		print(table.concat(story_lines, "\n"))
+		Speak("node stats printed")
+	end)
+end)--]]
