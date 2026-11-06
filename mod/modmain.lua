@@ -673,7 +673,7 @@ do
 		original_ControllerCrafting_SelectRecipe(self, recipe)
 		quarantined(function()
 			if recipe then
-				local message_parts = { recipe.name }
+				local message_parts = { GLOBAL.STRINGS.NAMES[string.upper(recipe.product)] }
 				for _, ingredient in ipairs(recipe.ingredients) do
 					table.insert(message_parts, tostring(ingredient.amount) .. " " .. ingredient.type)
 				end
