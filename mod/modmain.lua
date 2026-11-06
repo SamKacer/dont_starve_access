@@ -1,6 +1,6 @@
 Assets = {
-	Asset("SOUNDPACKAGE", "sound/ping.fev"),
-	Asset("SOUND", "sound/ping.fsb"),
+	Asset("SOUNDPACKAGE", "sound/dont_starve_access.fev"),
+	Asset("SOUND", "sound/dont_starve_access.fsb"),
 }
 
 -- Don't Starve Access -- original single-player Don't Starve.
@@ -556,7 +556,7 @@ do
 				.. " of "
 				.. tostring(#nearby_ents)
 		)
-		selected_ent.SoundEmitter:PlaySound("ping/test/ping")
+		selected_ent.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
 	end)
 	-- hotkey to speak distance to selected entity
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
@@ -730,3 +730,22 @@ end
 		Speak("node stats printed")
 	end)
 end)--]]
+
+-- pause/unpause announcements
+local last_pause_state = nil
+local original_SetPause = GLOBAL.SetPause
+GLOBAL.SetPause = function(val, ...)
+	original_SetPause(val, ...)
+	quarantined(function()
+		if last_pause_state ~= val then
+			-- this guard prevents this being called on every frame for popups like pause screen that constantly call SetPause in OnUpdate
+			last_pause_state = val
+			Speak(GLOBAL.IsPaused() and "paused" or "unpaused")
+			-- for some reason, only the game's prepackaged sounds can be played via the frontend while in game
+			-- playing a sound from the mod doesn't work
+			GLOBAL.TheFrontEnd
+				:GetSound()
+				:PlaySound(GLOBAL.IsPaused() and "dontstarve/HUD/health_down" or "dontstarve/HUD/health_up")
+		end
+	end)
+end
