@@ -112,12 +112,12 @@ def resolve_audio_file(raw_path: Any, where: str, project_dir: Path) -> Path:
     if candidate.is_absolute():
         fail(where, "audio paths must be relative to the YAML file's directory")
     resolved = (project_dir / candidate).resolve()
-    if resolved.suffix.lower() not in SUPPORTED_EXTENSIONS:
-        fail(where, f"unsupported audio extension {resolved.suffix!r}; use .ogg or .wav")
     if not resolved.exists():
         fail(where, f"audio file does not exist: {resolved}")
     if not resolved.is_file():
         fail(where, f"audio path is not a file: {resolved}")
+    if resolved.suffix.lower() not in SUPPORTED_EXTENSIONS:
+        fail(where, f"unsupported audio extension {resolved.suffix!r}; use .ogg or .wav")
     if not os.access(resolved, os.R_OK):
         fail(where, f"audio file is not readable: {resolved}")
     return resolved
@@ -139,8 +139,8 @@ def load_and_validate(yaml_path: Path) -> dict:
     root = require_mapping(data, "project")
     require_exact_keys(
         root,
-        {"project", "build_directory", "sounds", "banks", "event_groups"},
-        {"project", "sounds", "banks", "event_groups"},
+        {"project", "build_directory", "banks", "event_groups"},
+        {"project", "banks", "event_groups"},
         "project",
     )
 
@@ -160,87 +160,69 @@ def load_and_validate(yaml_path: Path) -> dict:
         else:
             build_directory = build_path.as_posix()
 
-    sounds_raw = require_mapping(root["sounds"], "project.sounds")
-    if not sounds_raw:
-        fail("project.sounds", "declare at least one sound")
-
-    sounds: dict[str, dict] = {}
-    for raw_name, raw_def in sounds_raw.items():
-        name = check_name(raw_name, "project.sounds key")
-        where = f"project.sounds.{name}"
-        definition = require_mapping(raw_def, where)
-        require_exact_keys(
-            definition,
-            {"file", "files", "play_mode"},
-            set(),
-            where,
-        )
-        has_file = "file" in definition
-        has_files = "files" in definition
-        if has_file == has_files:
-            fail(where, "specify exactly one of 'file' or 'files'")
-
-        if has_file:
-            if "play_mode" in definition:
-                fail(f"{where}.play_mode", "is only valid when 'files' contains multiple files")
-            files = [resolve_audio_file(definition["file"], f"{where}.file", project_dir)]
-            play_mode = "randomnorepeat"
-        else:
-            raw_files = definition["files"]
-            if not isinstance(raw_files, list):
-                fail(f"{where}.files", "expected a list of audio paths")
-            if len(raw_files) < 2:
-                fail(f"{where}.files", "multiple-file sounds require at least two paths; use 'file' for one path")
-            if "play_mode" not in definition:
-                fail(f"{where}.play_mode", "required for multiple-file sounds")
-            play_mode = require_string(definition["play_mode"], f"{where}.play_mode")
-            if play_mode not in PLAY_MODES:
-                fail(
-                    f"{where}.play_mode",
-                    f"unsupported value {play_mode!r}; choose one of: {', '.join(sorted(PLAY_MODES))}",
-                )
-            files = [
-                resolve_audio_file(item, f"{where}.files[{index}]", project_dir)
-                for index, item in enumerate(raw_files)
-            ]
-        sounds[name] = {"files": files, "play_mode": play_mode}
-
+    # Sound Definitions live inside their owning bank in YAML. The generated
+    # FMOD project currently stores them in one shared folder and event layers
+    # reference them by name, so names remain globally unique across banks.
     banks_raw = require_mapping(root["banks"], "project.banks")
     if not banks_raw:
         fail("project.banks", "declare at least one sound bank")
 
+    sounds: dict[str, dict] = {}
     banks: dict[str, list[str]] = {}
     sound_owner: dict[str, str] = {}
-    for raw_name, raw_bank in banks_raw.items():
-        bank_name = check_name(raw_name, "project.banks key")
+    for raw_bank_name, raw_bank in banks_raw.items():
+        bank_name = check_name(raw_bank_name, "project.banks key")
         where = f"project.banks.{bank_name}"
         bank = require_mapping(raw_bank, where)
         require_exact_keys(bank, {"sounds"}, {"sounds"}, where)
-        members = bank["sounds"]
-        if not isinstance(members, list) or not members:
-            fail(f"{where}.sounds", "expected a non-empty list of sound names")
-        seen = set()
-        checked_members = []
-        for index, raw_sound in enumerate(members):
-            sound_name = require_string(raw_sound, f"{where}.sounds[{index}]")
-            if sound_name not in sounds:
-                fail(f"{where}.sounds[{index}]", f"undefined sound {sound_name!r}")
-            if sound_name in seen:
-                fail(f"{where}.sounds[{index}]", f"duplicate sound {sound_name!r} in this bank")
-            seen.add(sound_name)
-            if sound_name in sound_owner:
-                fail(
-                    f"{where}.sounds[{index}]",
-                    f"sound {sound_name!r} is already assigned to bank {sound_owner[sound_name]!r}; "
-                    "each Sound Definition must belong to exactly one bank",
-                )
-            sound_owner[sound_name] = bank_name
-            checked_members.append(sound_name)
-        banks[bank_name] = checked_members
+        sound_defs_raw = require_mapping(bank["sounds"], f"{where}.sounds")
+        if not sound_defs_raw:
+            fail(f"{where}.sounds", "declare at least one Sound Definition")
 
-    unbanked = sorted(set(sounds) - set(sound_owner))
-    if unbanked:
-        fail("project.banks", f"sound(s) not assigned to a bank: {', '.join(unbanked)}")
+        members: list[str] = []
+        for raw_sound_name, raw_def in sound_defs_raw.items():
+            sound_name = check_name(raw_sound_name, f"{where}.sounds key")
+            sound_where = f"{where}.sounds.{sound_name}"
+            if sound_name in sounds:
+                fail(
+                    sound_where,
+                    f"Sound Definition name {sound_name!r} is already used in another bank; "
+                    "names must be globally unique",
+                )
+            definition = require_mapping(raw_def, sound_where)
+            require_exact_keys(definition, {"file", "files", "play_mode"}, set(), sound_where)
+            has_file = "file" in definition
+            has_files = "files" in definition
+            if has_file == has_files:
+                fail(sound_where, "specify exactly one of 'file' or 'files'")
+
+            if has_file:
+                if "play_mode" in definition:
+                    fail(f"{sound_where}.play_mode", "is only valid when 'files' contains multiple files")
+                files = [resolve_audio_file(definition["file"], f"{sound_where}.file", project_dir)]
+                play_mode = "randomnorepeat"
+            else:
+                raw_files = definition["files"]
+                if not isinstance(raw_files, list):
+                    fail(f"{sound_where}.files", "expected a list of audio paths")
+                if len(raw_files) < 2:
+                    fail(f"{sound_where}.files", "multiple-file sounds require at least two paths; use 'file' for one path")
+                if "play_mode" not in definition:
+                    fail(f"{sound_where}.play_mode", "required for multiple-file sounds")
+                play_mode = require_string(definition["play_mode"], f"{sound_where}.play_mode")
+                if play_mode not in PLAY_MODES:
+                    fail(
+                        f"{sound_where}.play_mode",
+                        f"unsupported value {play_mode!r}; choose one of: {', '.join(sorted(PLAY_MODES))}",
+                    )
+                files = [
+                    resolve_audio_file(item, f"{sound_where}.files[{index}]", project_dir)
+                    for index, item in enumerate(raw_files)
+                ]
+            sounds[sound_name] = {"files": files, "play_mode": play_mode}
+            sound_owner[sound_name] = bank_name
+            members.append(sound_name)
+        banks[bank_name] = members
 
     groups_raw = require_mapping(root["event_groups"], "project.event_groups")
     if not groups_raw:
@@ -295,6 +277,17 @@ def guid() -> str:
     return "{" + str(uuid.uuid4()) + "}"
 
 
+def regenerate_all_guids(root: ET.Element) -> None:
+    """Give every GUID-bearing object in the output a fresh UUID.
+
+    The template contains GUIDs on retained structural objects as well as on
+    objects cloned during generation. Replacing every <guid> avoids carrying
+    template identities into independent generated projects.
+    """
+    for element in root.iter("guid"):
+        element.text = guid()
+
+
 def child(parent: ET.Element, tag: str) -> ET.Element:
     found = parent.find(tag)
     if found is None:
@@ -325,7 +318,6 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
 
     # Project identity and build output.
     set_text(template_root, "name", config["project"])
-    set_text(template_root, "guid", guid())
     set_text(template_root, "currentbank", next(iter(config["banks"])))
     set_text(template_root, "sounddef_nextid", str(len(config["sounds"])))
     set_text(template_root, "soundbank_nextid", str(len(config["banks"])))
@@ -381,7 +373,6 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
     for sound_name, sound_data in config["sounds"].items():
         sounddef = copy.deepcopy(sounddef_template)
         set_text(sounddef, "name", f"/{SOUNDDEF_FOLDER}/{sound_name}")
-        set_text(sounddef, "guid", guid())
         set_text(sounddef, "type", sound_data["play_mode"])
         remove_children(sounddef, "waveform")
 
@@ -399,12 +390,10 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
     for bank_name, members in config["banks"].items():
         bank = copy.deepcopy(bank_template)
         set_text(bank, "name", bank_name)
-        set_text(bank, "guid", guid())
         for sound_name in members:
             for audio_path in config["sounds"][sound_name]["files"]:
                 waveform = copy.deepcopy(template_bank_waveform)
                 set_text(waveform, "filename", str(audio_path))
-                set_text(waveform, "guid", guid())
                 bank.append(waveform)
         template_root.append(bank)
 
@@ -412,7 +401,6 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
     for group_name, events in config["event_groups"].items():
         group = copy.deepcopy(group_template)
         set_text(group, "name", group_name)
-        set_text(group, "guid", guid())
         set_text(group, "eventgroup_nextid", "0")
         set_text(group, "event_nextid", str(len(events)))
         for event_data in events:
@@ -421,7 +409,6 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
             if event is None:
                 raise RuntimeError("FMOD simple event template lost its event element")
             set_text(event, "name", event_data["name"])
-            set_text(event, "guid", guid())
             sound = event.find("layer/sound")
             if sound is None:
                 raise RuntimeError("FMOD event template lost its sound layer")
@@ -429,6 +416,10 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
             set_text(simpleevent, "bankname", event_data["bank"])
             group.append(simpleevent)
         template_root.append(group)
+
+    # Also refresh GUIDs on structural objects retained from the template
+    # (categories, folders, default bank properties, and similar nodes).
+    regenerate_all_guids(template_root)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = format_xml(template_root)

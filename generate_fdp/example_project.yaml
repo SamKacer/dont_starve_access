@@ -1,36 +1,36 @@
 project: example
 build_directory: build
 
-sounds:
-  confirm:
-    file: audio/confirm.ogg
-
-  footsteps:
-    files:
-      - audio/footstep_1.ogg
-      - audio/footstep_2.ogg
-      - audio/footstep_3.ogg
-    play_mode: randomnorepeat
-
 banks:
   interface:
     sounds:
-      - confirm
+      confirm:
+        file: audio/confirm.ogg
+      cancel:
+        files:
+          - audio/cancel_1.ogg
+          - audio/cancel_2.ogg
+        play_mode: randomnorepeat
 
   character:
     sounds:
-      - footsteps
+      footsteps:
+        files:
+          - audio/footstep_1.ogg
+          - audio/footstep_2.ogg
+          - audio/footstep_3.ogg
+        play_mode: sequential
 
 event_groups:
   interface:
     click:
       bank: interface
       sound: confirm
+    cancel:
+      bank: interface
+      sound: cancel
 
   character:
     footsteps:
-      bank: character
-      sound: footsteps
-    hurt:
       bank: character
       sound: footsteps

@@ -11,73 +11,89 @@ Keep these files together:
 - `fmod_template.fdp` — FMOD Designer 4.44.7 project template
 - `project.yaml` — your project definition
 
-## Requirements
+## Requirements and setup
 
-Python 3.10 or later and PyYAML:
+Install [uv](https://docs.astral.sh/uv/) and run:
 
 ```bash
-python -m pip install pyyaml
+uv sync --extra dev
 ```
+
+This installs the runtime dependency (PyYAML) and the development test
+dependency (pytest) from `pyproject.toml`.
 
 ## Run
 
 ```bash
+uv run python generate_fdp.py project.yaml
+```
+
+The output is `<project>.fdp` in the same directory as the YAML file. You can
+also run it with a regular Python environment after installing PyYAML:
+
+```bash
+python -m pip install pyyaml
 python generate_fdp.py project.yaml
 ```
 
-The output is `<project>.fdp` in the same directory as the YAML file.
-
 ## YAML format
+
+Sound Definitions are nested under their owning bank. This makes it impossible
+to accidentally assign one definition to multiple banks in the YAML structure.
 
 ```yaml
 project: example
 build_directory: build  # optional; relative to this YAML file
 
-sounds:
-  confirm:
-    file: audio/confirm.ogg
-
-  footsteps:
-    files:
-      - audio/footstep_1.ogg
-      - audio/footstep_2.ogg
-    play_mode: randomnorepeat
-
 banks:
   interface:
     sounds:
-      - confirm
+      confirm:
+        file: audio/confirm.ogg
+      footsteps:
+        files:
+          - audio/footstep_1.ogg
+          - audio/footstep_2.ogg
+        play_mode: randomnorepeat
+
   character:
     sounds:
-      - footsteps
+      grunt:
+        file: audio/grunt.wav
 
 event_groups:
   interface:
     click:
       bank: interface
       sound: confirm
-  character:
     footsteps:
-      bank: character
+      bank: interface
       sound: footsteps
+  character:
+    hurt:
+      bank: character
+      sound: grunt
 ```
 
 ### Rules
 
-- `project`, `sounds`, `banks`, and `event_groups` are required.
+- `project`, `banks`, and `event_groups` are required.
 - `build_directory` is optional. It configures the FMOD PC build directory
   (where FMOD Designer writes build outputs); it does not change where this
   generator writes the `.fdp`.
-- A sound uses exactly one of `file` or `files`.
+- Each bank must contain a non-empty `sounds` mapping of Sound Definitions.
+- A Sound Definition uses exactly one of `file` or `files`.
 - `file` defines a single-file Sound Definition. `play_mode` is forbidden.
 - `files` defines a multi-file Sound Definition and requires `play_mode`.
-- Supported play modes: `random`, `randomnorepeat`, `sequential`, `shuffle`.
 - Multi-file definitions require at least two paths.
+- Supported play modes: `random`, `randomnorepeat`, `sequential`, `shuffle`.
 - Audio paths must be relative to the YAML file's directory.
 - Only `.ogg` and `.wav` files are accepted (case-insensitive).
-- Each Sound Definition must belong to exactly one bank.
-- Each bank must contain at least one declared sound.
-- Every declared sound must be used by at least one event.
+- Sound Definition names must be globally unique across banks. The current
+  generator places them in one shared FMOD folder and event sound references
+  identify them by name; bank-scoped duplicate names would therefore be
+  ambiguous without changing the generated FMOD naming scheme.
+- Every declared Sound Definition must be used by at least one event.
 - Event names must be unique within their event group. They may be reused in
   other groups.
 - Names cannot contain `/` or `\\`.
@@ -92,8 +108,46 @@ as absolute paths, matching the path style in the FMOD Designer example
 projects. `build_directory` is kept as a relative path in the FMOD PC project
 configuration. Keep the audio files in place when opening the generated FDP.
 
-## Validation
+## GUID handling
+
+Every `<guid>` element in the generated project receives a fresh UUID, including
+GUID-bearing structural objects retained from the template (such as event
+categories, Sound Definition folders and default bank properties). GUIDs are
+unique within each generated FDP. Re-running the generator creates new GUIDs.
+
+This is appropriate when the generated FDP is treated as a fresh build input and
+other systems identify events by their project/group/event path. It can break
+integrations that persist GUIDs externally, such as game code or metadata that
+looks up an event or bank by GUID. It also means FMOD Designer sees the objects
+as newly identified objects after regeneration, rather than preserving their
+previous editor identities. If you need stable GUID-based references, the next
+step would be deterministic GUIDs derived from stable object paths instead of
+random UUIDs.
+
+## Tests
+
+Run the test suite with:
+
+```bash
+uv run pytest
+```
+
+The suite exercises YAML parsing and validation, path handling, schema
+constraints, XML generation, GUID uniqueness/regeneration, and CLI exit codes.
+It does not replace opening the output in FMOD Designer 4.44.7 or building it
+with the FMOD Designer command-line tool.
+
+## Validation and output safety
 
 The generator validates the complete YAML configuration and all referenced
 audio files before writing output. The FDP is written using an atomic file
 replacement, so validation or generation failures do not leave a partial FDP.
+
+## FMOD Designer documentation
+
+The [FMOD Designer 2010 User Manual (PDF, version 1.5)](
+https://www.stephanschutze.com/uploads/3/1/0/6/3106267/fmod_designer_2010_v1.5_final.pdf
+)
+is a useful legacy reference for the Designer-era workflow and terminology.
+It predates FMOD Designer 4.44.7, so treat it as background documentation rather
+than a definitive specification for every 4.44.7 project-file field.

@@ -1,0 +1,366 @@
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+import yaml
+
+import generate_fdp as generator
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+TEMPLATE = PROJECT_ROOT / "fmod_template.fdp"
+GUID_RE = re.compile(r"^\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}$")
+
+
+@pytest.fixture
+def project_dir(tmp_path: Path) -> Path:
+    (tmp_path / "audio").mkdir()
+    for name in ("click.ogg", "tap1.ogg", "tap2.ogg", "other.wav", "click.mp3"):
+        (tmp_path / "audio" / name).write_bytes(b"test audio placeholder")
+    (tmp_path / "audio" / "folder.ogg").mkdir()
+    return tmp_path
+
+
+def valid_yaml() -> str:
+    return """\
+project: test_project
+build_directory: build
+banks:
+  interface:
+    sounds:
+      click:
+        file: audio/click.ogg
+      tap:
+        files: [audio/tap1.ogg, audio/tap2.ogg]
+        play_mode: sequential
+  world:
+    sounds:
+      other:
+        file: audio/other.wav
+event_groups:
+  ui:
+    click_event:
+      bank: interface
+      sound: click
+    tap_event:
+      bank: interface
+      sound: tap
+  ambience:
+    other_event:
+      bank: world
+      sound: other
+"""
+
+
+def write_yaml(directory: Path, content: str) -> Path:
+    path = directory / "project.yaml"
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def config_for(directory: Path, content: str | None = None) -> dict:
+    return generator.load_and_validate(write_yaml(directory, content or valid_yaml()))
+
+
+def test_valid_nested_schema_parses_and_resolves_paths(project_dir: Path) -> None:
+    config = config_for(project_dir)
+    assert config["project"] == "test_project"
+    assert list(config["banks"]) == ["interface", "world"]
+    assert config["banks"] == {"interface": ["click", "tap"], "world": ["other"]}
+    assert config["sounds"]["click"]["files"] == [(project_dir / "audio/click.ogg").resolve()]
+    assert config["sounds"]["tap"]["play_mode"] == "sequential"
+    assert config["build_directory"] == "build"
+
+
+def test_single_file_defaults_to_randomnorepeat(project_dir: Path) -> None:
+    config = config_for(project_dir)
+    assert config["sounds"]["click"]["play_mode"] == "randomnorepeat"
+
+
+def test_audio_extensions_are_case_insensitive(project_dir: Path) -> None:
+    (project_dir / "audio" / "UPPER.OGG").write_bytes(b"audio")
+    content = valid_yaml().replace("audio/click.ogg", "audio/UPPER.OGG")
+    config = config_for(project_dir, content)
+    assert config["sounds"]["click"]["files"][0].name == "UPPER.OGG"
+
+
+@pytest.mark.parametrize("mode", ["random", "randomnorepeat", "sequential", "shuffle"])
+def test_all_play_modes_are_accepted(project_dir: Path, mode: str) -> None:
+    content = valid_yaml().replace("play_mode: sequential", f"play_mode: {mode}")
+    assert config_for(project_dir, content)["sounds"]["tap"]["play_mode"] == mode
+
+
+@pytest.mark.parametrize(
+    ("replacement", "message"),
+    [
+        ("play_mode: sequential", "specify exactly one"),
+        ("file: audio/click.ogg\n        files: [audio/tap1.ogg, audio/tap2.ogg]\n        play_mode: sequential", "specify exactly one"),
+        ("files: [audio/tap1.ogg]", "at least two"),
+        ("files: [audio/tap1.ogg, audio/tap2.ogg]", "play_mode"),
+        ("files: [audio/tap1.ogg, audio/tap2.ogg]\n        play_mode: invalid", "unsupported value"),
+        ("file: audio/missing.ogg", "does not exist"),
+        ("file: audio/click.mp3", "unsupported audio extension"),
+        ("file: ../outside.ogg", "does not exist"),
+    ],
+)
+def test_sound_definition_validation_errors(project_dir: Path, replacement: str, message: str) -> None:
+    content = valid_yaml().replace("file: audio/click.ogg", replacement, 1)
+    with pytest.raises(generator.ConfigError, match=re.escape(message)):
+        config_for(project_dir, content)
+
+
+def test_absolute_audio_path_is_rejected(project_dir: Path) -> None:
+    absolute = str((project_dir / "audio/click.ogg").resolve()).replace("\\", "/")
+    content = valid_yaml().replace("audio/click.ogg", absolute)
+    with pytest.raises(generator.ConfigError, match="must be relative"):
+        config_for(project_dir, content)
+
+
+def test_audio_directory_is_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("audio/click.ogg", "audio/folder.ogg")
+    with pytest.raises(generator.ConfigError, match="not a file"):
+        config_for(project_dir, content)
+
+
+def test_nested_sound_names_must_be_globally_unique(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "  world:\n    sounds:\n      other:",
+        "  world:\n    sounds:\n      click:\n        file: audio/other.wav\n      other:",
+    )
+    with pytest.raises(generator.ConfigError, match="globally unique"):
+        config_for(project_dir, content)
+
+
+def test_bank_must_have_sounds(project_dir: Path) -> None:
+    content = valid_yaml().replace("  world:\n    sounds:\n      other:\n        file: audio/other.wav\n", "  world:\n    sounds: {}\n")
+    with pytest.raises(generator.ConfigError, match="at least one Sound Definition"):
+        config_for(project_dir, content)
+
+
+def test_unknown_bank_field_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("  interface:\n    sounds:", "  interface:\n    mystery: true\n    sounds:")
+    with pytest.raises(generator.ConfigError, match="unsupported key"):
+        config_for(project_dir, content)
+
+
+def test_unknown_sound_field_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("      click:\n        file:", "      click:\n        volume: 0.5\n        file:")
+    with pytest.raises(generator.ConfigError, match="unsupported key"):
+        config_for(project_dir, content)
+
+
+def test_old_top_level_sounds_field_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("banks:\n", "sounds: {}\nbanks:\n")
+    with pytest.raises(generator.ConfigError, match="unsupported key"):
+        config_for(project_dir, content)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda s: s.replace("project: test_project\n", ""), "missing required key"),
+        (lambda s: s.replace("bank: interface", "bank: missing", 1), "undefined bank"),
+        (lambda s: s.replace("sound: click", "sound: missing", 1), "undefined sound"),
+        (lambda s: s.replace("bank: interface\n      sound: click", "bank: world\n      sound: click", 1), "belongs to bank"),
+        (lambda s: s.replace("      sound: other\n", "      sound: other\n      extra: true\n", 1), "unsupported key"),
+    ],
+)
+def test_event_and_root_validation(project_dir: Path, change, message: str) -> None:
+    with pytest.raises(generator.ConfigError, match=re.escape(message)):
+        config_for(project_dir, change(valid_yaml()))
+
+
+def test_unused_sound_is_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "event_groups:\n",
+        "      unused:\n        file: audio/other.wav\nevent_groups:\n",
+    )
+    with pytest.raises(generator.ConfigError, match="not used by any event"):
+        config_for(project_dir, content)
+
+
+def test_duplicate_yaml_keys_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("project: test_project", "project: first\nproject: second")
+    with pytest.raises(generator.ConfigError, match="duplicate key"):
+        config_for(project_dir, content)
+
+
+def test_malformed_yaml_rejected(project_dir: Path) -> None:
+    with pytest.raises(generator.ConfigError, match="invalid YAML"):
+        config_for(project_dir, "project: [unterminated")
+
+
+def test_non_mapping_yaml_rejected(project_dir: Path) -> None:
+    with pytest.raises(generator.ConfigError, match="expected a mapping"):
+        config_for(project_dir, "- just\n- a\n- list\n")
+
+
+def test_duplicate_sound_in_same_bank_not_possible_as_yaml_key(project_dir: Path) -> None:
+    content = valid_yaml().replace("      click:\n        file:", "      click:\n        file:")
+    # Duplicate mapping keys are rejected before semantic validation.
+    content = content.replace("      click:\n        file: audio/click.ogg", "      click:\n        file: audio/click.ogg\n      click:\n        file: audio/other.wav")
+    with pytest.raises(generator.ConfigError, match="duplicate key"):
+        config_for(project_dir, content)
+
+
+def test_build_directory_must_be_relative(project_dir: Path) -> None:
+    content = valid_yaml().replace("build_directory: build", "build_directory: /tmp/build")
+    with pytest.raises(generator.ConfigError, match="must be relative"):
+        config_for(project_dir, content)
+
+
+def test_current_directory_build_directory_becomes_empty(project_dir: Path) -> None:
+    content = valid_yaml().replace("build_directory: build", "build_directory: .")
+    assert config_for(project_dir, content)["build_directory"] == ""
+
+
+def test_project_name_windows_invalid_characters_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("project: test_project", "project: 'bad:name'")
+    with pytest.raises(generator.ConfigError, match="invalid in a Windows filename"):
+        config_for(project_dir, content)
+
+
+def test_name_path_separators_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("  interface:\n    sounds:", "  'bad/name':\n    sounds:")
+    with pytest.raises(generator.ConfigError, match="cannot contain"):
+        config_for(project_dir, content)
+
+
+def test_generated_xml_contains_expected_project_structure(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "generated.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+
+    assert root.findtext("name") == "test_project"
+    assert root.findtext("_PC_builddirectory") == "build"
+    assert root.findtext("_PC_audiosourcedirectory") == ""
+    sounddefs = root.findall("sounddeffolder/sounddeffolder/sounddef")
+    assert {node.findtext("name") for node in sounddefs} == {
+        "/__simpleevent_sounddef__/click",
+        "/__simpleevent_sounddef__/tap",
+        "/__simpleevent_sounddef__/other",
+    }
+    assert len(root.findall("soundbank")) == 2
+    assert {bank.findtext("name") for bank in root.findall("soundbank")} == {"interface", "world"}
+    assert {group.findtext("name") for group in root.findall("eventgroup")} == {"ui", "ambience"}
+    events = root.findall("eventgroup/simpleevent")
+    assert len(events) == 3
+    event_names = {item.findtext("event/name") for item in events}
+    assert event_names == {"click_event", "tap_event", "other_event"}
+    click_event = next(item for item in events if item.findtext("event/name") == "click_event")
+    assert click_event.findtext("bankname") == "interface"
+    assert click_event.findtext("event/layer/sound/name") == "/__simpleevent_sounddef__/click"
+
+
+def test_all_output_guids_are_valid_and_unique(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "generated.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+    values = [node.text for node in root.iter("guid")]
+    assert values
+    assert all(value and GUID_RE.fullmatch(value) for value in values)
+    assert len(values) == len(set(values))
+
+
+def test_successive_generations_refresh_every_guid(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    first = tmp_path / "first.fdp"
+    second = tmp_path / "second.fdp"
+    generator.generate_fdp(config, TEMPLATE, first)
+    generator.generate_fdp(config, TEMPLATE, second)
+    ids1 = {node.text for node in ET.parse(first).getroot().iter("guid")}
+    ids2 = {node.text for node in ET.parse(second).getroot().iter("guid")}
+    assert ids1.isdisjoint(ids2)
+
+
+def test_template_guids_are_not_copied_to_generated_project(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "generated.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    template_ids = {node.text for node in ET.parse(TEMPLATE).getroot().iter("guid")}
+    generated_ids = {node.text for node in ET.parse(output).getroot().iter("guid")}
+    assert template_ids.isdisjoint(generated_ids)
+
+
+def test_atomic_write_failure_cleans_temporary_file(project_dir: Path, tmp_path: Path, monkeypatch) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "generated.fdp"
+
+    def fail_replace(source, destination):
+        raise OSError("simulated replacement failure")
+
+    monkeypatch.setattr(generator.os, "replace", fail_replace)
+    with pytest.raises(OSError, match="simulated replacement failure"):
+        generator.generate_fdp(config, TEMPLATE, output)
+    assert not output.exists()
+    assert list(tmp_path.glob("generated.*.tmp")) == []
+
+
+def test_missing_template_fails_without_output(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "out.fdp"
+    with pytest.raises(RuntimeError, match="cannot load FMOD template"):
+        generator.generate_fdp(config, tmp_path / "missing.fdp", output)
+    assert not output.exists()
+
+
+def test_generation_failure_preserves_existing_output(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "out.fdp"
+    output.write_bytes(b"previous output")
+    with pytest.raises(RuntimeError):
+        generator.generate_fdp(config, tmp_path / "missing.fdp", output)
+    assert output.read_bytes() == b"previous output"
+
+
+def test_cli_generates_fdp(project_dir: Path) -> None:
+    yaml_path = write_yaml(project_dir, valid_yaml())
+    result = subprocess.run(
+        [sys.executable, str(PROJECT_ROOT / "generate_fdp.py"), str(yaml_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert (project_dir / "test_project.fdp").is_file()
+    assert "Generated:" in result.stdout
+
+
+def test_cli_returns_validation_exit_code(project_dir: Path) -> None:
+    yaml_path = write_yaml(project_dir, valid_yaml().replace("play_mode: sequential", "play_mode: wrong"))
+    result = subprocess.run(
+        [sys.executable, str(PROJECT_ROOT / "generate_fdp.py"), str(yaml_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert "unsupported value" in result.stderr
+    assert not (project_dir / "test_project.fdp").exists()
+
+
+def test_cli_returns_missing_file_exit_code(project_dir: Path) -> None:
+    missing = project_dir / "missing.yaml"
+    result = subprocess.run(
+        [sys.executable, str(PROJECT_ROOT / "generate_fdp.py"), str(missing)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert "does not exist" in result.stderr
+
+
+def test_template_is_valid_xml() -> None:
+    ET.parse(TEMPLATE)
+
+
+def test_loader_uses_safe_yaml_semantics() -> None:
+    assert issubclass(generator.UniqueKeyLoader, yaml.SafeLoader)

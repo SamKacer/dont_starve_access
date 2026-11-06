@@ -9,3 +9,5 @@
 *.log
 undo-log.txt
 *.fobj
+
+*.pyc
