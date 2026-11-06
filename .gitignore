@@ -8,3 +8,4 @@
 # fmod designer build run files
 *.log
 undo-log.txt
+*.fobj
