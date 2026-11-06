@@ -1,0 +1,17 @@
+project: ping
+build_directory: mod/sound
+
+sounds:
+  ping:
+    file: ../../Downloads/kenney_interface-sounds/Audio\confirmation_004.ogg
+
+banks:
+  ping:
+    sounds:
+      - ping
+
+event_groups:
+  test:
+    ping:
+      bank: ping
+      sound: ping

@@ -1,3 +1,8 @@
+Assets = {
+	Asset("SOUNDPACKAGE", "sound/ping.fev"),
+	Asset("SOUND", "sound/ping.fsb"),
+}
+
 -- Don't Starve Access -- original single-player Don't Starve.
 -- Announce focused standard-menu items through the local speech bridge.
 
@@ -551,6 +556,7 @@ do
 				.. " of "
 				.. tostring(#nearby_ents)
 		)
+		selected_ent.SoundEmitter:PlaySound("ping/test/ping")
 	end)
 	-- hotkey to speak distance to selected entity
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
