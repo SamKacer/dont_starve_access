@@ -1,14 +1,25 @@
-project: ping
+project: dont_starve_access
 build_directory: mod/sound
 
 banks:
-  ping:
+  dont_starve_access:
     sounds:
         ping:
           file: ../../Downloads/kenney_interface-sounds/Audio\confirmation_004.ogg
+        unpause:
+          file: ../../Downloads/kenney_interface-sounds/Audio\maximize_003.ogg
+        pause:
+          file: ../../Downloads/kenney_interface-sounds/Audio\minimize_003.ogg
 
 event_groups:
-  test:
+  scanner:
     ping:
-      bank: ping
+      bank: dont_starve_access
       sound: ping
+  interface:
+    pause:
+      bank: dont_starve_access
+      sound: pause
+    unpause:
+      bank: dont_starve_access
+      sound: unpause
