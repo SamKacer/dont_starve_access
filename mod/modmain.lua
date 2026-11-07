@@ -783,6 +783,7 @@ end
 		"known locations are ",
 		player and player.components.knownlocations and player.components.knownlocations:GetDebugString()
 	)
+	debug_userdata_members(GLOBAL.GetPlayer().entity, "player entity")
 end)
 --]]
 
