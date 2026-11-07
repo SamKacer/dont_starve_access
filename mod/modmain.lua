@@ -648,14 +648,15 @@ do
 				if item.components.stackable and item.components.stackable.stacksize > 1 then
 					display_name = display_name .. " x " .. tostring(item.components.stackable.stacksize)
 				end
-				-- items can be perishable or have finite uses, but AFAIK not both
+				-- as per widgets/itemtile, the percent text widget handles all cases when a percent would be displayed
+				-- that handles fueled items like torches and ear muffs, as well as armor, tools, and weapons
+				-- perishable percent is handled differently, as the game doesn't show an actual percent, but rather animates a bar that depletes
 				if item.components.perishable then
 					display_name = display_name
 						.. ", perishable "
 						.. string.format("%.0f%%", item.components.perishable:GetPercent() * 100)
-				elseif item.components.finiteuses then
-					display_name =
-						string.format("%s, %.0f%%", display_name, item.components.finiteuses:GetPercent() * 100)
+				elseif slot.tile.percent then
+					display_name = string.format("%s, %s", display_name, slot.tile.percent:GetString())
 				end
 			end
 			local slot_name = nil
