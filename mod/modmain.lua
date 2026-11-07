@@ -673,13 +673,16 @@ do
 		local result = original_ControllerCrafting_SelectRecipe(self, recipe)
 		quarantined(function()
 			if recipe then
-				local message_parts = { GLOBAL.STRINGS.NAMES[string.upper(recipe.product)] }
+				local popup = self.recipepopup
+				local message_parts = { popup.name:GetString() }
 				for _, ingredient in ipairs(recipe.ingredients) do
 					table.insert(message_parts, tostring(ingredient.amount) .. " " .. ingredient.type)
 				end
 				if recipe.numtogive > 1 then
 					table.insert(message_parts, "produces " .. tostring(recipe.numtogive))
 				end
+				table.insert(message_parts, popup.desc:GetString())
+				table.insert(message_parts, popup.teaser:GetString())
 				local message = table.concat(message_parts, ", ")
 				Speak(message)
 			end
