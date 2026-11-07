@@ -670,7 +670,7 @@ end
 do
 	local original_ControllerCrafting_SelectRecipe = ControllerCrafting.SelectRecipe
 	ControllerCrafting.SelectRecipe = function(self, recipe)
-		original_ControllerCrafting_SelectRecipe(self, recipe)
+		local result = original_ControllerCrafting_SelectRecipe(self, recipe)
 		quarantined(function()
 			if recipe then
 				local message_parts = { GLOBAL.STRINGS.NAMES[string.upper(recipe.product)] }
@@ -684,6 +684,7 @@ do
 				Speak(message)
 			end
 		end)
+		return result
 	end
 	local original_ControllerCrafting_OpenRecipeTab = ControllerCrafting.OpenRecipeTab
 	ControllerCrafting.OpenRecipeTab = function(self, idx)
