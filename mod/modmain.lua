@@ -288,9 +288,14 @@ do
 				and self.parent.target.components.talker
 				and self.parent.target.components.talker.widget == self.parent
 			then
-				local talker_name = self.parent.target and self.parent.target.name or "Unknown"
-				print("Follow text became visible for " .. talker_name .. ": " .. text)
-				Speak(talker_name .. " says " .. text)
+				-- make sure talker isn't somewhere far away
+				local player_point = GLOBAL.GetPlayer():GetPosition()
+				local talker_point = self.parent.target:GetPosition()
+				if GLOBAL.distsq(player_point, talker_point) < 50 * 50 then
+					local talker_name = self.parent.target and self.parent.target.name or "Unknown"
+					print("Follow text became visible for " .. talker_name .. ": " .. text)
+					Speak(talker_name .. " says " .. text)
+				end
 			end
 		end)
 	end
