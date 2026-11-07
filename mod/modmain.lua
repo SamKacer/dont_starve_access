@@ -735,6 +735,48 @@ end
 	end)
 end)--]]
 
+local function debug_userdata_members(ud, name)
+	print("debugging userdata members for " .. name)
+	local world = GLOBAL.GetWorld()
+	if not ud then
+		print(name .. " is nil")
+		return
+	end
+
+	local index = GLOBAL.getmetatable(ud).__index
+	local debug_lines = { string.format("members of %s:", name) }
+	for k, v in pairs(index) do
+		table.insert(debug_lines, string.format("%s = %s", k, type(v)))
+	end
+	print(table.concat(debug_lines, "\n"))
+	Speak(string.format("printed %s debug", name))
+end
+
+-- Map and MiniMap debug
+--[[AddSimPostInit(function()
+	print("debug Map and MiniMap")
+	local world = GLOBAL.GetWorld()
+	if not world then
+		print("world is not available")
+		return
+	end
+
+	debug_userdata_members(world.Map, "Map")
+	debug_userdata_members(world.minimap.MiniMap, "MiniMap")
+	local pos = GLOBAL.GetPlayer():GetPosition()
+	local tx, ty = world.Map:GetTileAtPoint(pos.x, pos.y, pos.z)
+	local mapSize = world.Map:GetSize()
+	local numVisited = world.Map:GetNumVisitedTiles()
+	print("type of tile is ", type(tile))
+	print("map size is ", mapSize, ", num visited tiles is ", numVisited)
+	local player = GLOBAL.GetPlayer()
+	print(
+		"known locations are ",
+		player and player.components.knownlocations and player.components.knownlocations:GetDebugString()
+	)
+end)
+--]]
+
 -- pause/unpause announcements
 local last_pause_state = nil
 local original_SetPause = GLOBAL.SetPause
