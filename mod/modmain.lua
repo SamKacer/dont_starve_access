@@ -488,6 +488,10 @@ do
 			name = "creatures",
 			must_have_one_of_tags = { "animal", "monster", "bird", "insect", "smallcreature", "largecreature" },
 		},
+		{
+			name = "structures",
+			must_have_one_of_tags = { "structure" },
+		},
 	}
 	local selected_category_index = 1
 
