@@ -10,17 +10,6 @@ local BookmarkWidget = Class(Button, function(self, bookmark, manager)
 	self:SetText(bookmark.name or "")
 	self:SetTextSize(30)
 
-	local old_on_gain_focus = self.OnGainFocus
-	self.OnGainFocus = function(widget, ...)
-		if old_on_gain_focus then
-			old_on_gain_focus(widget, ...)
-		end
-
-		if widget.manager then
-			widget.manager:SetSelectedBookmark(widget)
-		end
-	end
-
 	self:SetOnClick(function()
 		if self.manager then
 			self.manager:SetSelectedBookmark(self)
@@ -30,6 +19,20 @@ local BookmarkWidget = Class(Button, function(self, bookmark, manager)
 
 	self:UpdateSelectionAppearance()
 end)
+
+function BookmarkWidget:OnGainFocus()
+	-- Preserve Button's inherited focus behavior.
+	BookmarkWidget._base.OnGainFocus(self)
+
+	if self.manager then
+		self.manager:SetSelectedBookmark(self)
+	end
+end
+
+function BookmarkWidget:OnLoseFocus()
+	-- Preserve Button's inherited focus-loss behavior.
+	BookmarkWidget._base.OnLoseFocus(self)
+end
 
 function BookmarkWidget:SetSelected(selected)
 	self.is_selected = selected
