@@ -432,6 +432,30 @@ AddStatReporter(GLOBAL.KEY_K, "hunger")
 -- scanner
 do
 	local selected_ent -- the ent that the player cycled to with their scanner cursor
+	local scanner_categories = {
+		{ name = "everything" },
+		{
+			name = "pickable",
+			filter = function(inst)
+				return inst.components.pickable and inst.components.pickable:CanBePicked()
+					or inst.components.inventoryitem and inst.components.inventoryitem.canbepickedup
+			end,
+		},
+		{
+			name = "creatures",
+			must_have_one_of_tags = { "animal", "monster", "bird", "insect", "smallcreature", "largecreature" },
+		},
+		{
+			name = "structures",
+			must_have_one_of_tags = { "structure" },
+		},
+	}
+	local selected_category_index = 1
+
+	-- bookmarks are the last category and is treated specially since it contains bookmark objects instead of game entities
+	local function is_bookmarks_category_selected()
+		return selected_category_index == #scanner_categories + 1
+	end
 	-- have trailing space for later concatanation
 	local directions = {
 		"east ",
@@ -445,7 +469,12 @@ do
 	}
 	local function get_direction_from_player_to_selected_ent()
 		local x1, _, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-		local x2, _, z2 = selected_ent.Transform:GetWorldPosition()
+		local x2, z2
+		if is_bookmarks_category_selected() then
+			x2, z2 = selected_ent.x, selected_ent.z
+		else
+			x2, _, z2 = selected_ent.Transform:GetWorldPosition()
+		end
 		local dx = x1 - x2
 		local dz = z1 - z2
 
@@ -472,64 +501,69 @@ do
 			or get_direction_from_player_to_selected_ent()
 				.. tostring(distance)
 				.. (distance == 1 and " metre" or " metres")
-		local display_name = selected_ent:GetDisplayName()
+		local display_name = is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName()
 		return display_name .. ", " .. distance_str
 	end
 
-	local scanner_categories = {
-		{ name = "everything" },
-		{
-			name = "pickable",
-			filter = function(inst)
-				return inst.components.pickable and inst.components.pickable:CanBePicked()
-					or inst.components.inventoryitem and inst.components.inventoryitem.canbepickedup
-			end,
-		},
-		{
-			name = "creatures",
-			must_have_one_of_tags = { "animal", "monster", "bird", "insect", "smallcreature", "largecreature" },
-		},
-		{
-			name = "structures",
-			must_have_one_of_tags = { "structure" },
-		},
-	}
-	local selected_category_index = 1
-
 	-- handler to scan through nearby stuff
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
-		local category = scanner_categories[selected_category_index]
 		if IsCtrlDown() then
 			if IsShiftDown() then
 				-- previous category index
-				selected_category_index = ((selected_category_index - 2) % #scanner_categories) + 1
+				selected_category_index = ((selected_category_index - 2) % (#scanner_categories + 1)) + 1
 			else
 				-- next category index
-				selected_category_index = (selected_category_index % #scanner_categories) + 1
+				selected_category_index = (selected_category_index % (#scanner_categories + 1)) + 1
 			end
 			selected_ent = nil
-			category = scanner_categories[selected_category_index]
-			Speak(tostring(category.name))
+			if is_bookmarks_category_selected() then
+				Speak("bookmarks")
+			else
+				Speak(tostring(scanner_categories[selected_category_index].name))
+			end
 		end
 		local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-		local nearby_ents =
-			GLOBAL.TheSim:FindEntities(x, y, z, 40, nil, { "inlimbo", "player", "FX" }, category.must_have_one_of_tags)
-		if category.filter then
-			local filtered_ents = {}
-			for _, ent in ipairs(nearby_ents) do
-				if category.filter(ent) then
-					table.insert(filtered_ents, ent)
+		local nearby_ents = nil
+		if is_bookmarks_category_selected() then
+			local bookmarks = GLOBAL.GetPlayer().dsa_bookmarks.bookmarks
+			nearby_ents = {}
+			for i, b in ipairs(bookmarks) do
+				nearby_ents[i] = b
+			end
+		else
+			local category = scanner_categories[selected_category_index]
+			nearby_ents = GLOBAL.TheSim:FindEntities(
+				x,
+				y,
+				z,
+				40,
+				nil,
+				{ "inlimbo", "player", "FX" },
+				category.must_have_one_of_tags
+			)
+			if category.filter then
+				local filtered_ents = {}
+				for _, ent in ipairs(nearby_ents) do
+					if category.filter(ent) then
+						table.insert(filtered_ents, ent)
+					end
 				end
+				if #filtered_ents == 0 then
+					Speak("empty")
+					return
+				end
+				nearby_ents = filtered_ents
 			end
-			if #filtered_ents == 0 then
-				Speak("empty")
-				return
-			end
-			nearby_ents = filtered_ents
 		end
 		-- enrich with distsq to player
 		for i, ent in ipairs(nearby_ents) do
-			local xx, yy, zz = ent.Transform:GetWorldPosition()
+			local xx, yy, zz
+			if is_bookmarks_category_selected() then
+				xx, yy, zz = ent.x, ent.y, ent.z
+				print("coordinates of bookmark are ", table.concat({ xx, yy, zz }, ", "))
+			else
+				xx, yy, zz = ent.Transform:GetWorldPosition()
+			end
 			nearby_ents[i] = { ent = ent, distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz }) }
 		end
 		-- sort by distance to player desending
@@ -545,7 +579,10 @@ do
 		else
 			for i, ent_table in ipairs(nearby_ents) do
 				local ent = ent_table.ent
-				if ent.GUID == selected_ent.GUID then
+				if
+					is_bookmarks_category_selected() and ent.id == selected_ent.id
+					or not is_bookmarks_category_selected() and ent.GUID == selected_ent.GUID
+				then
 					if IsShiftDown() then
 						idx = math.max(i - 1, 1)
 					else
@@ -566,7 +603,10 @@ do
 				.. " of "
 				.. tostring(#nearby_ents)
 		)
-		selected_ent.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+		-- to do: make work with bookmarks as well
+		if not is_bookmarks_category_selected() then
+			selected_ent.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+		end
 	end)
 	-- hotkey to speak distance to selected entity
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
