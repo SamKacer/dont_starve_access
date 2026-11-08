@@ -864,7 +864,14 @@ do -- bookmarks
 		manager_open = true
 
 		local screen = BookmarkManager(bookmark_data.bookmarks, function(self)
-			local new = { id = bookmark_data.next_id, name = "Bookmark " .. tostring(bookmark_data.next_id) }
+			local pos = GLOBAL.GetPlayer():GetPosition()
+			local new = {
+				id = bookmark_data.next_id,
+				name = "Bookmark " .. tostring(bookmark_data.next_id),
+				x = pos.x,
+				y = pos.y,
+				z = pos.z,
+			}
 			bookmark_data.next_id = bookmark_data.next_id + 1
 			table.insert(bookmark_data.bookmarks, new)
 			self:AddBookmarkWidget(new)
