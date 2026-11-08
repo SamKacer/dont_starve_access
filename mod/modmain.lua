@@ -819,12 +819,34 @@ PlayerController.StartBuildPlacementMode = function(self, ...)
 end
 
 do -- bookmarks
-	local bookmarks = { { id = 0, name = "home" }, { id = 42, name = "piggies" } }
-	local bookmark_index = 1
+	-- bookmark persisted for current player
+	AddPlayerPostInit(function(player)
+		player.dsa_bookmarks = {
+			next_id = 1,
+			bookmarks = {},
+		}
+		local original_OnSave = player.OnSave
+		player.OnSave = function(inst, data)
+			data.dsa_bookmarks = inst.dsa_bookmarks
+			if original_OnSave then
+				return original_OnSave(inst, data)
+			end
+		end
+		local original_OnLoad = player.OnLoad
+		player.OnLoad = function(inst, data)
+			if data.dsa_bookmarks then
+				player.dsa_bookmarks = data.dsa_bookmarks
+			end
+			if original_OnLoad then
+				return original_OnLoad(inst, data)
+			end
+		end
+	end)
 	local manager_open = false
 
 	local function OpenBookmarkManager()
-		if manager_open or not GLOBAL.GetPlayer() then
+		local player = GLOBAL.GetPlayer()
+		if manager_open or not player then
 			return
 		end
 
@@ -833,24 +855,29 @@ do -- bookmarks
 			return
 		end
 
+		local bookmark_data = player.dsa_bookmarks
+		if not bookmark_data then
+			Speak("Problem getting bookmark data: player.dsa_bookmarks was nil")
+			return
+		end
+
 		manager_open = true
 
-		local screen = BookmarkManager(bookmarks, function(self)
-			Speak("clicked new")
-			local new = { id = bookmark_index, name = "Bookmark " .. tostring(bookmark_index) }
-			bookmark_index = bookmark_index + 1
-			table.insert(bookmarks, new)
+		local screen = BookmarkManager(bookmark_data.bookmarks, function(self)
+			local new = { id = bookmark_data.next_id, name = "Bookmark " .. tostring(bookmark_data.next_id) }
+			bookmark_data.next_id = bookmark_data.next_id + 1
+			table.insert(bookmark_data.bookmarks, new)
 			self:AddBookmarkWidget(new)
 			Speak("Created " .. new.name)
 		end, function(self, id)
 			local index = 1
-			for i, b in ipairs(bookmarks) do
+			for i, b in ipairs(bookmark_data.bookmarks) do
 				if b.id == id then
 					index = i
 					break
 				end
 			end
-			table.remove(bookmarks, index)
+			table.remove(bookmark_data.bookmarks, index)
 		end)
 		screen.on_closed = function()
 			manager_open = false
