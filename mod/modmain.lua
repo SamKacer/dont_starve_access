@@ -11,7 +11,7 @@ local require = GLOBAL.require
 local ControllerCrafting = require("widgets/controllercrafting")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
-
+local PlayerController = require("components/playercontroller")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 
@@ -805,5 +805,14 @@ GLOBAL.SetPause = function(val, ...)
 				:GetSound()
 				:PlaySound(GLOBAL.IsPaused() and "dontstarve/HUD/health_down" or "dontstarve/HUD/health_up")
 		end
+	end)
+end
+
+-- placement mode announcements
+local original_PC_StartBuildPlacementMode = PlayerController.StartBuildPlacementMode
+PlayerController.StartBuildPlacementMode = function(self, ...)
+	original_PC_StartBuildPlacementMode(self, ...)
+	quarantined(function()
+		Speak("placement mode")
 	end)
 end
