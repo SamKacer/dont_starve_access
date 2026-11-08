@@ -8,6 +8,7 @@ Assets = {
 
 local require = GLOBAL.require
 
+local BookmarkManager = require("screens/bookmarkmanagerscreen")
 local ControllerCrafting = require("widgets/controllercrafting")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
@@ -123,7 +124,7 @@ local original_Widget_OnGainFocus = Widget.OnGainFocus
 Widget.OnGainFocus = function(self)
 	original_Widget_OnGainFocus(self)
 	quarantined(function()
-		--Speak(self.name)
+		Speak(self.name)
 	end)
 end
 
@@ -814,5 +815,53 @@ PlayerController.StartBuildPlacementMode = function(self, ...)
 	original_PC_StartBuildPlacementMode(self, ...)
 	quarantined(function()
 		Speak("placement mode")
+	end)
+end
+
+do -- bookmarks
+	local bookmarks = { { id = 0, name = "home" }, { id = 42, name = "piggies" } }
+	local bookmark_index = 1
+	local manager_open = false
+
+	local function OpenBookmarkManager()
+		if manager_open or not GLOBAL.GetPlayer() then
+			return
+		end
+
+		local active_screen = GLOBAL.TheFrontEnd:GetActiveScreen()
+		if active_screen == nil or active_screen.name ~= "HUD" then
+			return
+		end
+
+		manager_open = true
+
+		local screen = BookmarkManager(bookmarks, function(self)
+			Speak("clicked new")
+			local new = { id = bookmark_index, name = "Bookmark " .. tostring(bookmark_index) }
+			bookmark_index = bookmark_index + 1
+			table.insert(bookmarks, new)
+			self:AddBookmarkWidget(new)
+			Speak("Created " .. new.name)
+		end, function(self, id)
+			local index = 1
+			for i, b in ipairs(bookmarks) do
+				if b.id == id then
+					index = i
+					break
+				end
+			end
+			table.remove(bookmarks, index)
+		end)
+		screen.on_closed = function()
+			manager_open = false
+		end
+
+		GLOBAL.TheFrontEnd:PushScreen(screen)
+	end
+
+	AddHotkeyHandler(GLOBAL.KEY_B, function()
+		if IsCtrlDown() then
+			OpenBookmarkManager()
+		end
 	end)
 end
