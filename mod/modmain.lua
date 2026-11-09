@@ -654,17 +654,21 @@ do
 				idx = 1
 			end
 		end
-		selected_ent = nearby_ents[idx].ent
-		Speak(
-			format_selected_ent_string(nearby_ents[idx].distsq)
-				.. ", "
-				.. tostring(idx)
-				.. " of "
-				.. tostring(#nearby_ents)
-		)
-		-- to do: make work with bookmarks as well
-		if not is_bookmarks_category_selected() then
-			selected_ent.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+		if idx and nearby_ents[idx] then
+			selected_ent = nearby_ents[idx].ent
+			Speak(
+				format_selected_ent_string(nearby_ents[idx].distsq)
+					.. ", "
+					.. tostring(idx)
+					.. " of "
+					.. tostring(#nearby_ents)
+			)
+			-- to do: make work with bookmarks as well
+			if not is_bookmarks_category_selected() and selected_ent.SoundEmitter then
+				selected_ent.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+			end
+		else
+			Speak("empty")
 		end
 	end)
 	-- hotkey to speak distance to selected entity
