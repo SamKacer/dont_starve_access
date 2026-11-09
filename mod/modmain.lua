@@ -539,6 +539,9 @@ do
 					display_name = "baited " .. display_name
 				end
 			end
+			if selected_ent:HasTag("stump") then
+				display_name = display_name .. " stump"
+			end
 		end
 		return display_name .. ", " .. distance_str
 	end
