@@ -542,6 +542,10 @@ do
 			if selected_ent:HasTag("stump") then
 				display_name = display_name .. " stump"
 			end
+			local pickable = selected_ent.components.pickable
+			if pickable and not pickable:CanBePicked() then
+				display_name = display_name .. ", picked"
+			end
 		end
 		return display_name .. ", " .. distance_str
 	end
