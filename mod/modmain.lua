@@ -476,6 +476,7 @@ do
 				"smallcreature",
 				"largecreature",
 				"character",
+				"shadowhand",
 			},
 		},
 		{
