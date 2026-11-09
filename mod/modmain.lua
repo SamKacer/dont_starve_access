@@ -635,7 +635,7 @@ do
 	end)
 	-- hotkey to speak distance to selected entity
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
-		if not selected_ent or not selected_ent:IsValid() then
+		if not selected_ent or not is_bookmarks_category_selected() and not selected_ent:IsValid() then
 			return
 		end
 		local player = GLOBAL.GetPlayer()
@@ -643,13 +643,18 @@ do
 			return
 		end
 		local x, y, z = player.Transform:GetWorldPosition()
-		local xx, yy, zz = selected_ent.Transform:GetWorldPosition()
+		local xx, yy, zz
+		if is_bookmarks_category_selected() then
+			xx, yy, zz = selected_ent.x, selected_ent.y, selected_ent.z
+		else
+			xx, yy, zz = selected_ent.Transform:GetWorldPosition()
+		end
 		local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
 		Speak(format_selected_ent_string(distsq))
 	end)
 	-- hotkey to interact with scanner cursor (left mouse click)
 	AddHotkeyHandler(GLOBAL.KEY_O, function()
-		if not selected_ent or not selected_ent:IsValid() then
+		if not selected_ent or is_bookmarks_category_selected() or not selected_ent:IsValid() then
 			return
 		end
 		local player = GLOBAL.GetPlayer()
