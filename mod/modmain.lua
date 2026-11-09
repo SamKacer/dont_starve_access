@@ -334,7 +334,7 @@ do
 	end)
 end
 
--- speak when player picks up items
+-- speak when player completes relevant stuff
 -- and announce when area changed
 local last_area = nil
 AddPlayerPostInit(function(inst)
@@ -354,6 +354,23 @@ AddPlayerPostInit(function(inst)
 	end)
 	inst:ListenForEvent("picksomething", function(_inst, data)
 		handle_item(data.loot, "Picked ")
+	end)
+	inst:ListenForEvent("oneat", function(inst, data)
+		Speak("Ate " .. data.food:GetDisplayName())
+	end)
+	inst:ListenForEvent("saddle", function(inst, data)
+		Speak("Riding " .. data.target:GetDisplayName())
+	end)
+	inst:ListenForEvent("dropitem", function(inst, data)
+		local item = data.item
+		local amount = item.components.stackable and item.components.stackable:StackSize() or 1
+		Speak("dropped " .. item:GetDisplayName() .. (amount > 1 and " x " .. tostring(amount) or ""))
+	end)
+	inst:ListenForEvent("unequip", function(inst, data)
+		Speak("unequipped " .. data.item:GetDisplayName())
+	end)
+	inst:ListenForEvent("equip", function(inst, data)
+		Speak("equipped " .. data.item:GetDisplayName())
 	end)
 
 	inst:ListenForEvent("changearea", function(_, area)
