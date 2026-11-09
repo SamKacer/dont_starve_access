@@ -666,7 +666,7 @@ do
 			return
 		end
 
-		if IsCtrlDown() then
+		if IsCtrlDown() and not IsShiftDown() then
 			if not selected_ent.components.inspectable then
 				Speak("not inspectable")
 				return
@@ -676,8 +676,17 @@ do
 			return
 		end
 
+		if IsShiftDown() and not IsCtrlDown() then
+			local walk_to_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.WALKTO)
+			pc:DoAction(walk_to_action)
+			Speak(
+				"Walking to " .. is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName()
+			)
+			return
+		end
+
 		local lmb, rmb = pc:GetSceneItemControllerAction(selected_ent)
-		if IsShiftDown() then
+		if IsCtrlDown() and IsShiftDown() then
 			if rmb then
 				pc:DoAction(rmb)
 			end
