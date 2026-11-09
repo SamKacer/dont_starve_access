@@ -460,7 +460,15 @@ do
 		},
 		{
 			name = "creatures",
-			must_have_one_of_tags = { "animal", "monster", "bird", "insect", "smallcreature", "largecreature" },
+			must_have_one_of_tags = {
+				"animal",
+				"monster",
+				"bird",
+				"insect",
+				"smallcreature",
+				"largecreature",
+				"character",
+			},
 		},
 		{
 			name = "structures",
