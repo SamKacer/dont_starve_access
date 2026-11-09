@@ -920,11 +920,18 @@ do -- bookmarks
 
 		manager_open = true
 
-		local screen = BookmarkManager(bookmark_data.bookmarks, function(self)
+		local onRename = function(_manager, id, new_name)
+			for _, bookmark in ipairs(bookmark_data.bookmarks) do
+				if bookmark.id == id then
+					bookmark.name = new_name
+				end
+			end
+		end
+		local screen = BookmarkManager(bookmark_data.bookmarks, function(self, name)
 			local pos = GLOBAL.GetPlayer():GetPosition()
 			local new = {
 				id = bookmark_data.next_id,
-				name = "Bookmark " .. tostring(bookmark_data.next_id),
+				name = name,
 				x = pos.x,
 				y = pos.y,
 				z = pos.z,
@@ -942,7 +949,7 @@ do -- bookmarks
 				end
 			end
 			table.remove(bookmark_data.bookmarks, index)
-		end)
+		end, onRename)
 		screen.on_closed = function()
 			manager_open = false
 		end

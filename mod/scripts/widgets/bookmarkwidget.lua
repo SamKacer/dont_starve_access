@@ -4,10 +4,11 @@ local BookmarkWidget = Class(Button, function(self, bookmark, manager)
 	Button._ctor(self)
 
 	self.bookmark = bookmark -- Read-only reference supplied by the caller.
+	self.display_name = bookmark.name or ""
 	self.manager = manager
 	self.is_selected = false
 
-	self:SetText(bookmark.name or "")
+	self:SetText(self.display_name)
 	self:SetTextSize(30)
 
 	self:SetOnClick(function()
@@ -37,6 +38,11 @@ end
 function BookmarkWidget:SetSelected(selected)
 	self.is_selected = selected
 	self:UpdateSelectionAppearance()
+end
+
+function BookmarkWidget:SetDisplayName(name)
+	self.display_name = name or ""
+	self:SetText(self.display_name)
 end
 
 function BookmarkWidget:UpdateSelectionAppearance()
