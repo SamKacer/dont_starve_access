@@ -526,7 +526,20 @@ do
 			or get_direction_from_player_to_selected_ent()
 				.. tostring(distance)
 				.. (distance == 1 and " metre" or " metres")
-		local display_name = is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName()
+		local display_name
+		if is_bookmarks_category_selected() then
+			display_name = selected_ent.name
+		else
+			display_name = selected_ent:GetDisplayName()
+			local trap = selected_ent.components.trap
+			if trap then
+				if trap:IsSprung() then
+					display_name = "sprung " .. display_name
+				elseif trap:IsBaited() then
+					display_name = "baited " .. display_name
+				end
+			end
+		end
 		return display_name .. ", " .. distance_str
 	end
 
