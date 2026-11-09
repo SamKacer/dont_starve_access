@@ -124,7 +124,7 @@ local original_Widget_OnGainFocus = Widget.OnGainFocus
 Widget.OnGainFocus = function(self)
 	original_Widget_OnGainFocus(self)
 	quarantined(function()
-		Speak(self.name)
+		--Speak(self.name)
 	end)
 end
 
@@ -804,7 +804,7 @@ local function debug_userdata_members(ud, name)
 end
 
 -- Map and MiniMap debug
-AddSimPostInit(function()
+--[[AddSimPostInit(function()
 	print("debug Map and MiniMap")
 	local world = GLOBAL.GetWorld()
 	if not world then
@@ -828,7 +828,7 @@ AddSimPostInit(function()
 	debug_userdata_members(GLOBAL.GetPlayer().entity, "player entity")
 	local bush = GLOBAL.GetClosestInstWithTag("bush", GLOBAL.GetPlayer(), 100)
 	debug_userdata_members(bush.MiniMapEntity, "bush.MiniMapEntity")
-end)
+end)--]]
 
 -- pause/unpause announcements
 local last_pause_state = nil
