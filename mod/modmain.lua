@@ -446,6 +446,14 @@ AddStatReporter(GLOBAL.KEY_H, "health", "currenthealth", "maxhealth")
 AddStatReporter(GLOBAL.KEY_J, "sanity")
 AddStatReporter(GLOBAL.KEY_K, "hunger")
 
+-- populate some prefabs with additional tags to help with descriptions
+AddPrefabPostInit("rock1", function(inst)
+	inst:AddTag("flintvein")
+end)
+AddPrefabPostInit("rock2", function(inst)
+	inst:AddTag("goldvein")
+end)
+
 -- scanner
 do
 	local selected_ent -- the ent that the player cycled to with their scanner cursor
@@ -545,6 +553,11 @@ do
 			local pickable = selected_ent.components.pickable
 			if pickable and not pickable:CanBePicked() then
 				display_name = display_name .. ", picked"
+			end
+			if selected_ent:HasTag("flintvein") then
+				display_name = display_name .. ", flint vein"
+			elseif selected_ent:HasTag("goldvein") then
+				display_name = display_name .. ", gold vein"
 			end
 		end
 		return display_name .. ", " .. distance_str
