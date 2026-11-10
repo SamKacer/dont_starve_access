@@ -67,26 +67,42 @@ end
 -- add controller controls into kbcontrols
 local kbcontrols = GetupvalueByName(ControlsScreen.RefreshControls, "kbcontrols")
 if kbcontrols then
-	for _, control in pairs({
-		[20] = GLOBAL.CONTROL_OPEN_INVENTORY,
-		[21] = GLOBAL.CONTROL_INVENTORY_USEONSELF,
-		[22] = GLOBAL.CONTROL_INVENTORY_USEONSCENE,
-		[23] = GLOBAL.CONTROL_INVENTORY_DROP,
-		[24] = GLOBAL.CONTROL_PUTSTACK,
-		[25] = GLOBAL.CONTROL_USE_ITEM_ON_ITEM,
-		[26] = GLOBAL.CONTROL_INVENTORY_EXAMINE,
-		[27] = GLOBAL.CONTROL_INVENTORY_LEFT,
-		[28] = GLOBAL.CONTROL_INVENTORY_RIGHT,
-		[29] = GLOBAL.CONTROL_INVENTORY_UP,
-		[30] = GLOBAL.CONTROL_INVENTORY_DOWN,
+	for _, args in ipairs({
+		{ 20, GLOBAL.CONTROL_OPEN_INVENTORY },
+		{ 21, GLOBAL.CONTROL_INVENTORY_USEONSELF },
+		{ 22, GLOBAL.CONTROL_INVENTORY_USEONSCENE },
+		{ 23, GLOBAL.CONTROL_INVENTORY_DROP },
+		{ 24, GLOBAL.CONTROL_PUTSTACK },
+		{ 25, GLOBAL.CONTROL_USE_ITEM_ON_ITEM },
+		{ 26, GLOBAL.CONTROL_INVENTORY_EXAMINE },
+		{ 27, GLOBAL.CONTROL_INVENTORY_LEFT },
+		{ 28, GLOBAL.CONTROL_INVENTORY_RIGHT },
+		{ 29, GLOBAL.CONTROL_INVENTORY_UP },
+		{ 30, GLOBAL.CONTROL_INVENTORY_DOWN },
+		--[31] = GLOBAL.CONTROL_CONTROLLER_ATTACK,
+		--[32] = GLOBAL.CONTROL_CONTROLLER_ACTION,
+		--[33] = GLOBAL.CONTROL_CONTROLLER_ALTACTION,
+		--[34] = GLOBAL.CONTROL_OPEN_DEBUG_MENU,
 	}) do
+		local index, control = GLOBAL.unpack(args)
 		if not table.contains(kbcontrols, control) then
-			table.insert(kbcontrols, 20, control)
+			table.insert(kbcontrols, index, control)
 		else
 			Speak("already contained")
 		end
 	end
 end
+
+--[[AddGamePostInit(function()
+	-- debug print all controls and their bindings
+	local lines = { "All input bindings:" }
+	for _, kbc in ipairs(kbcontrols) do
+		local control_name = GLOBAL.STRINGS.UI.CONTROLSSCREEN.CONTROLS[kbc + 1]
+		local binding = GLOBAL.TheInput:GetLocalizedControl(0, kbc)
+		table.insert(lines, string.format("%s = %s (control code = %d)", control_name, binding, kbc))
+	end
+	print(table.concat(lines, "\n"))
+end)--]]
 
 -- patch buttons to speak their text on gain focus
 local Button = require("widgets/button")
