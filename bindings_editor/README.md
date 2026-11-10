@@ -16,23 +16,33 @@ A small Python CLI for editing the keyboard bindings stored in a Klei Don't Star
 
 `Inv. Inspect` is intentionally not supported. The utility does not read or write its header field.
 
-## Install
+## Install with uv
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer and [uv](https://docs.astral.sh/uv/).
+
+From the project directory:
 
 ```bash
-python -m venv .venv
-# Windows:
-.\.venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
-pip install -e .
+uv sync
 ```
 
-After installation, the `dst-controls` command is available. You can also run it without installing the console entry point:
+This creates the project virtual environment, resolves the dependencies declared in `pyproject.toml`, installs the project, and generates `uv.lock` if it does not already exist. Keep `uv.lock` with the project after it has been generated so subsequent installs use the same resolved versions.
+
+Run the CLI through uv:
 
 ```bash
-python -m dst_controls --help
+uv run dst-controls --help
+```
+
+You can also activate the environment and invoke `dst-controls` directly:
+
+```bash
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# macOS/Linux:
+source .venv/bin/activate
+
+dst-controls --help
 ```
 
 ## Commands
@@ -77,7 +87,7 @@ dst-controls inspect profile
 
 The bundled `bindings.example.yaml` is an export of the supplied test profile, so it reflects that profile’s current bindings rather than a clean default layout. It is a convenient starting point.
 
-The file must contain exactly these top-level fields:
+The file must contain exactly these top-level fields. Each control takes one key specification or `null`:
 
 ```yaml
 version: 1
@@ -99,7 +109,7 @@ A binding can be:
 - A numeric key code, for codes not in the built-in name table.
 - An object with `key` and optional `modifiers`.
 - An object with `key` and optional numeric `modifier_mask`, for masks containing flags not named by this version.
-- A list of any of the above to assign multiple keys to one control.
+- Multiple key bindings for one control are not currently supported. The binary format can represent multiple entries, but we have not verified that the game handles them correctly.
 - `null` for no bindings.
 
 Supported modifier names are `ctrl`, `shift`, and `alt`. The observed bit values are Ctrl=4, Shift=1, Alt=16. Duplicate assignments across different controls are allowed.
@@ -108,7 +118,8 @@ The key-name table uses the key-code values observed in the profile data (for ex
 
 ## Notes
 
-- `apply` replaces the binding list for each of the 60 supported controls. It does not merge with the profile's previous bindings.
+- `apply` replaces the binding for each of the 60 supported controls. It does not merge with the profile's previous bindings.
+- Each supported control must have at most one binding. Export refuses to silently discard a profile record containing multiple bindings for a supported control.
 - Records not represented by the supported control map are left untouched.
 - The first controls entry (`controls[0]`) is updated, matching the supplied profile samples.
 - Always keep a separate copy of the original profile before experimenting with edited controls.

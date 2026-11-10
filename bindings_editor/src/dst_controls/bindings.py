@@ -75,9 +75,10 @@ def _parse_control_value(value: Any, where: str) -> list[tuple[int, int]]:
     if value is None:
         return []
     if isinstance(value, list):
-        if not value:
-            return []
-        return [_parse_one(item, f"{where}[{index}]") for index, item in enumerate(value)]
+        raise BindingConfigError(
+            f"{where}: multiple key bindings per control are not currently supported; "
+            "game behavior has not been verified"
+        )
     return [_parse_one(value, where)]
 
 
@@ -149,11 +150,16 @@ def make_yaml_document(
         name = item["name"]
         record_index = layout[name]
         current = records[record_index]
+        if len(current) > 1:
+            raise BindingConfigError(
+                f"cannot export {name}: its profile record contains {len(current)} bindings; "
+                "multiple bindings per control have not been verified in-game"
+            )
         if not current:
             value = None
         else:
-            formatted = [_format_one(key, mask) for key, mask in current]
-            value = formatted[0] if len(formatted) == 1 else formatted
+            key, mask = current[0]
+            value = _format_one(key, mask)
         bindings[name] = value
     return {"version": SCHEMA_VERSION, "bindings": bindings}
 

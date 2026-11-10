@@ -32,6 +32,13 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(BindingConfigError):
             validate_binding_document(doc, self.control_map)
 
+    def test_multiple_bindings_for_one_control_are_rejected(self):
+        names = [item["name"] for item in self.control_map["controls"]]
+        doc = {"version": 1, "bindings": {name: None for name in names}}
+        doc["bindings"]["move_up"] = ["W", "ArrowUp"]
+        with self.assertRaisesRegex(BindingConfigError, "multiple key bindings"):
+            validate_binding_document(doc, self.control_map)
+
     def test_control_blob_round_trip_preserves_opaque_regions(self):
         header = bytes(range(16))
         records = [[(87, 5)], [], [(1000, 0), (1001, 4)]]
