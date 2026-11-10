@@ -1,0 +1,69 @@
+version: 1
+bindings:
+  primary: MouseLeft
+  secondary: MouseRight
+  force_inspect: Alt
+  force_attack: Ctrl
+  attack: F
+  action: Space
+  move_up:
+    key: W
+    modifiers:
+    - ctrl
+    - shift
+  move_down: S
+  move_left: A
+  move_right: D
+  rotate_left: Q
+  rotate_right: E
+  zoom_in: MouseWheelUp
+  zoom_out: MouseWheelDown
+  map_zoom_in: MouseWheelUp
+  map_zoom_out: MouseWheelDown
+  pause: Escape
+  map: Tab
+  open_crafting: CapsLock
+  inv_1: '1'
+  inv_2: '2'
+  inv_3: '3'
+  inv_4: '4'
+  inv_5: '5'
+  inv_6: '6'
+  inv_7: '7'
+  inv_8: '8'
+  inv_9: '9'
+  inv_10: '0'
+  splitstack: End
+  tradeitem: F1
+  force_trade: Shift
+  force_stack: Ctrl
+  accept: Enter
+  cancel: Escape
+  pageleft: PageUp
+  pageright: PageDown
+  prevvalue: LeftBracket
+  nextvalue: RightBracket
+  focus_up: ArrowUp
+  focus_down: ArrowDown
+  focus_left: ArrowLeft
+  focus_right: ArrowRight
+  open_debug_console: Backquote
+  toggle_log:
+    key: L
+    modifiers:
+    - ctrl
+  toggle_debugrender: Backspace
+  controller_attack: F5
+  controller_action: F6
+  controller_altaction: F7
+  open_inventory: F10
+  inventory_left: null
+  inventory_right: null
+  inventory_up: null
+  inventory_down: null
+  inventory_useself: null
+  inventory_usescene: null
+  inventory_drop: null
+  putstack: Delete
+  use_item_on_item: F12
+  open_debug_menu: F8

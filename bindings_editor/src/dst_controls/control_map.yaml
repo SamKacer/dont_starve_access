@@ -1,0 +1,310 @@
+version: 1
+format:
+  header_size: 16
+  opaque_tail_size: 100
+layouts:
+  '117':
+    records:
+      primary: 26
+      secondary: 27
+      force_inspect: 30
+      force_attack: 31
+      attack: 34
+      action: 35
+      move_up: 67
+      move_down: 66
+      move_left: 64
+      move_right: 65
+      rotate_left: 2
+      rotate_right: 5
+      zoom_in: 40
+      zoom_out: 39
+      map_zoom_in: 52
+      map_zoom_out: 53
+      pause: 13
+      map: 12
+      open_crafting: 42
+      inv_1: 14
+      inv_2: 15
+      inv_3: 16
+      inv_4: 17
+      inv_5: 18
+      inv_6: 19
+      inv_7: 20
+      inv_8: 21
+      inv_9: 22
+      inv_10: 23
+      splitstack: 28
+      tradeitem: 29
+      force_trade: 32
+      force_stack: 33
+      accept: 0
+      cancel: 1
+      pageleft: 56
+      pageright: 57
+      prevvalue: 54
+      nextvalue: 55
+      focus_up: 8
+      focus_down: 9
+      focus_left: 10
+      focus_right: 11
+      open_debug_console: 36
+      toggle_log: 37
+      toggle_debugrender: 38
+      controller_attack: 46
+      controller_action: 47
+      controller_altaction: 50
+      open_inventory: 41
+      inventory_left: 68
+      inventory_right: 69
+      inventory_up: 71
+      inventory_down: 70
+      inventory_useself: 43
+      inventory_usescene: 48
+      inventory_drop: 44
+      putstack: 45
+      use_item_on_item: 51
+      open_debug_menu: 58
+  '119':
+    records:
+      primary: 28
+      secondary: 29
+      force_inspect: 32
+      force_attack: 33
+      attack: 36
+      action: 37
+      move_up: 69
+      move_down: 68
+      move_left: 66
+      move_right: 67
+      rotate_left: 4
+      rotate_right: 7
+      zoom_in: 42
+      zoom_out: 41
+      map_zoom_in: 54
+      map_zoom_out: 55
+      pause: 15
+      map: 14
+      open_crafting: 44
+      inv_1: 16
+      inv_2: 17
+      inv_3: 18
+      inv_4: 19
+      inv_5: 20
+      inv_6: 21
+      inv_7: 22
+      inv_8: 23
+      inv_9: 24
+      inv_10: 25
+      splitstack: 30
+      tradeitem: 31
+      force_trade: 34
+      force_stack: 35
+      accept: 2
+      cancel: 3
+      pageleft: 58
+      pageright: 59
+      prevvalue: 56
+      nextvalue: 57
+      focus_up: 10
+      focus_down: 11
+      focus_left: 12
+      focus_right: 13
+      open_debug_console: 38
+      toggle_log: 39
+      toggle_debugrender: 40
+      controller_attack: 48
+      controller_action: 49
+      controller_altaction: 52
+      open_inventory: 43
+      inventory_left: 70
+      inventory_right: 71
+      inventory_up: 73
+      inventory_down: 72
+      inventory_useself: 45
+      inventory_usescene: 50
+      inventory_drop: 46
+      putstack: 47
+      use_item_on_item: 53
+      open_debug_menu: 60
+controls:
+- name: primary
+  label: Primary
+  group: Clicking
+- name: secondary
+  label: Secondary
+  group: Clicking
+- name: force_inspect
+  label: Force Inspect
+  group: Click modifiers
+- name: force_attack
+  label: Force Attack
+  group: Click modifiers
+- name: attack
+  label: Attack
+  group: Actions
+- name: action
+  label: Action
+  group: Actions
+- name: move_up
+  label: Move Up
+  group: Movement
+- name: move_down
+  label: Move Down
+  group: Movement
+- name: move_left
+  label: Move Left
+  group: Movement
+- name: move_right
+  label: Move Right
+  group: Movement
+- name: rotate_left
+  label: Rotate Left
+  group: View
+- name: rotate_right
+  label: Rotate Right
+  group: View
+- name: zoom_in
+  label: Zoom In
+  group: View
+- name: zoom_out
+  label: Zoom Out
+  group: View
+- name: map_zoom_in
+  label: Map Zoom In
+  group: View
+- name: map_zoom_out
+  label: Map Zoom Out
+  group: View
+- name: pause
+  label: Pause
+  group: Player
+- name: map
+  label: Map
+  group: Player
+- name: open_crafting
+  label: Open Crafting
+  group: Crafting
+- name: inv_1
+  label: Inventory Slot 1
+  group: Inventory slots
+- name: inv_2
+  label: Inventory Slot 2
+  group: Inventory slots
+- name: inv_3
+  label: Inventory Slot 3
+  group: Inventory slots
+- name: inv_4
+  label: Inventory Slot 4
+  group: Inventory slots
+- name: inv_5
+  label: Inventory Slot 5
+  group: Inventory slots
+- name: inv_6
+  label: Inventory Slot 6
+  group: Inventory slots
+- name: inv_7
+  label: Inventory Slot 7
+  group: Inventory slots
+- name: inv_8
+  label: Inventory Slot 8
+  group: Inventory slots
+- name: inv_9
+  label: Inventory Slot 9
+  group: Inventory slots
+- name: inv_10
+  label: Inventory Slot 10
+  group: Inventory slots
+- name: splitstack
+  label: Take Half
+  group: Inventory actions
+- name: tradeitem
+  label: Change Box
+  group: Inventory actions
+- name: force_trade
+  label: Force Trade
+  group: Inventory modifiers
+- name: force_stack
+  label: Force Stack
+  group: Inventory modifiers
+- name: accept
+  label: Menu Accept
+  group: Menu
+- name: cancel
+  label: Menu Cancel
+  group: Menu
+- name: pageleft
+  label: Menu Page Left
+  group: Menu
+- name: pageright
+  label: Menu Page Right
+  group: Menu
+- name: prevvalue
+  label: Menu Previous Value
+  group: Menu
+- name: nextvalue
+  label: Menu Next Value
+  group: Menu
+- name: focus_up
+  label: Menu Focus Up
+  group: Menu focus
+- name: focus_down
+  label: Menu Focus Down
+  group: Menu focus
+- name: focus_left
+  label: Menu Focus Left
+  group: Menu focus
+- name: focus_right
+  label: Menu Focus Right
+  group: Menu focus
+- name: open_debug_console
+  label: Open Debug Console
+  group: Debugging
+- name: toggle_log
+  label: Toggle Log
+  group: Debugging
+- name: toggle_debugrender
+  label: Toggle Debug Render
+  group: Debugging
+- name: controller_attack
+  label: Controller Attack
+  group: Controller-only controls
+- name: controller_action
+  label: Controller Action
+  group: Controller-only controls
+- name: controller_altaction
+  label: Controller Alt Action
+  group: Controller-only controls
+- name: open_inventory
+  label: Open Inventory
+  group: Controller-only controls
+- name: inventory_left
+  label: Inventory Left
+  group: Controller-only controls
+- name: inventory_right
+  label: Inventory Right
+  group: Controller-only controls
+- name: inventory_up
+  label: Inventory Up
+  group: Controller-only controls
+- name: inventory_down
+  label: Inventory Down
+  group: Controller-only controls
+- name: inventory_useself
+  label: Inventory Use On Self
+  group: Controller-only controls
+- name: inventory_usescene
+  label: Inventory Use On Scene
+  group: Controller-only controls
+- name: inventory_drop
+  label: Inventory Drop
+  group: Controller-only controls
+- name: putstack
+  label: Inventory Adjust Stack
+  group: Controller-only controls
+- name: use_item_on_item
+  label: Inventory Use On Item
+  group: Controller-only controls
+- name: open_debug_menu
+  label: Open Debug Menu
+  group: Controller-only controls
