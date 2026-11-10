@@ -564,8 +564,13 @@ do
 					display_name = "baited " .. display_name
 				end
 			end
-			if selected_ent:HasTag("stump") then
-				display_name = display_name .. " stump"
+			if selected_ent:HasTag("tree") then
+				if selected_ent:HasTag("stump") then
+					display_name = display_name .. " stump"
+				elseif selected_ent.build == "sparse" then
+					-- sparse evergreens look different and don't drop pinecones
+					display_name = "sparse " .. display_name
+				end
 			end
 			local pickable = selected_ent.components.pickable
 			if pickable and not pickable:CanBePicked() then
@@ -575,6 +580,12 @@ do
 				display_name = display_name .. ", flint vein"
 			elseif selected_ent:HasTag("goldvein") then
 				display_name = display_name .. ", gold vein"
+			end
+			local growth_stage_name = selected_ent.components.growable
+				and selected_ent.components.growable:GetCurrentStageData().name
+			if growth_stage_name then
+				-- stage name always seems to be an adjective
+				display_name = string.format("%s %s", growth_stage_name, display_name)
 			end
 		end
 		return display_name .. ", " .. distance_str
