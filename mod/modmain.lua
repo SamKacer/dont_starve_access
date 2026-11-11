@@ -957,15 +957,21 @@ local original_SetPause = GLOBAL.SetPause
 GLOBAL.SetPause = function(val, ...)
 	original_SetPause(val, ...)
 	quarantined(function()
-		if last_pause_state ~= val then
-			-- this guard prevents this being called on every frame for popups like pause screen that constantly call SetPause in OnUpdate
-			last_pause_state = val
-			Speak(GLOBAL.IsPaused() and "paused" or "unpaused")
-			-- for some reason, only the game's prepackaged sounds can be played via the frontend while in game
-			-- playing a sound from the mod doesn't work
-			GLOBAL.TheFrontEnd
-				:GetSound()
-				:PlaySound(GLOBAL.IsPaused() and "dontstarve/HUD/health_down" or "dontstarve/HUD/health_up")
+		if GLOBAL.InGamePlay() then
+			if last_pause_state ~= val then
+				-- this guard prevents this being called on every frame for popups like pause screen that constantly call SetPause in OnUpdate
+				last_pause_state = val
+				Speak(GLOBAL.IsPaused() and "paused" or "unpaused")
+				-- this mix prevents being able to play the mod's custom sounds
+				if GLOBAL.IsPaused() then
+					GLOBAL.TheMixer:PopMix("pause")
+				end
+				-- for some reason, only the game's prepackaged sounds can be played via the frontend while in game
+				-- the mod's custom sounds can only be played from game entity sound emitters
+				GLOBAL.GetPlayer().SoundEmitter:PlaySound(
+					GLOBAL.IsPaused() and "dont_starve_access/interface/pause" or "dont_starve_access/interface/unpause"
+				)
+			end
 		end
 	end)
 end
