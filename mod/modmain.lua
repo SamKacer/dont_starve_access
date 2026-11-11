@@ -1090,3 +1090,55 @@ do -- bookmarks
 		end
 	end)
 end
+
+do -- Controller crafting pause management
+	-- Pause when the controller crafting menu opens.
+	AddClassPostConstruct("widgets/controllercrafting", function(self)
+		local _Open = self.Open
+		self.Open = function(self, ...)
+			local result = _Open(self, ...)
+
+			GLOBAL.SetPause(true, "craft")
+
+			return result
+		end
+
+		-- Unpause when the controller crafting menu closes.
+		local _Close = self.Close
+		self.Close = function(self, ...)
+			local result = _Close(self, ...)
+
+			GLOBAL.SetPause(false, "craft")
+
+			return result
+		end
+	end)
+
+	-- Temporarily unpause when a normal recipe is successfully queued.
+	AddComponentPostInit("builder", function(self)
+		local _MakeRecipe = self.MakeRecipe
+
+		self.MakeRecipe = function(self, recipe, pt, rot, onsuccess)
+			local result = _MakeRecipe(self, recipe, pt, rot, onsuccess)
+
+			-- Only unpause if the build was successfully queued
+			-- and the controller crafting menu is still open.
+			if result and self.inst and self.inst.HUD and self.inst.HUD:IsControllerCraftingOpen() then
+				GLOBAL.SetPause(false, "craft")
+			end
+
+			return result
+		end
+	end)
+
+	-- Repause after an inventory-item recipe is built.
+	AddPlayerPostInit(function(inst)
+		inst:ListenForEvent("builditem", function()
+			-- Do not repause if the player closed the crafting menu
+			-- or entered another mode that closed it.
+			if inst.HUD and inst.HUD:IsControllerCraftingOpen() then
+				GLOBAL.SetPause(true, "craft")
+			end
+		end)
+	end)
+end
