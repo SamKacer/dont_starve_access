@@ -745,7 +745,8 @@ do
 			local walk_to_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.WALKTO)
 			pc:DoAction(walk_to_action)
 			Speak(
-				"Walking to " .. is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName()
+				"Walking to "
+					.. (is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName())
 			)
 			return
 		end
