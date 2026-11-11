@@ -607,8 +607,29 @@ do
 		return display_name .. ", " .. distance_str
 	end
 
+	local PlayScannerPing
+	-- entity for playing scanner pings
+	AddSimPostInit(function()
+		local sound_entity = GLOBAL.CreateEntity()
+		sound_entity:AddTag("FX")
+		sound_entity.entity:AddTransform()
+		sound_entity.entity:AddSoundEmitter()
+		sound_entity.persists = false
+		sound_entity.entity:SetCanSleep(false)
+
+		PlayScannerPing = function()
+			if selected_ent and selected_ent.Transform then
+				local x, y, z = selected_ent.Transform:GetWorldPosition()
+				sound_entity.Transform:SetPosition(x, y, z)
+				sound_entity.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+			end
+		end
+	end)
 	-- handler to scan through nearby stuff
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
+		if not GLOBAL.InGamePlay() then
+			return
+		end
 		if IsCtrlDown() then
 			if IsShiftDown() then
 				-- previous category index
@@ -707,8 +728,8 @@ do
 					.. tostring(#nearby_ents)
 			)
 			-- to do: make work with bookmarks as well
-			if not is_bookmarks_category_selected() and selected_ent.SoundEmitter then
-				selected_ent.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+			if not is_bookmarks_category_selected() then
+				PlayScannerPing()
 			end
 		else
 			Speak("empty")
