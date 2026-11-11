@@ -583,7 +583,7 @@ do
 			end
 			local growth_stage_name = selected_ent.components.growable
 				and selected_ent.components.growable:GetCurrentStageData().name
-			if growth_stage_name then
+			if growth_stage_name and growth_stage_name ~= "normal" then
 				-- stage name always seems to be an adjective
 				display_name = string.format("%s %s", growth_stage_name, display_name)
 			end
