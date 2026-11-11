@@ -12,7 +12,6 @@ local BookmarkManager = require("screens/bookmarkmanagerscreen")
 local ControllerCrafting = require("widgets/controllercrafting")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
-local PlayerController = require("components/playercontroller")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 
@@ -346,6 +345,23 @@ do
 					Speak(target_name .. ", " .. tostring(buffered_action:GetActionString()))
 				end
 			end
+		end)
+
+		-- placement mode announcements
+		local last_placer_exists = false
+		inst:AddComponent("updatecallback")
+		inst.components.updatecallback:AddOnUpdateFn(function(ints)
+			quarantined(function()
+				local pc = inst.components.playercontroller
+				if not pc then
+					return
+				end
+				local current_placer_exists = pc.placer ~= nil or pc.deployplacer ~= nil
+				if current_placer_exists ~= last_placer_exists then
+					last_placer_exists = current_placer_exists
+					Speak(current_placer_exists and "entered placement mode" or "exited placement mode")
+				end
+			end)
 		end)
 	end)
 end
@@ -951,15 +967,6 @@ GLOBAL.SetPause = function(val, ...)
 				:GetSound()
 				:PlaySound(GLOBAL.IsPaused() and "dontstarve/HUD/health_down" or "dontstarve/HUD/health_up")
 		end
-	end)
-end
-
--- placement mode announcements
-local original_PC_StartBuildPlacementMode = PlayerController.StartBuildPlacementMode
-PlayerController.StartBuildPlacementMode = function(self, ...)
-	original_PC_StartBuildPlacementMode(self, ...)
-	quarantined(function()
-		Speak("placement mode")
 	end)
 end
 
