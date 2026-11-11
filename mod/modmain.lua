@@ -618,11 +618,19 @@ do
 		sound_entity.entity:SetCanSleep(false)
 
 		PlayScannerPing = function()
-			if selected_ent and selected_ent.Transform then
-				local x, y, z = selected_ent.Transform:GetWorldPosition()
-				sound_entity.Transform:SetPosition(x, y, z)
-				sound_entity.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+			if not selected_ent then
+				return
 			end
+			local x, y, z
+			if selected_ent.Transform then
+				x, y, z = selected_ent.Transform:GetWorldPosition()
+			elseif selected_ent.x and selected_ent.y and selected_ent.z then
+				x, y, z = selected_ent.x, selected_ent.y, selected_ent.z
+			else
+				return
+			end
+			sound_entity.Transform:SetPosition(x, y, z)
+			sound_entity.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
 		end
 	end)
 	-- handler to scan through nearby stuff
@@ -727,10 +735,7 @@ do
 					.. " of "
 					.. tostring(#nearby_ents)
 			)
-			-- to do: make work with bookmarks as well
-			if not is_bookmarks_category_selected() then
-				PlayScannerPing()
-			end
+			PlayScannerPing()
 		else
 			Speak("empty")
 		end
