@@ -978,6 +978,42 @@ end
 end)--]]
 
 -- pause/unpause announcements
+local Widget = require("widgets/widget")
+
+local PauseWatcher = GLOBAL.Class(Widget, function(self)
+	Widget._ctor(self, "PauseWatcher")
+
+	self.last_pause_state = GLOBAL.IsPaused()
+end)
+
+function PauseWatcher:OnUpdate(dt)
+	if not GLOBAL.InGamePlay() then
+		return
+	end
+
+	local is_paused = GLOBAL.IsPaused()
+
+	if self.last_pause_state ~= is_paused then
+		self.last_pause_state = is_paused
+
+		Speak(is_paused and "paused" or "unpaused")
+
+		-- for some reason, only the game's prepackaged sounds can be played via the frontend while in game
+		-- the mod's custom sounds can only be played from game entity sound emitters
+		local player = GLOBAL.GetPlayer()
+		if player then
+			player.SoundEmitter:PlaySound(
+				is_paused and "dont_starve_access/interface/pause" or "dont_starve_access/interface/unpause"
+			)
+		end
+	end
+end
+
+AddGamePostInit(function()
+	local pw = PauseWatcher()
+	GLOBAL.TheFrontEnd:StartUpdatingWidget(pw)
+end)
+
 local last_pause_state = nil
 local original_SetPause = GLOBAL.SetPause
 GLOBAL.SetPause = function(val, ...)
@@ -987,16 +1023,10 @@ GLOBAL.SetPause = function(val, ...)
 			if last_pause_state ~= val then
 				-- this guard prevents this being called on every frame for popups like pause screen that constantly call SetPause in OnUpdate
 				last_pause_state = val
-				Speak(GLOBAL.IsPaused() and "paused" or "unpaused")
 				-- this mix prevents being able to play the mod's custom sounds
 				if GLOBAL.IsPaused() then
 					GLOBAL.TheMixer:PopMix("pause")
 				end
-				-- for some reason, only the game's prepackaged sounds can be played via the frontend while in game
-				-- the mod's custom sounds can only be played from game entity sound emitters
-				GLOBAL.GetPlayer().SoundEmitter:PlaySound(
-					GLOBAL.IsPaused() and "dont_starve_access/interface/pause" or "dont_starve_access/interface/unpause"
-				)
 			end
 		end
 	end)
