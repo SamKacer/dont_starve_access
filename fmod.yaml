@@ -10,6 +10,8 @@ banks:
           file: ../../Downloads/kenney_interface-sounds/Audio\maximize_003.ogg
         pause:
           file: ../../Downloads/kenney_interface-sounds/Audio\minimize_003.ogg
+        hostile:
+          file: ../../Downloads/kenney_interface-sounds/Audio/select_005.ogg
 
 event_groups:
   scanner:
@@ -23,3 +25,8 @@ event_groups:
     unpause:
       bank: dont_starve_access
       sound: unpause
+
+  alerts:
+    hostile:
+      sound: hostile
+      bank: dont_starve_access

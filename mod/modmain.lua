@@ -635,6 +635,7 @@ do
 	end)
 	-- handler to scan through nearby stuff
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
+		local emitter = GLOBAL.InGamePlay() and GLOBAL.GetPlayer().SoundEmitter or GLOBAL.TheFrontEnd:GetSound()
 		if not GLOBAL.InGamePlay() then
 			return
 		end
@@ -667,9 +668,9 @@ do
 				x,
 				y,
 				z,
-				40,
+				500,
 				nil,
-				{ "inlimbo", "player", "FX" },
+				{ "INLIMBO", "player", "FX" },
 				category.must_have_one_of_tags
 			)
 			if category.filter then
@@ -1168,6 +1169,90 @@ do -- Controller crafting pause management
 			-- or entered another mode that closed it.
 			if inst.HUD and inst.HUD:IsControllerCraftingOpen() then
 				GLOBAL.SetPause(true, "craft")
+			end
+		end)
+	end)
+end
+
+local sound_alerts_queue = {}
+
+local function PushSoundAlert(type, inst)
+	--print(string.format("pushing %s %s to alert queue", inst:GetDisplayName(), type))
+	table.insert(sound_alerts_queue, { type = type, inst = inst })
+end
+
+local function popSoundAlert()
+	return table.remove(sound_alerts_queue, 1)
+end
+
+-- alert sound loop
+AddGamePostInit(function()
+	-- minimum time between alert sounds
+	local ALERT_INTERVAL = 0.4
+	local alert_sound_play_loop = Widget("AlertSoundPlayLoop")
+	alert_sound_play_loop.countdown = 0
+	function alert_sound_play_loop:OnUpdate(dt)
+		if self.countdown <= 0 then
+			-- play next alert sound if any
+			local next = popSoundAlert()
+			if next and next.inst:IsValid() then
+				-- to do: check if still within debounce range, just in case
+				if next.type == "hostile" then
+					Speak(string.format("hostile %s spotted", next.inst:GetDisplayName()))
+					GLOBAL.GetPlayer().SoundEmitter:PlaySound("dont_starve_access/alerts/hostile")
+					self.countdown = ALERT_INTERVAL
+				else
+					print(string.format("Error: unknown sound alert type '%s'", next.type))
+				end
+			end
+		else
+			self.countdown = self.countdown - dt
+		end
+	end
+	GLOBAL.TheFrontEnd:StartUpdatingWidget(alert_sound_play_loop)
+end)
+
+do -- scan for hostiles
+	local HOSTILE_CHECK_FREQUENCY = 0.4
+	local FOV_RANGE = 40
+	local DEBOUNCE_RANGE_SQ = 50 * 50
+	-- set of current hostiles within range (GUID -> hostile)
+	local hostiles_in_range = {}
+	AddPlayerPostInit(function(player)
+		player:DoPeriodicTask(HOSTILE_CHECK_FREQUENCY, function(inst)
+			local x, y, z = inst.Transform:GetWorldPosition()
+			local fresh_hostile_list = GLOBAL.TheSim:FindEntities(
+				x,
+				y,
+				z,
+				FOV_RANGE,
+				{ "hostile" },
+				{ "FX", "INLIMBO" }
+			)
+			-- create a set for faster traversal when checking which hostiles became out of debounce range
+			local fresh_hostiles = {}
+			for _, hostile in ipairs(fresh_hostile_list) do
+				fresh_hostiles[hostile.GUID] = hostile
+			end
+			-- check if any currently tracked hostile is out of debounce range
+			for guid, hostile in pairs(hostiles_in_range) do
+				if not hostile:IsValid() then
+					-- maybe entity was removed
+					hostiles_in_range[guid] = nil
+				elseif not fresh_hostiles[guid] then
+					-- check if outside of debounce range
+					local xx, yy, zz = hostile.Transform:GetWorldPosition()
+					local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
+					if distsq > DEBOUNCE_RANGE_SQ then
+						hostiles_in_range[guid] = nil
+					end
+				end
+			end
+			for guid, hostile in pairs(fresh_hostiles) do
+				if not hostiles_in_range[guid] then
+					hostiles_in_range[guid] = hostile
+					PushSoundAlert("hostile", hostile)
+				end
 			end
 		end)
 	end)
