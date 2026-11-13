@@ -430,6 +430,16 @@ AddPlayerPostInit(function(inst)
 	end)
 end)
 
+-- track visited areas
+AddPersistedPerSaveState("dsa_visited_areas", { visited_node_ids = {} })
+AddPlayerPostInit(function(player)
+	player:ListenForEvent("changearea", function(inst, area)
+		if not player.dsa_visited_areas.visited_node_ids[area.id] then
+			player.dsa_visited_areas.visited_node_ids[area.id] = true
+		end
+	end)
+end)
+
 local function IsCtrlDown()
 	return GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_CTRL)
 end
