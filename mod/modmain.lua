@@ -568,6 +568,8 @@ do
 		"north west ",
 	}
 
+	-- +x is south, -x is north
+	-- +z is east, -z is west
 	local function get_direction_from_player_to_selected_ent()
 		local x1, _, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
 
