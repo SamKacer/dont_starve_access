@@ -555,20 +555,24 @@ do
 	local function is_unexplored_category_selected()
 		return selected_category_index == #scanner_categories + 2
 	end
-	-- have trailing space for later concatanation
+
+	-- have trailing space for later concatenation
 	local directions = {
-		"east ",
-		"north east ",
 		"north ",
-		"north west ",
-		"west ",
-		"south west ",
-		"south ",
+		"north east ",
+		"east ",
 		"south east ",
+		"south ",
+		"south west ",
+		"west ",
+		"north west ",
 	}
+
 	local function get_direction_from_player_to_selected_ent()
 		local x1, _, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+
 		local x2, z2
+
 		if is_bookmarks_category_selected() then
 			x2, z2 = selected_ent.x, selected_ent.z
 		elseif is_unexplored_category_selected() then
@@ -576,26 +580,27 @@ do
 		else
 			x2, _, z2 = selected_ent.Transform:GetWorldPosition()
 		end
-		local dx = x1 - x2
-		local dz = z1 - z2
+
+		-- Direction from player to target
+		local dx = x2 - x1
+		local dz = z2 - z1
 
 		if dx == 0 and dz == 0 then
 			return ""
 		end
 
-		-- Get angle in radians (-pi to pi)
-		local angle = math.atan2(dz, dx)
+		-- Angle clockwise from North
+		local angle = math.atan2(dz, -dx)
 
-		-- Normalize to 0 to 2*pi
-		if angle < 0 then
-			angle = angle + 2 * math.pi
-		end
+		-- Normalize to 0–2*pi
+		angle = (angle + 2 * math.pi) % (2 * math.pi)
 
-		-- pi/8 is half a sector (22.5 deg), pi/4 is a full sector (45 deg)
+		-- Round to nearest 45-degree direction
 		local index = math.floor((angle + math.pi / 8) / (math.pi / 4)) % 8
 
 		return directions[index + 1]
 	end
+
 	local function format_selected_ent_string(distsq)
 		local distance = math.floor(math.sqrt(distsq))
 		local distance_str = distance == 0 and "here"
@@ -1417,3 +1422,9 @@ do -- scan for hostiles
 		end)
 	end)
 end
+
+-- lock camera to face north
+AddSimPostInit(function()
+	GLOBAL.TheCamera:SetHeadingTarget(0)
+	GLOBAL.TheCamera:SetControllable(false)
+end)
