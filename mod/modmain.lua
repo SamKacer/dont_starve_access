@@ -432,10 +432,19 @@ end)
 
 -- track visited areas
 AddPersistedPerSaveState("dsa_visited_areas", { visited_node_ids = {} })
+-- for faster adjacent node lookups
+local node_edge_map = {}
 AddPlayerPostInit(function(player)
+	-- generate node edge map
+	for _, edge in ipairs(GLOBAL.GetWorld().topology.edges) do
+		node_edge_map[edge.n1] = node_edge_map[edge.n1] or {}
+		node_edge_map[edge.n2] = node_edge_map[edge.n2] or {}
+		node_edge_map[edge.n1][edge.n2] = true
+		node_edge_map[edge.n2][edge.n1] = true
+	end
 	player:ListenForEvent("changearea", function(inst, area)
 		if not player.dsa_visited_areas.visited_node_ids[area.id] then
-			player.dsa_visited_areas.visited_node_ids[area.id] = true
+			player.dsa_visited_areas.visited_node_ids[area.idx] = true
 		end
 	end)
 end)
@@ -919,10 +928,113 @@ do
 	end
 end
 
+local function debug_userdata_members(ud, name)
+	print("debugging userdata members for " .. name)
+	local world = GLOBAL.GetWorld()
+	if not ud then
+		print(name .. " is nil")
+		return
+	end
+
+	local meta = GLOBAL.getmetatable(ud)
+	if not meta or not meta.__index then
+		print(name .. " doesn't have a meta table")
+		return
+	end
+	local index = meta.__index
+	local debug_lines = { string.format("members of %s:", name) }
+	for k, v in pairs(index) do
+		table.insert(debug_lines, string.format("%s = %s", k, type(v)))
+	end
+	print(table.concat(debug_lines, "\n"))
+	Speak(string.format("printed %s debug", name))
+end
+
+local function debug_class_inst(obj, name)
+	debug_userdata_members(obj, name)
+	-- now check instance properties
+	if type(obj) ~= "table" then
+		print(name .. " is not a table")
+		return
+	end
+	local lines = { "instance properties of " .. name }
+	for k, v in pairs(obj) do
+		table.insert(lines, string.format("%s = %s", tostring(k), type(v)))
+	end
+	print(table.concat(lines, "\n"))
+end
+
 -- world topology debug
 --[[AddSimPostInit(function()
 	quarantined(function()
 		local world = GLOBAL.GetWorld()
+		-- investigate api of topology, nodes, and edges
+		debug_class_inst(world.topology, "topology")
+		debug_class_inst(world.topology.nodes[1], "node")
+		debug_class_inst(world.topology.edges[1], "edge")
+		-- print 10 largest areas and 10 smallest areas
+		local nodes_copy = {}
+		for i, n in ipairs(world.topology.nodes) do
+			nodes_copy[i] = n
+		end
+		table.sort(nodes_copy, function(a, b)
+			return a.area < b.area
+		end)
+		local area_lines = { "smallest and largest areas:" }
+		for i = 1, 10 do
+			local node = nodes_copy[i]
+			table.insert(area_lines, string.format("%s = %d", node.type, node.area))
+		end
+		for i = #nodes_copy - 9, #nodes_copy do
+			local node = nodes_copy[i]
+			table.insert(area_lines, string.format("%s = %d", node.type, node.area))
+		end
+		print(table.concat(area_lines, "\n"))
+		-- investigate if every entity is inside a node's poly
+		local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+		local all_ents = GLOBAL.TheSim:FindEntities(x, y, z, 1000, nil, { "FX", "INLIMBO" })
+		local nodeless_ents = {}
+		for _, ent in ipairs(all_ents) do
+			local x, _, z = ent.Transform:GetWorldPosition()
+			local is_nodeless = true
+			for _, node in ipairs(world.topology.nodes) do
+				if GLOBAL.TheSim:WorldPointInPoly(x, z, node.poly) then
+					is_nodeless = false
+					break
+				end
+			end
+			if is_nodeless then
+				table.insert(nodeless_ents, ent)
+			end
+		end
+		print(string.format("there are %d nodeless ents ", #nodeless_ents))
+		if #nodeless_ents > 0 then
+			nodeless_names = {}
+			for _, ent in ipairs(nodeless_ents) do
+				table.insert(nodeless_names, ent.name or ent.prefab)
+			end
+			print(table.concat(nodeless_names, ", "))
+		end
+		-- check if edges are bidirectional
+		local node_to_adjacent = {}
+		local numn_reciprocal_edges = 0
+		-- if no reciprocal edges, then assume edges are bidirectional
+		for _, edge in ipairs(world.topology.edges) do
+			-- get or init adjacents set
+			node_to_adjacent[edge.n1] = node_to_adjacent[edge.n1] or {}
+			local adjacents = node_to_adjacent[edge.n1]
+			adjacents[edge.n2] = true
+			if node_to_adjacent[edge.n2] and node_to_adjacent[edge.n2][edge.n1] then
+				numn_reciprocal_edges = numn_reciprocal_edges + 2
+			end
+		end
+		print(
+			string.format(
+				"There are %d reciprocal edges out of %d total eges",
+				numn_reciprocal_edges,
+				#world.topology.edges
+			)
+		)
 		local nodes = world.topology.nodes
 		-- node type to count of node
 		local node_type_count = {}
@@ -951,23 +1063,6 @@ end
 		Speak("node stats printed")
 	end)
 end)--]]
-
-local function debug_userdata_members(ud, name)
-	print("debugging userdata members for " .. name)
-	local world = GLOBAL.GetWorld()
-	if not ud then
-		print(name .. " is nil")
-		return
-	end
-
-	local index = GLOBAL.getmetatable(ud).__index
-	local debug_lines = { string.format("members of %s:", name) }
-	for k, v in pairs(index) do
-		table.insert(debug_lines, string.format("%s = %s", k, type(v)))
-	end
-	print(table.concat(debug_lines, "\n"))
-	Speak(string.format("printed %s debug", name))
-end
 
 -- Map and MiniMap debug
 --[[AddSimPostInit(function()
