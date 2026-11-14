@@ -649,7 +649,8 @@ do
 		if is_bookmarks_category_selected() then
 			return ent.x, ent.y, ent.z
 		elseif is_unexplored_category_selected() then
-			return ent.node.x, 0, ent.node.y
+			local cent = ent.node.cent
+			return cent[1], 0, cent[2]
 		else
 			return ent.Transform:GetWorldPosition()
 		end
