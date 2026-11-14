@@ -434,7 +434,7 @@ end)
 AddPersistedPerSaveState("dsa_visited_areas", { visited_node_ids = {} })
 -- for faster adjacent node lookups
 local node_edge_map = {}
-AddPlayerPostInit(function(player)
+AddSimPostInit(function()
 	-- generate node edge map
 	for _, edge in ipairs(GLOBAL.GetWorld().topology.edges) do
 		node_edge_map[edge.n1] = node_edge_map[edge.n1] or {}
@@ -442,6 +442,8 @@ AddPlayerPostInit(function(player)
 		node_edge_map[edge.n1][edge.n2] = true
 		node_edge_map[edge.n2][edge.n1] = true
 	end
+end)
+AddPlayerPostInit(function(player)
 	player:ListenForEvent("changearea", function(inst, area)
 		if not player.dsa_visited_areas.visited_node_ids[area.id] then
 			player.dsa_visited_areas.visited_node_ids[area.idx] = true
@@ -545,9 +547,13 @@ do
 	}
 	local selected_category_index = 1
 
-	-- bookmarks are the last category and is treated specially since it contains bookmark objects instead of game entities
+	-- bookmarks and unexplored are the last categories and don't contain game entities
+	local NUM_SPECIAL_CATEGORIES = 2
 	local function is_bookmarks_category_selected()
 		return selected_category_index == #scanner_categories + 1
+	end
+	local function is_unexplored_category_selected()
+		return selected_category_index == #scanner_categories + 2
 	end
 	-- have trailing space for later concatanation
 	local directions = {
@@ -565,6 +571,8 @@ do
 		local x2, z2
 		if is_bookmarks_category_selected() then
 			x2, z2 = selected_ent.x, selected_ent.z
+		elseif is_unexplored_category_selected() then
+			x2, z2 = selected_ent.node.x, selected_ent.node.y
 		else
 			x2, _, z2 = selected_ent.Transform:GetWorldPosition()
 		end
@@ -597,6 +605,8 @@ do
 		local display_name
 		if is_bookmarks_category_selected() then
 			display_name = selected_ent.name
+		elseif is_unexplored_category_selected() then
+			display_name = selected_ent.node.type
 		else
 			display_name = selected_ent:GetDisplayName()
 			local trap = selected_ent.components.trap
@@ -653,6 +663,8 @@ do
 				x, y, z = selected_ent.Transform:GetWorldPosition()
 			elseif selected_ent.x and selected_ent.y and selected_ent.z then
 				x, y, z = selected_ent.x, selected_ent.y, selected_ent.z
+			elseif selected_ent.node then
+				x, y, z = selected_ent.node.x, 0, selected_ent.node.y
 			else
 				return
 			end
@@ -662,21 +674,24 @@ do
 	end)
 	-- handler to scan through nearby stuff
 	AddHotkeyHandler(GLOBAL.KEY_U, function()
-		local emitter = GLOBAL.InGamePlay() and GLOBAL.GetPlayer().SoundEmitter or GLOBAL.TheFrontEnd:GetSound()
 		if not GLOBAL.InGamePlay() then
 			return
 		end
 		if IsCtrlDown() then
 			if IsShiftDown() then
 				-- previous category index
-				selected_category_index = ((selected_category_index - 2) % (#scanner_categories + 1)) + 1
+				selected_category_index = (
+					(selected_category_index - 2) % (#scanner_categories + NUM_SPECIAL_CATEGORIES)
+				) + 1
 			else
 				-- next category index
-				selected_category_index = (selected_category_index % (#scanner_categories + 1)) + 1
+				selected_category_index = (selected_category_index % (#scanner_categories + NUM_SPECIAL_CATEGORIES)) + 1
 			end
 			selected_ent = nil
 			if is_bookmarks_category_selected() then
 				Speak("bookmarks")
+			elseif is_unexplored_category_selected() then
+				Speak("unexplored")
 			else
 				Speak(tostring(scanner_categories[selected_category_index].name))
 			end
@@ -688,6 +703,29 @@ do
 			nearby_ents = {}
 			for i, b in ipairs(bookmarks) do
 				nearby_ents[i] = b
+			end
+		elseif is_unexplored_category_selected() then
+			nearby_ents = {}
+			-- find unexplored areas at the border of explored areas
+			local nodes = GLOBAL.GetWorld().topology.nodes
+			local visited = GLOBAL.GetPlayer().dsa_visited_areas.visited_node_ids
+			-- temporary lookup
+			local frontier_lookup = {}
+			for i, node in ipairs(nodes) do
+				if not visited[i] and not frontier_lookup[i] then
+					-- check if one of its adjacent is visited
+					local is_frontier = false
+					for adjacent, _ in pairs(node_edge_map[i]) do
+						if visited[adjacent] then
+							is_frontier = true
+							break
+						end
+					end
+					if is_frontier then
+						table.insert(nearby_ents, { idx = i, node = node })
+						frontier_lookup[i] = true
+					end
+				end
 			end
 		else
 			local category = scanner_categories[selected_category_index]
@@ -720,6 +758,8 @@ do
 			if is_bookmarks_category_selected() then
 				xx, yy, zz = ent.x, ent.y, ent.z
 				print("coordinates of bookmark are ", table.concat({ xx, yy, zz }, ", "))
+			elseif is_unexplored_category_selected() then
+				xx, yy, zz = ent.node.x, 0, ent.node.y
 			else
 				xx, yy, zz = ent.Transform:GetWorldPosition()
 			end
@@ -740,7 +780,10 @@ do
 				local ent = ent_table.ent
 				if
 					is_bookmarks_category_selected() and ent.id == selected_ent.id
-					or not is_bookmarks_category_selected() and ent.GUID == selected_ent.GUID
+					or is_unexplored_category_selected() and ent.idx == selected_ent.idx
+					or not is_bookmarks_category_selected()
+						and not is_unexplored_category_selected()
+						and ent.GUID == selected_ent.GUID
 				then
 					if IsShiftDown() then
 						idx = math.max(i - 1, 1)
@@ -781,6 +824,8 @@ do
 		local xx, yy, zz
 		if is_bookmarks_category_selected() then
 			xx, yy, zz = selected_ent.x, selected_ent.y, selected_ent.z
+		elseif is_unexplored_category_selected() then
+			xx, yy, zz = selected_ent.node.x, 0, selected_ent.node.y
 		else
 			xx, yy, zz = selected_ent.Transform:GetWorldPosition()
 		end
@@ -789,7 +834,12 @@ do
 	end)
 	-- hotkey to interact with scanner cursor (left mouse click)
 	AddHotkeyHandler(GLOBAL.KEY_O, function()
-		if not selected_ent or is_bookmarks_category_selected() or not selected_ent:IsValid() then
+		if
+			not selected_ent
+			or is_bookmarks_category_selected()
+			or is_unexplored_category_selected()
+			or not selected_ent:IsValid()
+		then
 			return
 		end
 		local player = GLOBAL.GetPlayer()
