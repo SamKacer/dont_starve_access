@@ -644,6 +644,17 @@ do
 		return display_name .. ", " .. distance_str
 	end
 
+	local function get_cursor_coords(ent)
+		local ent = ent or selected_ent
+		if is_bookmarks_category_selected() then
+			return ent.x, ent.y, ent.z
+		elseif is_unexplored_category_selected() then
+			return ent.node.x, 0, ent.node.y
+		else
+			return ent.Transform:GetWorldPosition()
+		end
+	end
+
 	local PlayScannerPing
 	-- entity for playing scanner pings
 	AddSimPostInit(function()
@@ -658,16 +669,7 @@ do
 			if not selected_ent then
 				return
 			end
-			local x, y, z
-			if selected_ent.Transform then
-				x, y, z = selected_ent.Transform:GetWorldPosition()
-			elseif selected_ent.x and selected_ent.y and selected_ent.z then
-				x, y, z = selected_ent.x, selected_ent.y, selected_ent.z
-			elseif selected_ent.node then
-				x, y, z = selected_ent.node.x, 0, selected_ent.node.y
-			else
-				return
-			end
+			local x, y, z = get_cursor_coords()
 			sound_entity.Transform:SetPosition(x, y, z)
 			sound_entity.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
 		end
@@ -754,15 +756,7 @@ do
 		end
 		-- enrich with distsq to player
 		for i, ent in ipairs(nearby_ents) do
-			local xx, yy, zz
-			if is_bookmarks_category_selected() then
-				xx, yy, zz = ent.x, ent.y, ent.z
-				print("coordinates of bookmark are ", table.concat({ xx, yy, zz }, ", "))
-			elseif is_unexplored_category_selected() then
-				xx, yy, zz = ent.node.x, 0, ent.node.y
-			else
-				xx, yy, zz = ent.Transform:GetWorldPosition()
-			end
+			local xx, yy, zz = get_cursor_coords(ent)
 			nearby_ents[i] = { ent = ent, distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz }) }
 		end
 		-- sort by distance to player desending
@@ -821,14 +815,7 @@ do
 			return
 		end
 		local x, y, z = player.Transform:GetWorldPosition()
-		local xx, yy, zz
-		if is_bookmarks_category_selected() then
-			xx, yy, zz = selected_ent.x, selected_ent.y, selected_ent.z
-		elseif is_unexplored_category_selected() then
-			xx, yy, zz = selected_ent.node.x, 0, selected_ent.node.y
-		else
-			xx, yy, zz = selected_ent.Transform:GetWorldPosition()
-		end
+		local xx, yy, zz = get_cursor_coords()
 		local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
 		Speak(format_selected_ent_string(distsq))
 	end)
