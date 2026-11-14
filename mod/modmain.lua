@@ -556,6 +556,18 @@ do
 		return selected_category_index == #scanner_categories + 2
 	end
 
+	local function get_cursor_coords(ent)
+		local ent = ent or selected_ent
+		if is_bookmarks_category_selected() then
+			return ent.x, ent.y, ent.z
+		elseif is_unexplored_category_selected() then
+			local cent = ent.node.cent
+			return cent[1], 0, cent[2]
+		else
+			return ent.Transform:GetWorldPosition()
+		end
+	end
+
 	-- have trailing space for later concatenation
 	local directions = {
 		"north ",
@@ -572,16 +584,7 @@ do
 	-- +z is east, -z is west
 	local function get_direction_from_player_to_selected_ent()
 		local x1, _, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
-
-		local x2, z2
-
-		if is_bookmarks_category_selected() then
-			x2, z2 = selected_ent.x, selected_ent.z
-		elseif is_unexplored_category_selected() then
-			x2, z2 = selected_ent.node.x, selected_ent.node.y
-		else
-			x2, _, z2 = selected_ent.Transform:GetWorldPosition()
-		end
+		local x2, _, z2 = get_cursor_coords()
 
 		-- Direction from player to target
 		local dx = x2 - x1
@@ -649,18 +652,6 @@ do
 			end
 		end
 		return display_name .. ", " .. distance_str
-	end
-
-	local function get_cursor_coords(ent)
-		local ent = ent or selected_ent
-		if is_bookmarks_category_selected() then
-			return ent.x, ent.y, ent.z
-		elseif is_unexplored_category_selected() then
-			local cent = ent.node.cent
-			return cent[1], 0, cent[2]
-		else
-			return ent.Transform:GetWorldPosition()
-		end
 	end
 
 	local PlayScannerPing
