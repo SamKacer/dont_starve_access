@@ -799,7 +799,7 @@ do
 				x,
 				y,
 				z,
-				500,
+				40,
 				nil,
 				{ "INLIMBO", "player", "FX" },
 				category.must_have_one_of_tags
