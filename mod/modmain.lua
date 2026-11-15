@@ -12,6 +12,7 @@ local BookmarkManager = require("screens/bookmarkmanagerscreen")
 local ControllerCrafting = require("widgets/controllercrafting")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
+local PlayerController = require("components/playercontroller")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 
@@ -346,35 +347,56 @@ do
 	print("Patched Text to speak FollowText when visible")
 end
 
--- poll target entity of action button (spacebar) and speak it when it changes
-do
-	local POLL_INTERVAL = 0.1
-	AddPlayerPostInit(function(inst)
-		local last_target = nil
-
-		inst:DoPeriodicTask(POLL_INTERVAL, function()
-			if not inst:IsValid() then
+do -- report controller target
+	local last_controller_target_line = nil
+	local last_controller_target_inst = nil
+	local original_UpdateControllerInteractionTarget = PlayerController.UpdateControllerInteractionTarget
+	PlayerController.UpdateControllerInteractionTarget = function(self, ...)
+		original_UpdateControllerInteractionTarget(self, ...)
+		quarantined(function()
+			if not self.controller_target then
+				last_controller_target_inst = nil
+				last_controller_target_line = nil
 				return
 			end
 
-			local pc = inst.components.playercontroller
-			if pc == nil then
+			local main, alt = self:GetSceneItemControllerAction(self.controller_target)
+			local inv_obj = self:GetCursorInventoryObject()
+			local inv_action = inv_obj and self:GetItemUseAction(inv_obj, self.controller_target)
+
+			-- ignore inspect targets
+			-- if controller target doesn't have a scene action or item use on scene action, then it is inspect
+			if not main and not alt and not inv_action then
+				last_controller_target_inst = nil
+				last_controller_target_line = nil
 				return
 			end
 
-			local buffered_action = pc:GetActionButtonAction()
-			local target = buffered_action and buffered_action.target
-
-			if target ~= last_target then
-				print("Action Button target changed")
-				last_target = target
-				local target_name = target and target.name
-				if target_name then
-					Speak(target_name .. ", " .. tostring(buffered_action:GetActionString()))
-				end
+			local new_controller_target_line = self.controller_target:GetDisplayName()
+			if main then
+				new_controller_target_line = new_controller_target_line .. ", " .. main:GetActionString()
+			end
+			if alt then
+				new_controller_target_line = new_controller_target_line .. ", alt " .. alt:GetActionString()
+			end
+			if inv_action then
+				new_controller_target_line = string.format(
+					"%s, %s %s",
+					new_controller_target_line,
+					inv_obj:GetDisplayName(),
+					inv_action:GetActionString()
+				)
+			end
+			if new_controller_target_line ~= last_controller_target_line then
+				last_controller_target_line = new_controller_target_line
+				Speak(new_controller_target_line)
+			end
+			if last_controller_target_inst ~= self.controller_target then
+				-- to do: play ping sound at inst
 			end
 		end)
-
+	end
+	AddPlayerPostInit(function(inst)
 		-- placement mode announcements
 		local last_placer_exists = false
 		inst:AddComponent("updatecallback")
