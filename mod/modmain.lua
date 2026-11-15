@@ -975,6 +975,12 @@ do
 				elseif slot.tile.percent then
 					display_name = string.format("%s, %s", display_name, slot.tile.percent:GetString())
 				end
+				if
+					item.components.deployable
+					and item.components.inventoryitem:GetGrandOwner() == GLOBAL.GetPlayer()
+				then
+					display_name = display_name .. ", placeable"
+				end
 			end
 			local slot_name = nil
 			if slot.num then
