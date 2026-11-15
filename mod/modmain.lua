@@ -980,6 +980,12 @@ do
 					and item.components.inventoryitem:GetGrandOwner() == GLOBAL.GetPlayer()
 				then
 					display_name = display_name .. ", placeable"
+				else
+					local pc = GLOBAL.GetPlayer().components.playercontroller
+					local use_self_action = pc:GetItemSelfAction(item)
+					if use_self_action then
+						display_name = display_name .. ", " .. use_self_action:GetActionString()
+					end
 				end
 			end
 			local slot_name = nil
