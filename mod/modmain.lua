@@ -1014,8 +1014,11 @@ do
 			if recipe then
 				local popup = self.recipepopup
 				local message_parts = { popup.name:GetString() }
-				for _, ingredient in ipairs(recipe.ingredients) do
-					table.insert(message_parts, tostring(ingredient.amount) .. " " .. ingredient.type)
+				for _, ingredient_ui in ipairs(popup.ing) do
+					table.insert(
+						message_parts,
+						string.format("%s %s", ingredient_ui.tooltip, ingredient_ui.quant:GetString())
+					)
 				end
 				if recipe.numtogive > 1 then
 					table.insert(message_parts, "produces " .. tostring(recipe.numtogive))
