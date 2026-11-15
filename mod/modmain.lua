@@ -103,6 +103,30 @@ end
 	print(table.concat(lines, "\n"))
 end)--]]
 
+local function get_flow_directions(widget)
+	if not widget.focus_flow then
+		return nil
+	end
+	local dirs = {}
+	for dir, dest in pairs(widget.focus_flow) do
+		-- mirror focus guard in widget.lua
+		dest = type(dest) == "function" and dest() or dest
+		if dest and dest:IsVisible() and dest.enabled then
+			table.insert(dirs, dir)
+		end
+	end
+	table.sort(dirs)
+	for i, dir in ipairs(dirs) do
+		local name = dir == GLOBAL.MOVE_UP and "up"
+			or dir == GLOBAL.MOVE_DOWN and "down"
+			or dir == GLOBAL.MOVE_LEFT and "left"
+			or dir == GLOBAL.MOVE_RIGHT and "right"
+			or "unknown"
+		dirs[i] = name
+	end
+	return table.concat(dirs, ", ")
+end
+
 -- patch buttons to speak their text on gain focus
 local Button = require("widgets/button")
 if not Button.dont_starve_access_patched then
@@ -128,6 +152,10 @@ if not Button.dont_starve_access_patched then
 			-- in controls screen, sibling text widget contains control mapping
 			if self.parent.name == "control" and self.parent.text then
 				text = text .. ", " .. self.parent.text:GetString()
+			end
+			local dirs = get_flow_directions(self)
+			if dirs then
+				text = text .. ", " .. dirs
 			end
 			Speak(text)
 		end)
