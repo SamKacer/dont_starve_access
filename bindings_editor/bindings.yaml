@@ -55,7 +55,7 @@ bindings:
   inventory_up: ArrowUp
   inventory_down: ArrowDown
   inventory_useself:
-    key: ArrowRight
+    key: ArrowUp
     modifiers:
     - ctrl
   inventory_usescene:
