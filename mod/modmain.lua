@@ -781,7 +781,7 @@ do
 				if not visited[i] and not frontier_lookup[i] then
 					-- check if one of its adjacent is visited
 					local is_frontier = false
-					for adjacent, _ in pairs(node_edge_map[i]) do
+					for adjacent, _ in pairs(node_edge_map[i] or {}) do
 						if visited[adjacent] then
 							is_frontier = true
 							break
