@@ -54,18 +54,9 @@ bindings:
   inventory_right: ArrowRight
   inventory_up: ArrowUp
   inventory_down: ArrowDown
-  inventory_useself:
-    key: ArrowUp
-    modifiers:
-    - ctrl
-  inventory_usescene:
-    key: ArrowLeft
-    modifiers:
-    - ctrl
-  inventory_drop:
-    key: ArrowDown
-    modifiers:
-    - ctrl
+  inventory_useself: E
+  inventory_usescene: Q
+  inventory_drop: Delete
   putstack: null
   use_item_on_item: null
   open_debug_menu: null
