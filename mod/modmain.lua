@@ -701,6 +701,9 @@ do
 			if pickable and not pickable:CanBePicked() then
 				display_name = display_name .. ", picked"
 			end
+			if pickable and pickable:IsBarren() then
+				display_name = "barren " .. display_name
+			end
 			if selected_ent:HasTag("flintvein") then
 				display_name = display_name .. ", flint vein"
 			elseif selected_ent:HasTag("goldvein") then
