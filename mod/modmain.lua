@@ -364,12 +364,17 @@ do -- report controller target
 			local inv_obj = self:GetCursorInventoryObject()
 			local inv_action = inv_obj and self:GetItemUseAction(inv_obj, self.controller_target)
 
-			-- ignore inspect targets
+			-- replace inspect actions with action button action if possible
 			-- if controller target doesn't have a scene action or item use on scene action, then it is inspect
 			if not main and not alt and not inv_action then
-				last_controller_target_inst = nil
-				last_controller_target_line = nil
-				return
+				main = self:GetActionButtonAction()
+				if main then
+					self.controller_target = main.target
+				else
+					last_controller_target_inst = nil
+					last_controller_target_line = nil
+					return
+				end
 			end
 
 			local new_controller_target_line = self.controller_target:GetDisplayName()
@@ -387,11 +392,18 @@ do -- report controller target
 					inv_action:GetActionString()
 				)
 			end
-			if new_controller_target_line ~= last_controller_target_line then
-				last_controller_target_line = new_controller_target_line
+			local target_changed = last_controller_target_inst ~= self.controller_target
+			local line_changed = new_controller_target_line ~= last_controller_target_line
+			if target_changed or line_changed then
+				if line_changed then
+					last_controller_target_line = new_controller_target_line
+				end
+				if target_changed then
+					last_controller_target_inst = self.controller_target
+				end
 				Speak(new_controller_target_line)
 			end
-			if last_controller_target_inst ~= self.controller_target then
+			if target_changed then
 				-- to do: play ping sound at inst
 			end
 		end)

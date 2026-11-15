@@ -5,7 +5,7 @@ bindings:
   force_inspect: Alt
   force_attack: Ctrl
   attack: F
-  action: Space
+  action: null
   move_up: W
   move_down: S
   move_left: A
@@ -47,15 +47,15 @@ bindings:
   toggle_log: null
   toggle_debugrender: null
   controller_attack: null
-  controller_action: null
-  controller_altaction: null
+  controller_action: Space
+  controller_altaction: Backspace
   open_inventory: V
   inventory_left: ArrowLeft
   inventory_right: ArrowRight
   inventory_up: ArrowUp
   inventory_down: ArrowDown
   inventory_useself:
-    key: ArrowUp
+    key: ArrowRight
     modifiers:
     - ctrl
   inventory_usescene:
