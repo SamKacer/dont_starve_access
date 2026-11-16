@@ -629,6 +629,10 @@ do
 			return ent.Transform:GetWorldPosition()
 		end
 	end
+	local function is_scanner_cursor_valid()
+		return selected_ent
+			and (is_bookmarks_category_selected() or is_unexplored_category_selected() or selected_ent:IsValid())
+	end
 
 	-- have trailing space for later concatenation
 	local directions = {
@@ -871,12 +875,7 @@ do
 	end)
 	-- hotkey to speak distance to selected entity
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
-		if
-			not selected_ent
-			or not is_bookmarks_category_selected()
-				and not is_unexplored_category_selected()
-				and not selected_ent:IsValid()
-		then
+		if not is_scanner_cursor_valid() then
 			return
 		end
 		local player = GLOBAL.GetPlayer()
@@ -890,12 +889,7 @@ do
 	end)
 	-- hotkey to interact with scanner cursor (left mouse click)
 	AddHotkeyHandler(GLOBAL.KEY_O, function()
-		if
-			not selected_ent
-			or is_bookmarks_category_selected()
-			or is_unexplored_category_selected()
-			or not selected_ent:IsValid()
-		then
+		if not is_scanner_cursor_valid() then
 			return
 		end
 		local player = GLOBAL.GetPlayer()
@@ -907,6 +901,27 @@ do
 			return
 		end
 
+		if IsShiftDown() and not IsCtrlDown() then
+			local walk_to_action
+			if is_bookmarks_category_selected() or is_unexplored_category_selected() then
+				local pos = GLOBAL.Vector3(get_cursor_coords())
+				walk_to_action = GLOBAL.BufferedAction(player, nil, GLOBAL.ACTIONS.WALKTO, nil, pos)
+			else
+				walk_to_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.WALKTO)
+			end
+			pc:DoAction(walk_to_action)
+			Speak(
+				"Walking to "
+					.. (is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName())
+			)
+			return
+		end
+
+		if is_bookmarks_category_selected() or is_unexplored_category_selected() then
+			-- other interactions don't make sense for non game entities
+			return
+		end
+
 		if IsCtrlDown() and not IsShiftDown() then
 			if not selected_ent.components.inspectable then
 				Speak("not inspectable")
@@ -914,16 +929,6 @@ do
 			end
 			local inspect_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.LOOKAT)
 			pc:DoAction(inspect_action)
-			return
-		end
-
-		if IsShiftDown() and not IsCtrlDown() then
-			local walk_to_action = GLOBAL.BufferedAction(player, selected_ent, GLOBAL.ACTIONS.WALKTO)
-			pc:DoAction(walk_to_action)
-			Speak(
-				"Walking to "
-					.. (is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName())
-			)
 			return
 		end
 
