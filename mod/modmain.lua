@@ -912,7 +912,11 @@ do
 			pc:DoAction(walk_to_action)
 			Speak(
 				"Walking to "
-					.. (is_bookmarks_category_selected() and selected_ent.name or selected_ent:GetDisplayName())
+					.. (
+						is_bookmarks_category_selected() and selected_ent.name
+						or is_unexplored_category_selected() and selected_ent.node.type
+						or selected_ent:GetDisplayName()
+					)
 			)
 			return
 		end
