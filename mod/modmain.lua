@@ -871,7 +871,12 @@ do
 	end)
 	-- hotkey to speak distance to selected entity
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
-		if not selected_ent or not is_bookmarks_category_selected() and not selected_ent:IsValid() then
+		if
+			not selected_ent
+			or not is_bookmarks_category_selected()
+				and not is_unexplored_category_selected()
+				and not selected_ent:IsValid()
+		then
 			return
 		end
 		local player = GLOBAL.GetPlayer()
