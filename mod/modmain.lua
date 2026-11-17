@@ -10,6 +10,7 @@ local require = GLOBAL.require
 
 local BookmarkManager = require("screens/bookmarkmanagerscreen")
 local ControllerCrafting = require("widgets/controllercrafting")
+local Controls = require("widgets/controls")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
 local PlayerController = require("components/playercontroller")
@@ -2377,6 +2378,63 @@ local function CanPlayerSeeTarget(inst)
 		and GLOBAL.CanEntitySeeTarget(player, inst)
 		and (inst.prefab ~= "fireflies" or inst.lighton)
 		and (not inst.sg or not inst.sg:HasStateTag("invisible"))
+end
+
+-- cache of minimap visible entities
+-- DS doesn't seem to provide any way to check if a given entity is revealed on the map
+-- so I am approximating by using my visited nodes feature
+local all_map_entities = nil
+-- compute all visible map entities when map screen is opened
+local original_ToggleMap = Controls.ToggleMap
+Controls.ToggleMap = function(self)
+	original_ToggleMap(self)
+	quarantined(function()
+		local world = GLOBAL.GetWorld()
+		if world.minimap.MiniMap:IsVisible() and not all_map_entities then
+			local player = GLOBAL.GetPlayer()
+			local ents = GLOBAL.TheSim:FindEntities(0, 0, 0, 1000000, nil, { "INLIMBO", "FX" })
+			local on_minimap = {}
+			local n = 1
+			for i = 0, #ents do
+				local ent = ents[i]
+				if ent.MiniMapEntity then
+					-- check if on visited node
+					local x, _, z = ent.Transform:GetWorldPosition()
+					local belongs_to_node = false
+					for idx, node in ipairs(world.topology.nodes) do
+						if GLOBAL.TheSim:WorldPointInPoly(x, z, node.poly) then
+							belongs_to_node = true
+							if player.dsa_visited_areas.visited_node_ids[idx] then
+								on_minimap[n] = ent
+								n = n + 1
+							end
+							break
+						end
+					end
+					if not belongs_to_node then
+						-- ther is a small chance the entity doesn't fall on any node
+						-- check closest node instead
+						local node_distsq = {}
+						local x1, _, y1 = ent.Transform:GetWorldPosition()
+						for idx, node in ipairs(world.topology.nodes) do
+							local x2, y2 = unpack(node.cent)
+							node_distsq[idx] = { idx = idx, distsq = GLOBAL.distsq(x1, y1, x2, y2) }
+						end
+						table.sort(node_distsq, function(a, b)
+							return a.distsq < b.distsq
+						end)
+						-- consider adding a range check
+						local closest_node = node_distsq[1].idx
+						if player.dsa_visited_areas.visited_node_ids[closest_node] then
+							on_minimap[n] = ent
+							n = n + 1
+						end
+					end
+				end
+			end
+			all_map_entities = on_minimap
+		end
+	end)
 end
 
 -- scanner
