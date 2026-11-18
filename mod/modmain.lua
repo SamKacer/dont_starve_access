@@ -385,6 +385,10 @@ local function get_descriptive_name(inst)
 		-- stage name always seems to be an adjective
 		display_name = string.format("%s %s", growth_stage_name, display_name)
 	end
+	local burnable = inst.components.burnable
+	if burnable and burnable:IsBurning() then
+		display_name = "burning " .. display_name
+	end
 	-- crockpot
 	local stewer = inst.components.stewer
 	if stewer then
