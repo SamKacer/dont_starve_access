@@ -735,6 +735,23 @@ do
 					)
 				end
 			end
+			-- drying rack
+			local dryer = selected_ent.components.dryer
+			if dryer then
+				if dryer:IsDrying() and dryer.ingredient then
+					display_name = string.format(
+						"%s, drying %s",
+						display_name,
+						GLOBAL.STRINGS.NAMES[string.upper(dryer.ingredient)] or "missing food name"
+					)
+				elseif dryer:IsDone() then
+					display_name = string.format(
+						"%s, %s done",
+						display_name,
+						GLOBAL.STRINGS.NAMES[string.upper(dryer.product)] or "missing product name"
+					)
+				end
+			end
 		end
 		return display_name .. ", " .. distance_str
 	end
