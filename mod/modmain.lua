@@ -347,6 +347,77 @@ do
 	print("Patched Text to speak FollowText when visible")
 end
 
+local function get_descriptive_name(inst)
+	local display_name = inst:GetDisplayName()
+	local trap = inst.components.trap
+	if trap then
+		if trap:IsSprung() then
+			display_name = "sprung " .. display_name
+		elseif trap:IsBaited() then
+			display_name = "baited " .. display_name
+		end
+	end
+	if inst:HasTag("tree") then
+		if inst:HasTag("stump") then
+			display_name = display_name .. " stump"
+		elseif inst.build == "sparse" then
+			-- sparse evergreens look different and don't drop pinecones
+			display_name = "sparse " .. display_name
+		end
+	end
+	local pickable = inst.components.pickable
+	if pickable and not pickable:CanBePicked() then
+		display_name = display_name .. ", picked"
+	end
+	if pickable and pickable:IsBarren() then
+		display_name = "barren " .. display_name
+	end
+	if inst:HasTag("flintvein") then
+		display_name = display_name .. ", flint vein"
+	elseif inst:HasTag("goldvein") then
+		display_name = display_name .. ", gold vein"
+	end
+	local growth_stage_name = inst.components.growable and inst.components.growable:GetCurrentStageData().name
+	-- skip growth stage for burnt
+	if inst:HasTag("burnt") then
+		display_name = "burnt " .. display_name
+	elseif growth_stage_name and growth_stage_name ~= "normal" and not inst:HasTag("stump") then
+		-- stage name always seems to be an adjective
+		display_name = string.format("%s %s", growth_stage_name, display_name)
+	end
+	-- crockpot
+	local stewer = inst.components.stewer
+	if stewer then
+		if stewer.cooking then
+			display_name = display_name .. ", cooking"
+		elseif stewer.done and stewer.product then
+			display_name = string.format(
+				"%s, %s done",
+				display_name,
+				GLOBAL.STRINGS.NAMES[string.upper(stewer.product)] or "missing food name"
+			)
+		end
+	end
+	-- drying rack
+	local dryer = inst.components.dryer
+	if dryer then
+		if dryer:IsDrying() and dryer.ingredient then
+			display_name = string.format(
+				"%s, drying %s",
+				display_name,
+				GLOBAL.STRINGS.NAMES[string.upper(dryer.ingredient)] or "missing food name"
+			)
+		elseif dryer:IsDone() then
+			display_name = string.format(
+				"%s, %s done",
+				display_name,
+				GLOBAL.STRINGS.NAMES[string.upper(dryer.product)] or "missing product name"
+			)
+		end
+	end
+	return display_name
+end
+
 do -- report controller target
 	local last_controller_target_line = nil
 	local last_controller_target_inst = nil
@@ -684,74 +755,7 @@ do
 		elseif is_unexplored_category_selected() then
 			display_name = selected_ent.node.type
 		else
-			display_name = selected_ent:GetDisplayName()
-			local trap = selected_ent.components.trap
-			if trap then
-				if trap:IsSprung() then
-					display_name = "sprung " .. display_name
-				elseif trap:IsBaited() then
-					display_name = "baited " .. display_name
-				end
-			end
-			if selected_ent:HasTag("tree") then
-				if selected_ent:HasTag("stump") then
-					display_name = display_name .. " stump"
-				elseif selected_ent.build == "sparse" then
-					-- sparse evergreens look different and don't drop pinecones
-					display_name = "sparse " .. display_name
-				end
-			end
-			local pickable = selected_ent.components.pickable
-			if pickable and not pickable:CanBePicked() then
-				display_name = display_name .. ", picked"
-			end
-			if pickable and pickable:IsBarren() then
-				display_name = "barren " .. display_name
-			end
-			if selected_ent:HasTag("flintvein") then
-				display_name = display_name .. ", flint vein"
-			elseif selected_ent:HasTag("goldvein") then
-				display_name = display_name .. ", gold vein"
-			end
-			local growth_stage_name = selected_ent.components.growable
-				and selected_ent.components.growable:GetCurrentStageData().name
-			-- skip growth stage for burnt
-			if selected_ent:HasTag("burnt") then
-				display_name = "burnt " .. display_name
-			elseif growth_stage_name and growth_stage_name ~= "normal" and not selected_ent:HasTag("stump") then
-				-- stage name always seems to be an adjective
-				display_name = string.format("%s %s", growth_stage_name, display_name)
-			end
-			-- crockpot
-			local stewer = selected_ent.components.stewer
-			if stewer then
-				if stewer.cooking then
-					display_name = display_name .. ", cooking"
-				elseif stewer.done and stewer.product then
-					display_name = string.format(
-						"%s, %s done",
-						display_name,
-						GLOBAL.STRINGS.NAMES[string.upper(stewer.product)] or "missing food name"
-					)
-				end
-			end
-			-- drying rack
-			local dryer = selected_ent.components.dryer
-			if dryer then
-				if dryer:IsDrying() and dryer.ingredient then
-					display_name = string.format(
-						"%s, drying %s",
-						display_name,
-						GLOBAL.STRINGS.NAMES[string.upper(dryer.ingredient)] or "missing food name"
-					)
-				elseif dryer:IsDone() then
-					display_name = string.format(
-						"%s, %s done",
-						display_name,
-						GLOBAL.STRINGS.NAMES[string.upper(dryer.product)] or "missing product name"
-					)
-				end
-			end
+			display_name = get_descriptive_name(selected_ent)
 		end
 		return display_name .. ", " .. distance_str
 	end
