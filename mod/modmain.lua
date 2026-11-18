@@ -722,6 +722,19 @@ do
 				-- stage name always seems to be an adjective
 				display_name = string.format("%s %s", growth_stage_name, display_name)
 			end
+			-- crockpot
+			local stewer = selected_ent.components.stewer
+			if stewer then
+				if stewer.cooking then
+					display_name = display_name .. ", cooking"
+				elseif stewer.done and stewer.product then
+					display_name = string.format(
+						"%s, %s done",
+						display_name,
+						GLOBAL.STRINGS.NAMES[string.upper(stewer.product)] or "missing food name"
+					)
+				end
+			end
 		end
 		return display_name .. ", " .. distance_str
 	end
