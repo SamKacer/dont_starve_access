@@ -419,6 +419,18 @@ local function get_descriptive_name(inst)
 			)
 		end
 	end
+	local harvestable = inst.components.harvestable
+	if inst.prefab == "beebox" and harvestable then
+		local produce = harvestable.produce
+
+		if produce >= 6 then
+			display_name = display_name .. ", full of honey"
+		elseif produce >= 3 then
+			display_name = display_name .. ", lots of honey"
+		elseif produce >= 1 then
+			display_name = display_name .. ", some honey"
+		end
+	end
 	return display_name
 end
 
