@@ -446,6 +446,16 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", " .. percent .. "% grown"
 		end
 	end
+	local occupiable = inst.components.occupiable
+	if occupiable and occupiable:IsOccupied() then
+		local bird = occupiable.occupant
+		if bird then
+			local bird_name = bird:GetDisplayName()
+			display_name = display_name .. ", occupied by " .. bird_name
+		else
+			display_name = display_name .. ", occupied"
+		end
+	end
 	return display_name
 end
 
