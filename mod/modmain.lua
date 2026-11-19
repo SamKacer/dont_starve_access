@@ -366,8 +366,15 @@ local function get_descriptive_name(inst)
 		end
 	end
 	local pickable = inst.components.pickable
-	if pickable and not pickable:CanBePicked() then
-		display_name = display_name .. ", picked"
+	if pickable then
+		if not pickable:CanBePicked() then
+			display_name = display_name .. ", picked"
+		elseif
+			(inst.prefab == "red_mushroom" or inst.prefab == "green_mushroom" or inst.prefab == "blue_mushroom")
+			and not pickable.caninteractwith
+		then
+			display_name = display_name .. ", underground"
+		end
 	end
 	if pickable and pickable:IsBarren() then
 		display_name = "barren " .. display_name
@@ -468,6 +475,19 @@ local function get_descriptive_name(inst)
 		local temperature_name = temperature_names[inst.currentTempRange]
 		if temperature_name then
 			display_name = temperature_name .. " " .. display_name
+		end
+	end
+	if inst.prefab == "red_mushroom" or inst.prefab == "green_mushroom" or inst.prefab == "blue_mushroom" then
+		local pickable = inst.components.pickable
+
+		if pickable then
+			if not pickable:CanBePicked() then
+				display_name = display_name .. ", picked"
+			elseif pickable.caninteractwith then
+				display_name = display_name .. ", open"
+			else
+				display_name = display_name .. ", underground"
+			end
 		end
 	end
 	return display_name
