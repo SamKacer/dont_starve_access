@@ -431,6 +431,21 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", some honey"
 		end
 	end
+	local crop = inst.components.crop
+	if crop then
+		if crop:IsReadyForHarvest() then
+			local product_name = crop.product_prefab and GLOBAL.STRINGS.NAMES[string.upper(crop.product_prefab)]
+
+			if product_name then
+				display_name = display_name .. ", " .. product_name .. " ready"
+			else
+				display_name = display_name .. ", ready to harvest"
+			end
+		else
+			local percent = math.floor(crop.growthpercent * 100 + 0.5)
+			display_name = display_name .. ", " .. percent .. "% grown"
+		end
+	end
 	return display_name
 end
 
