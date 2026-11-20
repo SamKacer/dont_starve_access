@@ -510,6 +510,13 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", unlocked"
 		end
 	end
+	if inst.prefab == "saltlick" then
+		local finiteuses = inst.components.finiteuses
+		if finiteuses then
+			local percent = math.floor(finiteuses:GetPercent() * 100 + 0.5)
+			display_name = string.format("%s, %d%% remaining", display_name, percent)
+		end
+	end
 	return display_name
 end
 
