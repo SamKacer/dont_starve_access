@@ -379,9 +379,9 @@ local function get_descriptive_name(inst)
 	if pickable and pickable:IsBarren() then
 		display_name = "barren " .. display_name
 	end
-	if inst:HasTag("flintvein") then
+	if inst.prefab == "rock1" then
 		display_name = display_name .. ", flint vein"
-	elseif inst:HasTag("goldvein") then
+	elseif inst.prefab == "rock2" then
 		display_name = display_name .. ", gold vein"
 	end
 	local growth_stage_name = inst.components.growable and inst.components.growable:GetCurrentStageData().name
@@ -714,14 +714,6 @@ end
 AddStatReporter(GLOBAL.KEY_H, "health", "currenthealth", "maxhealth")
 AddStatReporter(GLOBAL.KEY_J, "sanity")
 AddStatReporter(GLOBAL.KEY_K, "hunger")
-
--- populate some prefabs with additional tags to help with descriptions
-AddPrefabPostInit("rock1", function(inst)
-	inst:AddTag("flintvein")
-end)
-AddPrefabPostInit("rock2", function(inst)
-	inst:AddTag("goldvein")
-end)
 
 -- scanner
 do
