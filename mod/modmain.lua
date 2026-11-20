@@ -494,6 +494,22 @@ local function get_descriptive_name(inst)
 	if freezable and freezable:IsFrozen() then
 		display_name = "frozen " .. display_name
 	end
+	local lock = inst.components.lock
+	if inst.prefab == "maxwelllock" and lock then
+		-- nightmare lock
+		if lock:IsLocked() then
+			display_name = display_name .. ", locked"
+		else
+			display_name = display_name .. ", unlocked"
+		end
+	elseif inst.prefab == "diviningrodbase" and lock then
+		-- divine rod holder
+		if not lock:IsStuck() then
+			display_name = display_name .. ", ready"
+		elseif not lock:IsLocked() then
+			display_name = display_name .. ", unlocked"
+		end
+	end
 	return display_name
 end
 
