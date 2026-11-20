@@ -490,6 +490,10 @@ local function get_descriptive_name(inst)
 			end
 		end
 	end
+	local freezable = inst.components.freezable
+	if freezable and freezable:IsFrozen() then
+		display_name = "frozen " .. display_name
+	end
 	return display_name
 end
 
