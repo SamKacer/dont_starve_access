@@ -609,7 +609,7 @@ local function get_descriptive_name(inst)
 			local bait_name = GLOBAL.STRINGS.NAMES[string.upper(shelf.itemonshelf)] or "bait"
 			display_name = display_name .. ", dangling " .. bait_name
 		elseif inst.sg and inst.sg:HasStateTag("hiding") then
-			display_name = display_name .. ", hidden"
+			display_name = display_name .. ", withdrawn"
 		elseif inst.wakeinfo then
 			display_name = display_name .. ", hibernating"
 		end
