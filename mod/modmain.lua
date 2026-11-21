@@ -356,6 +356,15 @@ local function get_descriptive_name(inst)
 		elseif trap:IsBaited() then
 			display_name = "baited " .. display_name
 		end
+		-- bird traps display what bird they caught
+		local bird_name = inst.prefab == "birdtrap"
+			and inst.trappedbuild
+			and trap.lootprefabs
+			and trap.lootprefabs[1]
+			and GLOBAL.STRINGS.NAMES[string.upper(trap.lootprefabs[1])]
+		if bird_name then
+			display_name = display_name .. ", caught " .. bird_name
+		end
 	end
 	if inst:HasTag("tree") then
 		if inst:HasTag("stump") then
