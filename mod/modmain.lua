@@ -521,6 +521,12 @@ local function get_descriptive_name(inst)
 			display_name = type .. " " .. display_name
 		end
 	end
+	-- tallbird eggs
+	local hatchable = inst.components.hatchable
+	if hatchable then
+		display_name = display_name
+			.. (hatchable.toocold and ", too cold" or hatchable.toohot and ", too hot" or ", comfortable")
+	end
 	return display_name
 end
 
