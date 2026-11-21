@@ -527,6 +527,10 @@ local function get_descriptive_name(inst)
 		name_prepend = "werepig"
 	elseif inst.prefab == "rabbit" and not inst.israbbit and not inst.iswinterrabbit then
 		name_prepend = "beardling"
+	elseif inst.prefab == "koalefant_summer" then
+		name_prepend = "summer"
+	elseif inst.prefab == "koalefant_winter" then
+		name_prepend = "winter"
 	end
 	if name_prepend then
 		display_name = name_prepend .. " " .. display_name
