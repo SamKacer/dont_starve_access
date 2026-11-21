@@ -486,19 +486,6 @@ local function get_descriptive_name(inst)
 			display_name = temperature_name .. " " .. display_name
 		end
 	end
-	if inst.prefab == "red_mushroom" or inst.prefab == "green_mushroom" or inst.prefab == "blue_mushroom" then
-		local pickable = inst.components.pickable
-
-		if pickable then
-			if not pickable:CanBePicked() then
-				display_name = display_name .. ", picked"
-			elseif pickable.caninteractwith then
-				display_name = display_name .. ", open"
-			else
-				display_name = display_name .. ", underground"
-			end
-		end
-	end
 	local freezable = inst.components.freezable
 	if freezable and freezable:IsFrozen() then
 		display_name = "frozen " .. display_name
