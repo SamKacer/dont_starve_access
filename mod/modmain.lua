@@ -514,12 +514,22 @@ local function get_descriptive_name(inst)
 		end
 	end
 	-- character NPCS like pigmen, bunnymen, and merms have given names, obscuring what they are
+
+	local name_prepend = nil
 	local named = inst.components.named
 	if named and #named.possiblenames > 0 then
-		local type = STRINGS.NAMES[string.upper(inst.prefab)]
-		if type then
-			display_name = type .. " " .. display_name
-		end
+		name_prepend = STRINGS.NAMES[string.upper(inst.prefab)]
+	end
+	-- override name prepend for morphable and define for ones without named component
+	if inst.beardlord then
+		name_prepend = "beardlord"
+	elseif inst:HasTag("werepig") then
+		name_prepend = "werepig"
+	elseif inst.prefab == "rabbit" and not inst.israbbit and not inst.iswinterrabbit then
+		name_prepend = "beardling"
+	end
+	if name_prepend then
+		display_name = name_prepend .. " " .. display_name
 	end
 	-- tallbird eggs
 	local hatchable = inst.components.hatchable
