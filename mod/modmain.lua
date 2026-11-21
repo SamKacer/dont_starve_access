@@ -566,6 +566,19 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", in heat"
 		end
 	end
+	local grower = inst.components.grower
+	if grower then
+		local fertility = grower:GetFertilePercent()
+		if fertility <= 0 then
+			display_name = display_name .. ", no fertility"
+		elseif fertility <= 0.33 then
+			display_name = display_name .. ", low fertility"
+		elseif fertility <= 0.66 then
+			display_name = display_name .. ", medium fertility"
+		else
+			display_name = display_name .. ", high fertility"
+		end
+	end
 	return display_name
 end
 
