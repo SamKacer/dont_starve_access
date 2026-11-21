@@ -603,6 +603,17 @@ local function get_descriptive_name(inst)
 		local occupied = inst.data and inst.data.occupied
 		display_name = display_name .. (occupied and ", occupied" or ", unoccupied")
 	end
+	if inst.prefab == "lureplant" then
+		local shelf = inst.components.shelf
+		if shelf and shelf.itemonshelf then
+			-- is what the bait is visible?
+			display_name = display_name .. ", displaying bait"
+		elseif inst.sg and inst.sg:HasStateTag("hiding") then
+			display_name = display_name .. ", hidden"
+		elseif inst.wakeinfo then
+			display_name = display_name .. ", hibernating"
+		end
+	end
 	return display_name
 end
 
