@@ -513,6 +513,14 @@ local function get_descriptive_name(inst)
 			display_name = string.format("%s, %d%% remaining", display_name, percent)
 		end
 	end
+	-- character NPCS like pigmen, bunnymen, and merms have given names, obscuring what they are
+	local named = inst.components.named
+	if named and #named.possiblenames > 0 then
+		local type = STRINGS.NAMES[string.upper(inst.prefab)]
+		if type then
+			display_name = type .. " " .. display_name
+		end
+	end
 	return display_name
 end
 
