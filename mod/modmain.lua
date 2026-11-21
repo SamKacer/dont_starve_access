@@ -579,6 +579,30 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", high fertility"
 		end
 	end
+	if inst.prefab == "cave_entrance" then
+		if inst.open then
+			display_name = display_name .. ", open"
+		else
+			local workable = inst.components.workable
+			local total = GLOBAL.TUNING.ROCKS_MINE
+			if workable and workable.workleft ~= nil then
+				if workable.workleft < total / 3 then
+					display_name = display_name .. ", heavily damaged"
+				elseif workable.workleft < total * 2 / 3 then
+					display_name = display_name .. ", damaged"
+				end
+			end
+		end
+	elseif inst.prefab == "pighouse" then
+		display_name = display_name .. (inst.lightson and ", lit" or ", unlit")
+	elseif inst.prefab == "lightningrod" and inst.charged then
+		display_name = display_name .. ", charged"
+	elseif inst.prefab == "mound" and not inst.components.workable then
+		display_name = display_name .. ", dug"
+	elseif inst.prefab == "walrus_camp" then
+		local occupied = inst.data and inst.data.occupied
+		display_name = display_name .. (occupied and ", occupied" or ", unoccupied")
+	end
 	return display_name
 end
 
