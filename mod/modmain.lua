@@ -606,8 +606,8 @@ local function get_descriptive_name(inst)
 	if inst.prefab == "lureplant" then
 		local shelf = inst.components.shelf
 		if shelf and shelf.itemonshelf then
-			-- is what the bait is visible?
-			display_name = display_name .. ", displaying bait"
+			local bait_name = GLOBAL.STRINGS.NAMES[string.upper(shelf.itemonshelf)] or "bait"
+			display_name = display_name .. ", dangling " .. bait_name
 		elseif inst.sg and inst.sg:HasStateTag("hiding") then
 			display_name = display_name .. ", hidden"
 		elseif inst.wakeinfo then
