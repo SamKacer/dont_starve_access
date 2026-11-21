@@ -602,8 +602,7 @@ local function get_descriptive_name(inst)
 	elseif inst.prefab == "walrus_camp" then
 		local occupied = inst.data and inst.data.occupied
 		display_name = display_name .. (occupied and ", occupied" or ", unoccupied")
-	end
-	if inst.prefab == "lureplant" then
+	elseif inst.prefab == "lureplant" then
 		local shelf = inst.components.shelf
 		if shelf and shelf.itemonshelf then
 			local bait_name = GLOBAL.STRINGS.NAMES[string.upper(shelf.itemonshelf)] or "bait"
@@ -613,7 +612,11 @@ local function get_descriptive_name(inst)
 		elseif inst.wakeinfo then
 			display_name = display_name .. ", hibernating"
 		end
+	elseif inst.prefab == "pigking" and inst.components.trader and not inst.components.trader.enabled then
+		-- trading with pig king is only disabled when he is sleeping at night
+		display_name = display_name .. ", asleep"
 	end
+
 	return display_name
 end
 
