@@ -527,6 +527,31 @@ local function get_descriptive_name(inst)
 		display_name = display_name
 			.. (hatchable.toocold and ", too cold" or hatchable.toohot and ", too hot" or ", comfortable")
 	end
+	if inst.prefab == "beefalo" then
+		-- can a beefalo prefab have this tag?
+		if inst:HasTag("baby") then
+			display_name = display_name .. ", baby"
+		end
+		local beard = inst.components.beard
+		if beard and beard.bits == 0 and not inst:HasTag("baby") then
+			display_name = display_name .. ", shaved"
+		end
+		local domesticatable = inst.components.domesticatable
+		if domesticatable and domesticatable:IsDomesticated() then
+			display_name = display_name .. ", domesticated"
+		end
+		local tendency_names = { ORNERY = "ornery", RIDER = "docile", PUDGY = "pudgy" }
+		local tendency_name = inst.tendency and tendency_names[inst.tendency]
+		if tendency_name then
+			display_name = display_name .. ", " .. tendency_name
+		end
+		local mood = inst.components.mood
+		local herdmember = inst.components.herdmember
+		local herd = herdmember and herdmember:GetHerd()
+		if (mood and mood:IsInMood()) or (herd and herd.components.mood and herd.components.mood:IsInMood()) then
+			display_name = display_name .. ", in heat"
+		end
+	end
 	return display_name
 end
 
