@@ -388,6 +388,52 @@ local display_name_overrides = {
 	brokenwall_ruins = GLOBAL.STRINGS.NAMES.WALL_RUINS,
 }
 
+local function get_total_work(inst)
+	local prefab = inst.prefab
+
+	-- Spider Hole is handled separately because its intact appearance
+	-- does not change as its initial work is depleted.
+	if prefab == "spiderhole" then
+		return nil
+	end
+
+	if
+		prefab == "rock1"
+		or prefab == "rock2"
+		or prefab == "rock_flintless"
+		or prefab == "rock_flintless_med"
+		or prefab == "rock_flintless_low"
+		or prefab == "rubble"
+		or prefab == "rubble_med"
+		or prefab == "rubble_low"
+		or prefab == "stalagmite"
+		or prefab == "stalagmite_full"
+		or prefab == "stalagmite_med"
+		or prefab == "stalagmite_low"
+		or prefab == "stalagmite_tall"
+		or prefab == "stalagmite_tall_full"
+		or prefab == "stalagmite_tall_med"
+		or prefab == "stalagmite_tall_low"
+		or prefab == "cave_entrance"
+	then
+		return GLOBAL.TUNING.ROCKS_MINE
+	elseif
+		prefab == "marblepillar"
+		or prefab == "statueharp"
+		or prefab == "statuemaxwell"
+		or prefab == "ruins_statue_head"
+		or prefab == "ruins_statue_head_nogem"
+		or prefab == "ruins_statue_mage"
+		or prefab == "ruins_statue_mage_nogem"
+	then
+		return GLOBAL.TUNING.MARBLEPILLAR_MINE
+	elseif prefab == "marbletree" then
+		return GLOBAL.TUNING.MARBLETREE_MINE
+	end
+
+	return nil
+end
+
 local function get_descriptive_name(inst)
 	local display_name = display_name_overrides[inst.prefab] or inst:GetDisplayName()
 	local trap = inst.components.trap
@@ -672,6 +718,30 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", raised"
 		elseif inst.AnimState:IsCurrentAnimation("idle_inactive") then
 			display_name = display_name .. ", lowered"
+		end
+	end
+
+	local workable = inst.components.workable
+
+	if inst.prefab == "spiderhole" then
+		if inst.broken then
+			display_name = "broken " .. display_name
+
+			if workable and workable.workleft <= GLOBAL.TUNING.SPILAGMITE_ROCK * 0.5 then
+				display_name = display_name .. ", heavily damaged"
+			end
+		end
+	else
+		local total_work = get_total_work(inst)
+
+		if workable and total_work and total_work > 0 then
+			local workleft_percent = workable.workleft / total_work
+
+			if workleft_percent < 1 / 3 then
+				display_name = display_name .. ", heavily damaged"
+			elseif workleft_percent < 2 / 3 then
+				display_name = display_name .. ", damaged"
+			end
 		end
 	end
 
