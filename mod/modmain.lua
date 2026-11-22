@@ -700,6 +700,27 @@ local function get_descriptive_name(inst)
 		elseif inst.ChesterState == "SHADOW" then
 			display_name = "shadow " .. display_name
 		end
+	elseif inst.prefab == "chester_eyebone" then
+		local form_names = {
+			SNOW = "snow",
+			SHADOW = "shadow",
+		}
+
+		local form_name = form_names[inst.EyeboneState]
+
+		if form_name then
+			display_name = form_name .. " " .. display_name
+		end
+
+		local inventoryitem = inst.components.inventoryitem
+
+		if inventoryitem then
+			if inventoryitem.imagename == inst.closedEye then
+				display_name = display_name .. ", closed"
+			elseif inventoryitem.imagename == inst.openEye then
+				display_name = display_name .. ", open"
+			end
+		end
 	elseif inst.prefab == "cave_entrance" then
 		if inst.open then
 			display_name = display_name .. ", open"
