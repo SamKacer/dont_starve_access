@@ -350,7 +350,6 @@ end
 local BROKEN_WALL_PREFIX = "broken"
 
 local static_name_prepends = {
-	koalefant_summer = "summer",
 	koalefant_winter = "winter",
 	pond = "frog",
 	pond_mos = "mosquito",
