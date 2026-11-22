@@ -380,8 +380,16 @@ local static_name_appends = {
 	ruins_statue_mage_nogem = "large",
 }
 
+-- some prefabs are bugged and have  the wrong display name
+local display_name_overrides = {
+	brokenwall_stone = GLOBAL.STRINGS.NAMES.WALL_STONE,
+	brokenwall_wood = GLOBAL.STRINGS.NAMES.WALL_WOOD,
+	brokenwall_hay = GLOBAL.STRINGS.NAMES.WALL_HAY,
+	brokenwall_ruins = GLOBAL.STRINGS.NAMES.WALL_RUINS,
+}
+
 local function get_descriptive_name(inst)
-	local display_name = inst:GetDisplayName()
+	local display_name = display_name_overrides[inst.prefab] or inst:GetDisplayName()
 	local trap = inst.components.trap
 	if trap then
 		if trap:IsSprung() then
