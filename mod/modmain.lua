@@ -732,6 +732,16 @@ local function get_descriptive_name(inst)
 		display_name = display_name .. ", asleep"
 	elseif inst.prefab == "animal_track" then
 		display_name = display_name .. ", leading " .. get_animal_track_direction(inst)
+	elseif inst.prefab == "beemine" then
+		local mine = inst.components.mine
+
+		if mine and not mine.issprung then
+			if mine.testtask then
+				display_name = "Armed " .. display_name
+			else
+				display_name = "Deactivated " .. display_name
+			end
+		end
 	end
 
 	-- obelisks raised/lowered based on player's sanity state
