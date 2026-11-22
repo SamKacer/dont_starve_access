@@ -563,6 +563,13 @@ local function get_descriptive_name(inst)
 	if static_name_appends[inst.prefab] then
 		display_name = display_name .. ", " .. static_name_appends[inst.prefab]
 	end
+	-- gems visible in ancient statues
+	if (inst.prefab == "ruins_statue_mage" or inst.prefab == "ruins_statue_head") and inst.gemmed then
+		local gem_name = GLOBAL.STRINGS.NAMES[string.upper(inst.gemmed)]
+		if gem_name then
+			display_name = display_name .. ", contains " .. gem_name
+		end
+	end
 	-- tallbird eggs
 	local hatchable = inst.components.hatchable
 	if hatchable then
