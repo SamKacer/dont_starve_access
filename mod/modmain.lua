@@ -666,6 +666,15 @@ local function get_descriptive_name(inst)
 		display_name = display_name .. ", asleep"
 	end
 
+	-- obelisks raised/lowered based on player's sanity state
+	if inst.prefab == "insanityrock" or inst.prefab == "sanityrock" then
+		if inst.AnimState:IsCurrentAnimation("idle_active") then
+			display_name = display_name .. ", raised"
+		elseif inst.AnimState:IsCurrentAnimation("idle_inactive") then
+			display_name = display_name .. ", lowered"
+		end
+	end
+
 	return display_name
 end
 
