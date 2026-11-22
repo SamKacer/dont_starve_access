@@ -434,6 +434,26 @@ local function get_total_work(inst)
 	return nil
 end
 
+-- not verified for whether directions are actually correct
+local function get_animal_track_direction(inst)
+	local angle = (inst.Transform:GetRotation() + 90) % 360
+
+	local directions = {
+		"south",
+		"southwest",
+		"west",
+		"northwest",
+		"north",
+		"northeast",
+		"east",
+		"southeast",
+	}
+
+	local index = (math.floor((angle + 22.5) / 45) % 8) + 1
+
+	return directions[index]
+end
+
 local function get_descriptive_name(inst)
 	local display_name = display_name_overrides[inst.prefab] or inst:GetDisplayName()
 	local trap = inst.components.trap
@@ -710,6 +730,8 @@ local function get_descriptive_name(inst)
 	elseif inst.prefab == "pigking" and inst.components.trader and not inst.components.trader.enabled then
 		-- trading with pig king is only disabled when he is sleeping at night
 		display_name = display_name .. ", asleep"
+	elseif inst.prefab == "animal_track" then
+		display_name = display_name .. ", leading " .. get_animal_track_direction(inst)
 	end
 
 	-- obelisks raised/lowered based on player's sanity state
