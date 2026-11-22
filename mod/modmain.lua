@@ -347,6 +347,11 @@ do
 	print("Patched Text to speak FollowText when visible")
 end
 
+local static_name_prepends = {
+	koalefant_summer = "summer",
+	koalefant_winter = "winter",
+}
+
 local function get_descriptive_name(inst)
 	local display_name = inst:GetDisplayName()
 	local trap = inst.components.trap
@@ -527,10 +532,8 @@ local function get_descriptive_name(inst)
 		name_prepend = "werepig"
 	elseif inst.prefab == "rabbit" and not inst.israbbit and not inst.iswinterrabbit then
 		name_prepend = "beardling"
-	elseif inst.prefab == "koalefant_summer" then
-		name_prepend = "summer"
-	elseif inst.prefab == "koalefant_winter" then
-		name_prepend = "winter"
+	elseif static_name_prepends[inst.prefab] then
+		name_prepend = static_name_prepends[inst.prefab]
 	end
 	if name_prepend then
 		display_name = name_prepend .. " " .. display_name
