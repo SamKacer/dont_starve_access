@@ -694,7 +694,13 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", high fertility"
 		end
 	end
-	if inst.prefab == "cave_entrance" then
+	if inst.prefab == "chester" then
+		if inst.ChesterState == "SNOW" then
+			display_name = "snow " .. display_name
+		elseif inst.ChesterState == "SHADOW" then
+			display_name = "shadow " .. display_name
+		end
+	elseif inst.prefab == "cave_entrance" then
 		if inst.open then
 			display_name = display_name .. ", open"
 		else
@@ -742,10 +748,7 @@ local function get_descriptive_name(inst)
 				display_name = "Deactivated " .. display_name
 			end
 		end
-	end
-
-	-- obelisks raised/lowered based on player's sanity state
-	if inst.prefab == "insanityrock" or inst.prefab == "sanityrock" then
+	elseif inst.prefab == "insanityrock" or inst.prefab == "sanityrock" then
 		if inst.AnimState:IsCurrentAnimation("idle_active") then
 			display_name = display_name .. ", raised"
 		elseif inst.AnimState:IsCurrentAnimation("idle_inactive") then
