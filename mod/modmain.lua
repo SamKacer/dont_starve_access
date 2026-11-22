@@ -347,12 +347,18 @@ do
 	print("Patched Text to speak FollowText when visible")
 end
 
+local BROKEN_WALL_PREFIX = "broken"
+
 local static_name_prepends = {
 	koalefant_summer = "summer",
 	koalefant_winter = "winter",
 	pond = "frog",
 	pond_mos = "mosquito",
 	pond_cave = "cave",
+	brokenwall_stone = BROKEN_WALL_PREFIX,
+	brokenwall_wood = BROKEN_WALL_PREFIX,
+	brokenwall_hay = BROKEN_WALL_PREFIX,
+	brokenwall_ruins = BROKEN_WALL_PREFIX,
 }
 
 local static_name_appends = {
