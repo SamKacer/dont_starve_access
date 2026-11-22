@@ -355,6 +355,25 @@ local static_name_prepends = {
 	pond_cave = "cave",
 }
 
+local static_name_appends = {
+	flower_cave = "single",
+	flower_cave_double = "double",
+	flower_cave_triple = "triple",
+	ruins_plate = "plate",
+	ruins_bowl = "bowl",
+	ruins_chair = "chair",
+	ruins_chipbowl = "chip bowl",
+	ruins_vase = "vase",
+	ruins_table = "table",
+	ruins_rubble_table = "table",
+	ruins_rubble_chair = "chair",
+	ruins_rubble_vase = "vase",
+	ruins_statue_head = "small",
+	ruins_statue_head_nogem = "small",
+	ruins_statue_mage = "large",
+	ruins_statue_mage_nogem = "large",
+}
+
 local function get_descriptive_name(inst)
 	local display_name = inst:GetDisplayName()
 	local trap = inst.components.trap
@@ -540,6 +559,9 @@ local function get_descriptive_name(inst)
 	end
 	if name_prepend then
 		display_name = name_prepend .. " " .. display_name
+	end
+	if static_name_appends[inst.prefab] then
+		display_name = display_name .. ", " .. static_name_appends[inst.prefab]
 	end
 	-- tallbird eggs
 	local hatchable = inst.components.hatchable
