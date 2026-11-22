@@ -774,6 +774,10 @@ local function get_descriptive_name(inst)
 		elseif inst.AnimState:IsCurrentAnimation("idle_inactive") then
 			display_name = display_name .. ", lowered"
 		end
+	elseif inst.prefab == "winterometer" then
+		local temperature = GLOBAL.GetSeasonManager():GetCurrentTemperature()
+		-- visually the meter only shows 0 to 35, but we'll show the real temperature because why not
+		return string.format("%s, %d degrees celsius", display_name, temperature)
 	elseif inst.prefab == "rainometer" then
 		local probability = GLOBAL.GetSeasonManager():GetPOP()
 		display_name = string.format("%s, %D%% chance of rain", display_name, math.floor(probability * 100))
