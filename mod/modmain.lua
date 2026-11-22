@@ -350,6 +350,9 @@ end
 local static_name_prepends = {
 	koalefant_summer = "summer",
 	koalefant_winter = "winter",
+	pond = "frog",
+	pond_mos = "mosquito",
+	pond_cave = "cave",
 }
 
 local function get_descriptive_name(inst)
