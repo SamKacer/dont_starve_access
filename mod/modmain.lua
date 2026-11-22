@@ -774,6 +774,9 @@ local function get_descriptive_name(inst)
 		elseif inst.AnimState:IsCurrentAnimation("idle_inactive") then
 			display_name = display_name .. ", lowered"
 		end
+	elseif inst.prefab == "rainometer" then
+		local probability = GLOBAL.GetSeasonManager():GetPOP()
+		display_name = string.format("%s, %D%% chance of rain", display_name, math.floor(probability * 100))
 	end
 
 	local workable = inst.components.workable
