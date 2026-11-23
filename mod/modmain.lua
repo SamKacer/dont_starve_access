@@ -749,6 +749,8 @@ local function get_descriptive_name(inst)
 		display_name = display_name .. (inst.lightson and ", lit" or ", unlit")
 	elseif inst.prefab == "lightningrod" and inst.charged then
 		display_name = display_name .. ", charged"
+	elseif inst.prefab == "fence_gate" then
+		display_name = display_name .. (inst.isopen and ", open" or ", shut")
 	elseif inst.prefab == "mound" and not inst.components.workable then
 		display_name = display_name .. ", dug"
 	elseif inst.prefab == "walrus_camp" then
