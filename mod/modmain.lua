@@ -603,10 +603,6 @@ local function get_descriptive_name(inst)
 			display_name = temperature_name .. " " .. display_name
 		end
 	end
-	local freezable = inst.components.freezable
-	if freezable and freezable:IsFrozen() then
-		display_name = "frozen " .. display_name
-	end
 	local lock = inst.components.lock
 	if inst.prefab == "maxwelllock" and lock then
 		-- nightmare lock
@@ -852,6 +848,12 @@ local function get_descriptive_name(inst)
 				display_name = display_name .. ", low damage"
 			end
 		end
+	end
+
+	-- keep frozen at end since it sounds most natural when it's first adjective
+	local freezable = inst.components.freezable
+	if freezable and freezable:IsFrozen() then
+		display_name = "frozen " .. display_name
 	end
 
 	return display_name
