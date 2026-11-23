@@ -453,6 +453,14 @@ local function get_animal_track_direction(inst)
 	return directions[index]
 end
 
+local fire_names = {
+	[0] = "out",
+	[1] = "embers",
+	[2] = "low fire",
+	[3] = "medium fire",
+	[4] = "high fire",
+}
+
 local function get_descriptive_name(inst)
 	local display_name = display_name_overrides[inst.prefab] or inst:GetDisplayName()
 	local trap = inst.components.trap
@@ -700,7 +708,17 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", high fertility"
 		end
 	end
-	if inst.prefab == "chester" then
+	if inst.prefab == "firepit" or inst.prefab == "campfire" then
+		local fueled = inst.components.fueled
+
+		if fueled then
+			local fire_name = fire_names[fueled:GetCurrentSection()]
+
+			if fire_name then
+				display_name = display_name .. ", " .. fire_name
+			end
+		end
+	elseif inst.prefab == "chester" then
 		if inst.ChesterState == "SNOW" then
 			display_name = "snow " .. display_name
 		elseif inst.ChesterState == "SHADOW" then
