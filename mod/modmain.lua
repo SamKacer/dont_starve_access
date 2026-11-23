@@ -822,6 +822,15 @@ local function get_descriptive_name(inst)
 		display_name = string.format("%s, %.1f size", display_name, scaler.scale)
 	end
 
+	local inventory = inst.components.inventory
+	if inventory then
+		-- various neutrals can wear hats gifted by the player
+		local hat = inst.components.inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HEAD)
+		if hat then
+			display_name = string.format("%s, wearing %s", display_name, hat:GetDisplayName())
+		end
+	end
+
 	return display_name
 end
 
