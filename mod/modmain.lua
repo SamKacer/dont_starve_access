@@ -814,6 +814,12 @@ local function get_descriptive_name(inst)
 		end
 	end
 
+	-- rock lobster growth
+	local scaler = inst.components.scaler
+	if scaler then
+		display_name = string.format("%s, %.1f size", display_name, scaler.scale)
+	end
+
 	return display_name
 end
 
