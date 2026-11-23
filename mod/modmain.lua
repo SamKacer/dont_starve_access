@@ -472,6 +472,17 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", caught " .. bird_name
 		end
 	end
+	-- tooth traps and beemines
+	local mine = inst.components.mine
+	if mine then
+		if mine.issprung then
+			display_name = "sprung " .. display_name
+		elseif mine.testtask then
+			display_name = "Armed " .. display_name
+		else
+			display_name = "Deactivated " .. display_name
+		end
+	end
 	if inst:HasTag("tree") then
 		if inst:HasTag("stump") then
 			display_name = display_name .. " stump"
@@ -758,16 +769,6 @@ local function get_descriptive_name(inst)
 		display_name = display_name .. ", asleep"
 	elseif inst.prefab == "animal_track" then
 		display_name = display_name .. ", leading " .. get_animal_track_direction(inst)
-	elseif inst.prefab == "beemine" then
-		local mine = inst.components.mine
-
-		if mine and not mine.issprung then
-			if mine.testtask then
-				display_name = "Armed " .. display_name
-			else
-				display_name = "Deactivated " .. display_name
-			end
-		end
 	elseif inst.prefab == "insanityrock" or inst.prefab == "sanityrock" then
 		if inst.AnimState:IsCurrentAnimation("idle_active") then
 			display_name = display_name .. ", raised"
