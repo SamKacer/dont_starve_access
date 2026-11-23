@@ -838,6 +838,22 @@ local function get_descriptive_name(inst)
 		end
 	end
 
+	if inst:HasTag("wall") then
+		local health = inst.components.health
+
+		if health then
+			local percent = health:GetPercent()
+
+			if percent <= 0.4 then
+				display_name = display_name .. ", high damage"
+			elseif percent <= 0.5 then
+				display_name = display_name .. ", medium damage"
+			elseif percent <= 0.99 then
+				display_name = display_name .. ", low damage"
+			end
+		end
+	end
+
 	return display_name
 end
 
