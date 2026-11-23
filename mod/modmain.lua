@@ -771,6 +771,13 @@ local function get_descriptive_name(inst)
 		display_name = display_name .. ", asleep"
 	elseif inst.prefab == "animal_track" then
 		display_name = display_name .. ", leading " .. get_animal_track_direction(inst)
+	elseif inst.prefab == "cavelight" then
+		-- show light from surface, can be used to farm crops and beekeeping
+		local phase = GLOBAL.GetClock():GetPhase()
+		-- to do: when light is hidden at night it should not appear in scanner
+		if phase ~= "night" then
+			display_name = display_name .. (phase == "day" and ", bright" or ", faint")
+		end
 	elseif inst.prefab == "insanityrock" or inst.prefab == "sanityrock" then
 		if inst.AnimState:IsCurrentAnimation("idle_active") then
 			display_name = display_name .. ", raised"
