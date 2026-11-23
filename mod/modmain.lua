@@ -783,6 +783,12 @@ local function get_descriptive_name(inst)
 		display_name = string.format("%s, %D%% chance of rain", display_name, math.floor(probability * 100))
 	end
 
+	-- touch stones and a few other things
+	local activatable = inst.components.activatable
+	if activatable and not activatable.inactive then
+		display_name = display_name .. ", activated"
+	end
+
 	local workable = inst.components.workable
 
 	if inst.prefab == "spiderhole" then
