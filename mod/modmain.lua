@@ -978,43 +978,50 @@ do -- placement mode
 			placer_inst:RemoveFromParent()
 		end
 		placer_inst.Transform:SetPosition(position.x, position.y, position.z)
+		-- Native Placer.OnUpdate sets targetPos before we restore the world-space
+		-- transform, so update this position field after moving the placer.
+		placer_component.targetPos = placer_inst:GetPosition()
 	end
 
-	local function RefreshPlacementValidationAndColour(placer_component)
-		local position = accessibility_placer_position
-		if placer_component.testfn then
-			placer_component.can_build = placer_component.testfn(GLOBAL.Vector3(position.x, position.y, position.z))
-		end
-
-		placer_component.targetPos = placer_component.inst:GetPosition()
-
-		local colour = placer_component.can_build and GLOBAL.Vector3(0.25, 0.75, 0.25)
-			or GLOBAL.Vector3(0.75, 0.25, 0.25)
-		placer_component.inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
-
-		for _, linked_inst in GLOBAL.ipairs(placer_component.linked) do
-			linked_inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
-		end
-	end
-
-	-- The component's own update normally repositions a controller placer relative
-	-- to the player. Apply our world-space position after that native work, while
-	-- retaining the native placement tests and visual validity feedback.
+	-- Keep validation and colouring inside the game's native update. selected_pos
+	-- is read by placeTestFn; testfn instead receives the transform position, which
+	-- the native update resets to its controller offset. Temporarily redirect that
+	-- argument to the accessibility cursor, then let the native code set can_build
+	-- and colour both the placer and its linked entities as usual.
 	Placer.OnUpdate = function(self, dt)
 		if placement_mode_active and IsCurrentPlacementPlacer(placement_controller, self.inst) then
 			quarantined(function()
 				local position = accessibility_placer_position
-				self.selected_pos = GLOBAL.Vector3(position.x, position.y, position.z)
+				if position ~= nil then
+					local cursor_position = GLOBAL.Vector3(position.x, position.y, position.z)
+					self.selected_pos = cursor_position
+
+					local original_testfn = self.testfn
+					if original_testfn ~= nil then
+						self.testfn = function(_native_position, ...)
+							return original_testfn(cursor_position, ...)
+						end
+					end
+
+					-- The nested quarantine catches native update errors without leaving
+					-- the temporary callback installed. The outer quarantine then
+					-- continues with restoration and cursor positioning.
+					quarantined(function()
+						original_placer_OnUpdate(self, dt)
+					end)
+					self.testfn = original_testfn
+					ApplyAccessibilityPosition(self.inst)
+				else
+					quarantined(function()
+						original_placer_OnUpdate(self, dt)
+					end)
+				end
 			end)
+			return
 		end
 
-		original_placer_OnUpdate(self, dt)
-
 		quarantined(function()
-			if placement_mode_active and IsCurrentPlacementPlacer(placement_controller, self.inst) then
-				ApplyAccessibilityPosition(self.inst)
-				RefreshPlacementValidationAndColour(self)
-			end
+			original_placer_OnUpdate(self, dt)
 		end)
 	end
 
