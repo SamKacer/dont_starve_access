@@ -13,6 +13,7 @@ local ControllerCrafting = require("widgets/controllercrafting")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
 local PlayerController = require("components/playercontroller")
+local Placer = require("components/placer")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 
@@ -941,20 +942,121 @@ do -- report controller target
 end
 
 do -- placement mode
-	-- Detect placement-session transitions after the controller has completed its
-	-- per-frame work. The game has the single PlayerController in this mod's
-	-- single-player target, so one boolean is sufficient for session state.
+	-- The cursor position belongs to the placement session, not to an individual
+	-- placer entity. Keep it in world coordinates so it is independent of the player.
 	local placement_mode_active = false
-	local original_OnUpdate = PlayerController.OnUpdate
+	local accessibility_placer_position = nil
+	local placement_controller = nil
+
+	local original_controller_OnUpdate = PlayerController.OnUpdate
+	local original_placer_OnUpdate = Placer.OnUpdate
+
+	local function IsCurrentPlacementPlacer(controller, placer_inst)
+		return controller ~= nil
+			and placer_inst ~= nil
+			and (controller.placer == placer_inst or controller.deployplacer == placer_inst)
+	end
+
+	local function ApplyAccessibilityPosition(placer_inst)
+		if not accessibility_placer_position or placer_inst == nil or not placer_inst:IsValid() then
+			return
+		end
+
+		local placer_component = placer_inst.components.placer
+		if not placer_component then
+			return
+		end
+
+		local position = accessibility_placer_position
+		-- selected_pos makes prefab-specific placeTestFn callbacks validate the
+		-- accessibility cursor rather than the game's default controller offset.
+		placer_component.selected_pos = GLOBAL.Vector3(position.x, position.y, position.z)
+
+		-- Controller placement normally parents the placer to the player and uses
+		-- a local offset. Detach it before assigning the remembered world position.
+		if placer_inst.parent ~= nil then
+			placer_inst:RemoveFromParent()
+		end
+		placer_inst.Transform:SetPosition(position.x, position.y, position.z)
+	end
+
+	local function RefreshPlacementValidationAndColour(placer_component)
+		local position = accessibility_placer_position
+		if placer_component.testfn then
+			placer_component.can_build = placer_component.testfn(GLOBAL.Vector3(position.x, position.y, position.z))
+		end
+
+		placer_component.targetPos = placer_component.inst:GetPosition()
+
+		local colour = placer_component.can_build and GLOBAL.Vector3(0.25, 0.75, 0.25)
+			or GLOBAL.Vector3(0.75, 0.25, 0.25)
+		placer_component.inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
+
+		for _, linked_inst in GLOBAL.ipairs(placer_component.linked) do
+			linked_inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
+		end
+	end
+
+	-- The component's own update normally repositions a controller placer relative
+	-- to the player. Apply our world-space position after that native work, while
+	-- retaining the native placement tests and visual validity feedback.
+	Placer.OnUpdate = function(self, dt)
+		if placement_mode_active and IsCurrentPlacementPlacer(placement_controller, self.inst) then
+			quarantined(function()
+				local position = accessibility_placer_position
+				self.selected_pos = GLOBAL.Vector3(position.x, position.y, position.z)
+			end)
+		end
+
+		original_placer_OnUpdate(self, dt)
+
+		quarantined(function()
+			if placement_mode_active and IsCurrentPlacementPlacer(placement_controller, self.inst) then
+				ApplyAccessibilityPosition(self.inst)
+				RefreshPlacementValidationAndColour(self)
+			end
+		end)
+	end
+
 	PlayerController.OnUpdate = function(self, ...)
-		original_OnUpdate(self, ...)
+		local result = original_controller_OnUpdate(self, ...)
+
 		quarantined(function()
 			local current_placer_exists = self.placer ~= nil or self.deployplacer ~= nil
 			if current_placer_exists ~= placement_mode_active then
 				placement_mode_active = current_placer_exists
-				Speak(current_placer_exists and "entered placement mode" or "exited placement mode")
+				if placement_mode_active then
+					placement_controller = self
+					local x, y, z = self.inst.Transform:GetWorldPosition()
+					accessibility_placer_position = { x = x, y = y, z = z }
+					Speak("entered placement mode")
+
+					-- The controller may have created and initially updated the placer
+					-- before this session was detected. Run one placer update now that
+					-- the accessibility position is available, so validation uses it.
+					if self.placer and self.placer.components.placer then
+						self.placer.components.placer:OnUpdate(0)
+					end
+					if self.deployplacer and self.deployplacer.components.placer then
+						self.deployplacer.components.placer:OnUpdate(0)
+					end
+				else
+					accessibility_placer_position = nil
+					placement_controller = nil
+					Speak("exited placement mode")
+				end
+			end
+
+			if placement_mode_active then
+				placement_controller = self
+				-- Reapply after controller work as well. This covers newly-created or
+				-- recreated placers and makes the controller hook's ordering explicit.
+				ApplyAccessibilityPosition(self.placer)
+				ApplyAccessibilityPosition(self.deployplacer)
 			end
 		end)
+
+		return result
 	end
 end
 
