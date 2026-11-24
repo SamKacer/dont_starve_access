@@ -1296,19 +1296,17 @@ do
 				{ "INLIMBO", "player", "FX" },
 				category.must_have_one_of_tags
 			)
-			if category.filter then
-				local filtered_ents = {}
-				for _, ent in ipairs(nearby_ents) do
-					if category.filter(ent) then
-						table.insert(filtered_ents, ent)
-					end
+			local filtered_ents = {}
+			for _, ent in ipairs(nearby_ents) do
+				if (not category.filter or category.filter(ent)) and ent:GetDisplayName() ~= "MISSING NAME" then
+					table.insert(filtered_ents, ent)
 				end
-				if #filtered_ents == 0 then
-					Speak("empty")
-					return
-				end
-				nearby_ents = filtered_ents
 			end
+			if #filtered_ents == 0 then
+				Speak("empty")
+				return
+			end
+			nearby_ents = filtered_ents
 		end
 		-- enrich with distsq to player
 		for i, ent in ipairs(nearby_ents) do
