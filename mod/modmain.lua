@@ -938,24 +938,24 @@ do -- report controller target
 			end
 		end)
 	end
-	AddPlayerPostInit(function(inst)
-		-- placement mode announcements
-		local last_placer_exists = false
-		inst:AddComponent("updatecallback")
-		inst.components.updatecallback:AddOnUpdateFn(function(ints)
-			quarantined(function()
-				local pc = inst.components.playercontroller
-				if not pc then
-					return
-				end
-				local current_placer_exists = pc.placer ~= nil or pc.deployplacer ~= nil
-				if current_placer_exists ~= last_placer_exists then
-					last_placer_exists = current_placer_exists
-					Speak(current_placer_exists and "entered placement mode" or "exited placement mode")
-				end
-			end)
+end
+
+do -- placement mode
+	-- Detect placement-session transitions after the controller has completed its
+	-- per-frame work. The game has the single PlayerController in this mod's
+	-- single-player target, so one boolean is sufficient for session state.
+	local placement_mode_active = false
+	local original_OnUpdate = PlayerController.OnUpdate
+	PlayerController.OnUpdate = function(self, ...)
+		original_OnUpdate(self, ...)
+		quarantined(function()
+			local current_placer_exists = self.placer ~= nil or self.deployplacer ~= nil
+			if current_placer_exists ~= placement_mode_active then
+				placement_mode_active = current_placer_exists
+				Speak(current_placer_exists and "entered placement mode" or "exited placement mode")
+			end
 		end)
-	end)
+	end
 end
 
 local persisted_per_save_states = {}
