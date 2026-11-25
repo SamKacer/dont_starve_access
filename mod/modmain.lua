@@ -947,6 +947,14 @@ do -- placement mode
 	local placement_mode_active = false
 	local accessibility_placer_position = nil
 	local placement_controller = nil
+	local placement_direction_held = {}
+
+	local placement_direction_controls = {
+		GLOBAL.CONTROL_INVENTORY_LEFT,
+		GLOBAL.CONTROL_INVENTORY_RIGHT,
+		GLOBAL.CONTROL_INVENTORY_UP,
+		GLOBAL.CONTROL_INVENTORY_DOWN,
+	}
 
 	local original_controller_OnUpdate = PlayerController.OnUpdate
 	local original_placer_OnUpdate = Placer.OnUpdate
@@ -975,13 +983,131 @@ do -- placement mode
 		-- Controller placement normally parents the placer to the player and uses
 		-- a local offset. Detach it before assigning the remembered world position.
 		if placer_inst.parent ~= nil then
-			placer_inst:RemoveFromParent()
+			placer_inst.parent:RemoveChild(placer_inst)
 		end
 		placer_inst.Transform:SetPosition(position.x, position.y, position.z)
 		-- Native Placer.OnUpdate sets targetPos before we restore the world-space
 		-- transform, so update this position field after moving the placer.
 		placer_component.targetPos = placer_inst:GetPosition()
 	end
+
+	local function IsPlacementDirectionControl(control)
+		return control == GLOBAL.CONTROL_INVENTORY_LEFT
+			or control == GLOBAL.CONTROL_INVENTORY_RIGHT
+			or control == GLOBAL.CONTROL_INVENTORY_UP
+			or control == GLOBAL.CONTROL_INVENTORY_DOWN
+	end
+
+	-- FrontEnd receives controls before the general input handlers. Consume
+	-- placement directions here so they never reach focused inventory widgets
+	-- or PlayerController's general control handler.
+	local function HandlePlacementDirectionInput(controller, control, down)
+		if not IsPlacementDirectionControl(control) then
+			return false
+		end
+
+		local is_held = placement_direction_held[control] == true
+		local should_consume = placement_mode_active or is_held
+		if not should_consume then
+			return false
+		end
+
+		quarantined(function()
+			if not down then
+				placement_direction_held[control] = nil
+				return
+			end
+
+			if placement_direction_held[control] then
+				return
+			end
+
+			placement_direction_held[control] = true
+			-- IsEnabled() is deliberately not used here: it returns false while
+			-- the controller inventory is open, which is when these directions
+			-- must be diverted away from inventory focus.
+			if
+				controller == nil
+				or not controller.enabled
+				or GLOBAL.IsPaused()
+				or not accessibility_placer_position
+			then
+				return
+			end
+
+			local position = accessibility_placer_position
+			-- In this world coordinate system, +x is south and -x is north;
+			-- +z is east and -z is west. Map screen-relative controls accordingly.
+			if control == GLOBAL.CONTROL_INVENTORY_LEFT then
+				position.z = position.z - 1
+			elseif control == GLOBAL.CONTROL_INVENTORY_RIGHT then
+				position.z = position.z + 1
+			elseif control == GLOBAL.CONTROL_INVENTORY_UP then
+				position.x = position.x - 1
+			elseif control == GLOBAL.CONTROL_INVENTORY_DOWN then
+				position.x = position.x + 1
+			end
+
+			-- Move the visible placer immediately. Its post-update hook will
+			-- recalculate native placement validity and colouring for this point.
+			ApplyAccessibilityPosition(controller.placer)
+			ApplyAccessibilityPosition(controller.deployplacer)
+		end)
+
+		-- Returning true makes FrontEnd stop dispatching this control event.
+		return true
+	end
+
+	local function IsAnyPlacementDirectionHeld()
+		for _, control in ipairs(placement_direction_controls) do
+			if placement_direction_held[control] then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- InventoryBar polls physical key state independently of FrontEnd event
+	-- dispatch. Its CursorNav method cancels deploy placement before changing
+	-- the selected slot, so prevent that navigation while placement owns the
+	-- directional controls (and until a held direction key is released).
+	local InventoryBar = require("widgets/inventorybar")
+	local original_InventoryBar_CursorNav = InventoryBar.CursorNav
+	if original_InventoryBar_CursorNav and not InventoryBar.dsa_placement_cursor_nav_hooked then
+		InventoryBar.dsa_placement_cursor_nav_hooked = true
+		InventoryBar.CursorNav = function(self, dir, same_container_only, ...)
+			if placement_mode_active or IsAnyPlacementDirectionHeld() then
+				return false
+			end
+			return original_InventoryBar_CursorNav(self, dir, same_container_only, ...)
+		end
+	end
+
+	-- Intercept on the active FrontEnd instance. Input:OnControl calls
+	-- GLOBAL.TheFrontEnd:OnControl before dispatching to general handlers.
+	-- Returning true here prevents both focused inventory widgets and
+	-- PlayerController's general control handler from receiving the event.
+	-- TheFrontEnd is not constructed when modmain.lua is first evaluated.
+	-- Install this hook during GamePostInit, when GLOBAL.TheFrontEnd exists.
+	AddGamePostInit(function()
+		local the_front_end = GLOBAL.TheFrontEnd
+		if the_front_end == nil or the_front_end.OnControl == nil then
+			return
+		end
+
+		if the_front_end.dsa_placement_control_hooked then
+			return
+		end
+
+		the_front_end.dsa_placement_control_hooked = true
+		local original_frontend_OnControl = the_front_end.OnControl
+		the_front_end.OnControl = function(self, control, down, ...)
+			if HandlePlacementDirectionInput(placement_controller, control, down) then
+				return true
+			end
+			return original_frontend_OnControl(self, control, down, ...)
+		end
+	end)
 
 	-- Let the native update run without modifying its inputs or callbacks. After
 	-- it finishes, move the placer to the accessibility cursor and recompute the
@@ -1017,7 +1143,7 @@ do -- placement mode
 			local colour = self.can_build and GLOBAL.Vector3(0.25, 0.75, 0.25) or GLOBAL.Vector3(0.75, 0.25, 0.25)
 			self.inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
 
-			for _, linked_inst in GLOBAL.ipairs(self.linked) do
+			for _, linked_inst in ipairs(self.linked) do
 				linked_inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
 			end
 		end)
@@ -1034,6 +1160,17 @@ do -- placement mode
 					placement_controller = self
 					local x, y, z = self.inst.Transform:GetWorldPosition()
 					accessibility_placer_position = { x = x, y = y, z = z }
+
+					-- If a direction key was already held when placement began,
+					-- require its release before accepting another movement step.
+					for _, direction_control in ipairs(placement_direction_controls) do
+						if GLOBAL.TheInput:IsControlPressed(direction_control) then
+							placement_direction_held[direction_control] = true
+						else
+							placement_direction_held[direction_control] = nil
+						end
+					end
+
 					Speak("entered placement mode")
 
 					-- The controller may have created and initially updated the placer
