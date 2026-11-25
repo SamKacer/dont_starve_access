@@ -27,6 +27,14 @@ local function quarantined(fn)
 	end
 end
 
+local function AddHotkeyHandler(key, handler)
+	GLOBAL.TheInput:AddKeyDownHandler(key, function()
+		quarantined(function()
+			handler()
+		end)
+	end)
+end
+
 local SPEECH_URL = "http://127.0.0.1:8080/speak"
 
 local function Speak(text)
@@ -1381,14 +1389,6 @@ end
 
 local function IsShiftDown()
 	return GLOBAL.TheInput:IsKeyDown(GLOBAL.KEY_SHIFT)
-end
-
-local function AddHotkeyHandler(key, handler)
-	GLOBAL.TheInput:AddKeyDownHandler(key, function()
-		quarantined(function()
-			handler()
-		end)
-	end)
 end
 
 -- hotkey for announcing time
