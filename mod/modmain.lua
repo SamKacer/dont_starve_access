@@ -941,6 +941,10 @@ do -- report controller target
 	end
 end
 
+-- Read-only coordinate interfaces shared by placement mode and the scanner.
+local GetAccessibilityPlacementCursorPosition = nil
+local GetScannerCursorPosition = nil
+
 do -- placement mode
 	-- The cursor position belongs to the placement session, not to an individual
 	-- placer entity. Keep it in world coordinates so it is independent of the player.
@@ -948,6 +952,7 @@ do -- placement mode
 	local accessibility_placer_position = nil
 	local placement_controller = nil
 	local placement_direction_held = {}
+
 	-- Remember the last validity state spoken during this placement session.
 	-- nil means that the initial state has not yet been announced.
 	local last_reported_placement_validity = nil
@@ -993,6 +998,77 @@ do -- placement mode
 		-- transform, so update this position field after moving the placer.
 		placer_component.targetPos = placer_inst:GetPosition()
 	end
+
+	-- Read-only interface for the scanner. A nil first return value means
+	-- there is no active placement cursor.
+	GetAccessibilityPlacementCursorPosition = function()
+		if not placement_mode_active or not accessibility_placer_position then
+			return nil
+		end
+
+		local position = accessibility_placer_position
+		return position.x, position.y, position.z
+	end
+
+	-- Cursor mutation stays inside this placement-mode block.
+	local function SetAccessibilityPlacementPosition(x, y, z)
+		if not placement_mode_active or not placement_controller then
+			return false
+		end
+
+		accessibility_placer_position = { x = x, y = y, z = z }
+		local placer_inst = placement_controller.placer
+		if placer_inst and placer_inst:IsValid() and placer_inst.components.placer then
+			placer_inst.components.placer:OnUpdate(0)
+		end
+
+		local deployplacer_inst = placement_controller.deployplacer
+		if
+			deployplacer_inst
+			and deployplacer_inst ~= placer_inst
+			and deployplacer_inst:IsValid()
+			and deployplacer_inst.components.placer
+		then
+			deployplacer_inst.components.placer:OnUpdate(0)
+		end
+		return true
+	end
+
+	-- Home: return the placement cursor to the player's current world position.
+	AddHotkeyHandler(GLOBAL.KEY_HOME, function()
+		if not placement_mode_active then
+			Speak("placement mode is not active")
+			return
+		end
+
+		local player = GLOBAL.GetPlayer()
+		if not player then
+			return
+		end
+
+		local x, y, z = player.Transform:GetWorldPosition()
+		if SetAccessibilityPlacementPosition(x, y, z) then
+			Speak("placement cursor reset to player position")
+		end
+	end)
+
+	-- End: move the placement cursor to the scanner's current target.
+	AddHotkeyHandler(GLOBAL.KEY_END, function()
+		if not placement_mode_active then
+			Speak("placement mode is not active")
+			return
+		end
+
+		local x, y, z = GetScannerCursorPosition()
+		if x == nil then
+			Speak("scanner has no valid target")
+			return
+		end
+
+		if SetAccessibilityPlacementPosition(x, y, z) then
+			Speak("placement cursor moved to scanner target")
+		end
+	end)
 
 	local function IsPlacementDirectionControl(control)
 		return control == GLOBAL.CONTROL_INVENTORY_LEFT
@@ -1412,6 +1488,29 @@ do
 			and (is_bookmarks_category_selected() or is_unexplored_category_selected() or selected_ent:IsValid())
 	end
 
+	-- Read-only interface for placement mode. Return nil when there is no
+	-- selected scanner target or when its target has no world coordinates.
+	GetScannerCursorPosition = function()
+		if not is_scanner_cursor_valid() then
+			return nil
+		end
+		return get_cursor_coords()
+	end
+
+	-- Scanner distances use the placement cursor when active, otherwise player.
+	local function GetScannerReferencePosition()
+		local x, y, z = GetAccessibilityPlacementCursorPosition()
+		if x ~= nil then
+			return x, y, z
+		end
+
+		local player = GLOBAL.GetPlayer()
+		if not player then
+			return nil
+		end
+		return player.Transform:GetWorldPosition()
+	end
+
 	-- have trailing space for later concatenation
 	local directions = {
 		"north ",
@@ -1426,11 +1525,14 @@ do
 
 	-- +x is south, -x is north
 	-- +z is east, -z is west
-	local function get_direction_from_player_to_selected_ent()
-		local x1, _, z1 = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+	local function get_direction_from_reference_to_selected_ent()
+		local x1, _, z1 = GetScannerReferencePosition()
 		local x2, _, z2 = get_cursor_coords()
+		if x1 == nil then
+			return ""
+		end
 
-		-- Direction from player to target
+		-- Direction from the current scanner reference (player or placer) to target.
 		local dx = x2 - x1
 		local dz = z2 - z1
 
@@ -1453,7 +1555,7 @@ do
 	local function format_selected_ent_string(distsq)
 		local distance = math.floor(math.sqrt(distsq))
 		local distance_str = distance == 0 and "here"
-			or get_direction_from_player_to_selected_ent()
+			or get_direction_from_reference_to_selected_ent()
 				.. tostring(distance)
 				.. (distance == 1 and " metre" or " metres")
 		local display_name
@@ -1510,7 +1612,10 @@ do
 				Speak(tostring(scanner_categories[selected_category_index].name))
 			end
 		end
-		local x, y, z = GLOBAL.GetPlayer().Transform:GetWorldPosition()
+		local x, y, z = GetScannerReferencePosition()
+		if x == nil then
+			return
+		end
 		local nearby_ents = nil
 		if is_bookmarks_category_selected() then
 			local bookmarks = GLOBAL.GetPlayer().dsa_bookmarks.bookmarks
@@ -1564,12 +1669,12 @@ do
 			end
 			nearby_ents = filtered_ents
 		end
-		-- enrich with distsq to player
+		-- enrich with squared distance to the current scanner reference
 		for i, ent in ipairs(nearby_ents) do
 			local xx, yy, zz = get_cursor_coords(ent)
 			nearby_ents[i] = { ent = ent, distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz }) }
 		end
-		-- sort by distance to player desending
+		-- sort by distance from the current scanner reference, ascending
 		table.sort(nearby_ents, function(a, b)
 			return a.distsq < b.distsq
 		end)
@@ -1615,20 +1720,20 @@ do
 			Speak("empty")
 		end
 	end)
-	-- hotkey to speak distance to selected entity
+	-- I reports distance from the active scanner reference.
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
 		if not is_scanner_cursor_valid() then
 			return
 		end
-		local player = GLOBAL.GetPlayer()
-		if not player then
+		local x, y, z = GetScannerReferencePosition()
+		if x == nil then
 			return
 		end
-		local x, y, z = player.Transform:GetWorldPosition()
 		local xx, yy, zz = get_cursor_coords()
 		local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
 		Speak(format_selected_ent_string(distsq))
 	end)
+
 	-- hotkey to interact with scanner cursor (left mouse click)
 	AddHotkeyHandler(GLOBAL.KEY_O, function()
 		if not is_scanner_cursor_valid() then
