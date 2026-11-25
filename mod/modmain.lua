@@ -948,6 +948,9 @@ do -- placement mode
 	local accessibility_placer_position = nil
 	local placement_controller = nil
 	local placement_direction_held = {}
+	-- Remember the last validity state spoken during this placement session.
+	-- nil means that the initial state has not yet been announced.
+	local last_reported_placement_validity = nil
 
 	local placement_direction_controls = {
 		GLOBAL.CONTROL_INVENTORY_LEFT,
@@ -1138,6 +1141,13 @@ do -- placement mode
 				self.can_build = self.testfn(cursor_position)
 			end
 
+			-- Announce the initial native validity result and subsequent transitions
+			-- once each. This runs after validation at the accessibility cursor.
+			if last_reported_placement_validity == nil or last_reported_placement_validity ~= self.can_build then
+				last_reported_placement_validity = self.can_build
+				Speak(self.can_build and "placement position valid" or "placement position invalid")
+			end
+
 			self.targetPos = self.inst:GetPosition()
 
 			local colour = self.can_build and GLOBAL.Vector3(0.25, 0.75, 0.25) or GLOBAL.Vector3(0.75, 0.25, 0.25)
@@ -1158,6 +1168,7 @@ do -- placement mode
 				placement_mode_active = current_placer_exists
 				if placement_mode_active then
 					placement_controller = self
+					last_reported_placement_validity = nil
 					local x, y, z = self.inst.Transform:GetWorldPosition()
 					accessibility_placer_position = { x = x, y = y, z = z }
 
@@ -1185,6 +1196,7 @@ do -- placement mode
 				else
 					accessibility_placer_position = nil
 					placement_controller = nil
+					last_reported_placement_validity = nil
 					Speak("exited placement mode")
 				end
 			end
