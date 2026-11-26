@@ -648,7 +648,7 @@ local function get_descriptive_name(inst)
 	local name_prepend = nil
 	local named = inst.components.named
 	if named and #named.possiblenames > 0 then
-		name_prepend = STRINGS.NAMES[string.upper(inst.prefab)]
+		name_prepend = GLOBAL.STRINGS.NAMES[string.upper(inst.prefab)]
 	end
 	-- override name prepend for morphable and define for ones without named component
 	if inst.beardlord then
