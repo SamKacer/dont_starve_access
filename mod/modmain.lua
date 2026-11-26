@@ -1255,17 +1255,40 @@ do -- placement mode
 			local active_placer = GetActivePlacementPlacer()
 			local active_component = active_placer and active_placer.components.placer
 			local step = active_component and active_component.snap_to_tile and GLOBAL.TILE_SCALE or 1
+			local next_x = position.x
+			local next_z = position.z
 			-- In this world coordinate system, +x is south and -x is north;
 			-- +z is east and -z is west. Map screen-relative controls accordingly.
 			if control == GLOBAL.CONTROL_INVENTORY_LEFT then
-				position.z = position.z - step
+				next_z = next_z - step
 			elseif control == GLOBAL.CONTROL_INVENTORY_RIGHT then
-				position.z = position.z + step
+				next_z = next_z + step
 			elseif control == GLOBAL.CONTROL_INVENTORY_UP then
-				position.x = position.x - step
+				next_x = next_x - step
 			elseif control == GLOBAL.CONTROL_INVENTORY_DOWN then
-				position.x = position.x + step
+				next_x = next_x + step
 			end
+
+			-- Reject an out-of-range step before changing the cursor or running
+			-- the native placer update. The session remains active in place.
+			local player = GLOBAL.GetPlayer()
+			if player then
+				local player_x, _, player_z = player.Transform:GetWorldPosition()
+				local candidate = ResolveAccessibilityGridPosition(active_component or {}, {
+					x = next_x,
+					y = position.y,
+					z = next_z,
+				})
+				if
+					GetHorizontalDistanceSq(player_x, player_z, candidate.x, candidate.z)
+					> MAX_PLACEMENT_DISTANCE_SQ
+				then
+					Speak("too far")
+					return
+				end
+			end
+
+			accessibility_placer_position = { x = next_x, y = position.y, z = next_z }
 
 			-- Let the native update resolve the new cursor cell and refresh validity.
 			if controller.placer then
