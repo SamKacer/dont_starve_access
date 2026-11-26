@@ -982,6 +982,14 @@ do -- placement mode
 	end
 
 	local adapting_native_placer_update = false
+	local MAX_PLACEMENT_DISTANCE = 35
+	local MAX_PLACEMENT_DISTANCE_SQ = MAX_PLACEMENT_DISTANCE * MAX_PLACEMENT_DISTANCE
+
+	local function GetHorizontalDistanceSq(x1, z1, x2, z2)
+		local dx = x2 - x1
+		local dz = z2 - z1
+		return dx * dx + dz * dz
+	end
 
 	local function GetActivePlacementPlacer()
 		if placement_controller == nil then
@@ -1174,7 +1182,27 @@ do -- placement mode
 			return
 		end
 
-		if SetAccessibilityPlacementPosition(x, y, z) then
+		local player = GLOBAL.GetPlayer()
+		local active_placer = GetActivePlacementPlacer()
+		local active_component = active_placer and active_placer.components.placer
+		if not player or not active_component then
+			return
+		end
+
+		-- Validate the final grid-resolved destination, not the raw scanner
+		-- coordinates, because snapping can move the target.
+		local destination = ResolveAccessibilityGridPosition(active_component, {
+			x = x,
+			y = y,
+			z = z,
+		})
+		local player_x, _, player_z = player.Transform:GetWorldPosition()
+		if GetHorizontalDistanceSq(player_x, player_z, destination.x, destination.z) > MAX_PLACEMENT_DISTANCE_SQ then
+			Speak("scanner cursor is too far away")
+			return
+		end
+
+		if SetAccessibilityPlacementPosition(destination.x, destination.y, destination.z) then
 			Speak("placement cursor moved to scanner target")
 		end
 	end)
@@ -1356,6 +1384,22 @@ do -- placement mode
 
 			if placement_mode_active then
 				placement_controller = self
+				local player_x, _, player_z = self.inst.Transform:GetWorldPosition()
+				local cursor = accessibility_placer_position
+				if
+					cursor
+					and GetHorizontalDistanceSq(player_x, player_z, cursor.x, cursor.z) > MAX_PLACEMENT_DISTANCE_SQ
+				then
+					-- Use the game's cancellation paths so controller state and
+					-- placer entities are cleared natively. The normal session
+					-- transition announces the exit on the following update.
+					if self.placer then
+						self:CancelPlacement()
+					end
+					if self.deployplacer then
+						self:CancelDeployPlacement()
+					end
+				end
 			end
 		end)
 
@@ -1681,6 +1725,11 @@ do
 		if x == nil then
 			return
 		end
+		local player = GLOBAL.GetPlayer()
+		if not player then
+			return
+		end
+		local search_x, search_y, search_z = player.Transform:GetWorldPosition()
 		local nearby_ents = nil
 		if is_bookmarks_category_selected() then
 			local bookmarks = GLOBAL.GetPlayer().dsa_bookmarks.bookmarks
@@ -1714,9 +1763,9 @@ do
 		else
 			local category = scanner_categories[selected_category_index]
 			nearby_ents = GLOBAL.TheSim:FindEntities(
-				x,
-				y,
-				z,
+				search_x,
+				search_y,
+				search_z,
 				40,
 				nil,
 				{ "INLIMBO", "player", "FX" },
