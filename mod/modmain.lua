@@ -981,8 +981,38 @@ do -- placement mode
 			and (controller.placer == placer_inst or controller.deployplacer == placer_inst)
 	end
 
-	local function ApplyAccessibilityPosition(placer_inst)
-		if not accessibility_placer_position or placer_inst == nil or not placer_inst:IsValid() then
+	local adapting_native_placer_update = false
+
+	local function GetActivePlacementPlacer()
+		if placement_controller == nil then
+			return nil
+		end
+		-- PlayerController uses the recipe placer in preference to a deploy
+		-- placer. The same precedence determines the active grid policy.
+		return placement_controller.placer or placement_controller.deployplacer
+	end
+
+	local function ResolveAccessibilityGridPosition(placer_component, position)
+		local point = GLOBAL.Vector3(position.x, position.y, position.z)
+		if placer_component.snap_to_tile and GLOBAL.GetWorld().Map then
+			return GLOBAL.Vector3(GLOBAL.GetWorld().Map:GetTileCenterPoint(point:Get()))
+		elseif not placer_component.snap_to_tile or placer_component.snap_to_meters then
+			return GLOBAL.Vector3(math.floor(point.x) + 0.5, 0, math.floor(point.z) + 0.5)
+		end
+		return point
+	end
+
+	-- Run the game's own update with a temporary world-position input. All
+	-- shared input methods and temporary component flags are restored before
+	-- control returns to the game, including when native code raises an error.
+	local function UpdateAccessibilityPlacer(placer_inst, dt)
+		if
+			not placement_mode_active
+			or not accessibility_placer_position
+			or not IsCurrentPlacementPlacer(placement_controller, placer_inst)
+			or placer_inst == nil
+			or not placer_inst:IsValid()
+		then
 			return
 		end
 
@@ -992,19 +1022,90 @@ do -- placement mode
 		end
 
 		local position = accessibility_placer_position
-		-- selected_pos makes prefab-specific placeTestFn callbacks validate the
-		-- accessibility cursor rather than the game's default controller offset.
-		placer_component.selected_pos = GLOBAL.Vector3(position.x, position.y, position.z)
+		local resolved_position = ResolveAccessibilityGridPosition(placer_component, position)
+		local original_input = GLOBAL.Input
+		local original_theinput = GLOBAL.TheInput
+		local original_snap_to_meters = placer_component.snap_to_meters
+		local original_selected_pos = placer_component.selected_pos
 
-		-- Controller placement normally parents the placer to the player and uses
-		-- a local offset. Detach it before assigning the remembered world position.
-		if placer_inst.parent ~= nil then
-			placer_inst.parent:RemoveChild(placer_inst)
+		-- Do not let a nested update run while the shared input globals are
+		-- temporarily adapted for another placer.
+		if adapting_native_placer_update then
+			return
 		end
-		placer_inst.Transform:SetPosition(position.x, position.y, position.z)
-		-- Native Placer.OnUpdate sets targetPos before we restore the world-space
-		-- transform, so update this position field after moving the placer.
-		placer_component.targetPos = placer_inst:GetPosition()
+
+		adapting_native_placer_update = true
+		local success, result = GLOBAL.pcall(function()
+			if placer_inst.parent ~= nil then
+				placer_inst.parent:RemoveChild(placer_inst)
+			end
+
+			-- Use short-lived proxies rather than assigning methods directly:
+			-- the engine may expose these input objects as userdata.
+			GLOBAL.Input = GLOBAL.setmetatable({
+				GetWorldPosition = function()
+					return resolved_position
+				end,
+			}, {
+				__index = function(_, key)
+					local value = original_input[key]
+					if type(value) == "function" then
+						return function(_, ...)
+							return value(original_input, ...)
+						end
+					end
+					return value
+				end,
+			})
+			GLOBAL.TheInput = GLOBAL.setmetatable({
+				ControllerAttached = function()
+					return false
+				end,
+			}, {
+				__index = function(_, key)
+					local value = original_theinput[key]
+					if type(value) == "function" then
+						return function(_, ...)
+							return value(original_theinput, ...)
+						end
+					end
+					return value
+				end,
+			})
+			-- A selected_pos, when present, takes precedence over Input in native
+			-- placeTestFn handling. Temporarily align it with the same resolved cell.
+			placer_component.selected_pos = resolved_position
+			if not placer_component.snap_to_tile then
+				placer_component.snap_to_meters = true
+			end
+
+			return original_placer_OnUpdate(placer_component, dt)
+		end)
+
+		GLOBAL.Input = original_input
+		GLOBAL.TheInput = original_theinput
+		placer_component.snap_to_meters = original_snap_to_meters
+		placer_component.selected_pos = original_selected_pos
+		adapting_native_placer_update = false
+
+		if not success then
+			error(result)
+		end
+
+		local actual_position = placer_inst:GetPosition()
+		accessibility_placer_position = {
+			x = actual_position.x,
+			y = actual_position.y,
+			z = actual_position.z,
+		}
+
+		if
+			last_reported_placement_validity == nil
+			or last_reported_placement_validity ~= placer_component.can_build
+		then
+			last_reported_placement_validity = placer_component.can_build
+			Speak(placer_component.can_build and "placement position valid" or "placement position invalid")
+		end
 	end
 
 	-- Read-only interface for the scanner. A nil first return value means
@@ -1123,22 +1224,28 @@ do -- placement mode
 			end
 
 			local position = accessibility_placer_position
+			local active_placer = GetActivePlacementPlacer()
+			local active_component = active_placer and active_placer.components.placer
+			local step = active_component and active_component.snap_to_tile and GLOBAL.TILE_SCALE or 1
 			-- In this world coordinate system, +x is south and -x is north;
 			-- +z is east and -z is west. Map screen-relative controls accordingly.
 			if control == GLOBAL.CONTROL_INVENTORY_LEFT then
-				position.z = position.z - 1
+				position.z = position.z - step
 			elseif control == GLOBAL.CONTROL_INVENTORY_RIGHT then
-				position.z = position.z + 1
+				position.z = position.z + step
 			elseif control == GLOBAL.CONTROL_INVENTORY_UP then
-				position.x = position.x - 1
+				position.x = position.x - step
 			elseif control == GLOBAL.CONTROL_INVENTORY_DOWN then
-				position.x = position.x + 1
+				position.x = position.x + step
 			end
 
-			-- Move the visible placer immediately. Its post-update hook will
-			-- recalculate native placement validity and colouring for this point.
-			ApplyAccessibilityPosition(controller.placer)
-			ApplyAccessibilityPosition(controller.deployplacer)
+			-- Let the native update resolve the new cursor cell and refresh validity.
+			if controller.placer then
+				UpdateAccessibilityPlacer(controller.placer, 0)
+			end
+			if controller.deployplacer and controller.deployplacer ~= controller.placer then
+				UpdateAccessibilityPlacer(controller.deployplacer, 0)
+			end
 		end)
 
 		-- Returning true makes FrontEnd stop dispatching this control event.
@@ -1196,51 +1303,13 @@ do -- placement mode
 		end
 	end)
 
-	-- Let the native update run without modifying its inputs or callbacks. After
-	-- it finishes, move the placer to the accessibility cursor and recompute the
-	-- placement tests and colours against that position.
+	-- Adapt only placers owned by the active accessibility session. All other
+	-- placers continue through the original game update without modification.
 	Placer.OnUpdate = function(self, dt)
-		original_placer_OnUpdate(self, dt)
-
-		quarantined(function()
-			if not placement_mode_active or not IsCurrentPlacementPlacer(placement_controller, self.inst) then
-				return
-			end
-
-			local position = accessibility_placer_position
-			if position == nil then
-				return
-			end
-
-			ApplyAccessibilityPosition(self.inst)
-			local cursor_position = GLOBAL.Vector3(position.x, position.y, position.z)
-
-			-- Match the native validation order: placeTestFn first, then testfn.
-			-- The latter takes precedence when both callbacks are present.
-			self.can_build = true
-			if self.placeTestFn then
-				self.can_build = self.placeTestFn(self.inst, cursor_position)
-			end
-			if self.testfn then
-				self.can_build = self.testfn(cursor_position)
-			end
-
-			-- Announce the initial native validity result and subsequent transitions
-			-- once each. This runs after validation at the accessibility cursor.
-			if last_reported_placement_validity == nil or last_reported_placement_validity ~= self.can_build then
-				last_reported_placement_validity = self.can_build
-				Speak(self.can_build and "placement position valid" or "placement position invalid")
-			end
-
-			self.targetPos = self.inst:GetPosition()
-
-			local colour = self.can_build and GLOBAL.Vector3(0.25, 0.75, 0.25) or GLOBAL.Vector3(0.75, 0.25, 0.25)
-			self.inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
-
-			for _, linked_inst in ipairs(self.linked) do
-				linked_inst.AnimState:SetAddColour(colour.x, colour.y, colour.z, 1)
-			end
-		end)
+		if placement_mode_active and IsCurrentPlacementPlacer(placement_controller, self.inst) then
+			return UpdateAccessibilityPlacer(self.inst, dt)
+		end
+		return original_placer_OnUpdate(self, dt)
 	end
 
 	PlayerController.OnUpdate = function(self, ...)
@@ -1272,10 +1341,10 @@ do -- placement mode
 					-- before this session was detected. Run one placer update now that
 					-- the accessibility position is available, so validation uses it.
 					if self.placer and self.placer.components.placer then
-						self.placer.components.placer:OnUpdate(0)
+						UpdateAccessibilityPlacer(self.placer, 0)
 					end
 					if self.deployplacer and self.deployplacer.components.placer then
-						self.deployplacer.components.placer:OnUpdate(0)
+						UpdateAccessibilityPlacer(self.deployplacer, 0)
 					end
 				else
 					accessibility_placer_position = nil
@@ -1287,10 +1356,6 @@ do -- placement mode
 
 			if placement_mode_active then
 				placement_controller = self
-				-- Reapply after controller work as well. This covers newly-created or
-				-- recreated placers and makes the controller hook's ordering explicit.
-				ApplyAccessibilityPosition(self.placer)
-				ApplyAccessibilityPosition(self.deployplacer)
 			end
 		end)
 
