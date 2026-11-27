@@ -2534,7 +2534,11 @@ do -- reset to DSA defaults
 
 	AddClassPostConstruct("screens/controlsscreen", function(self)
 		-- add button for resetting to mod defaults
+		-- doing a soft reset like the game's own reset button does is too complicated given what API is exposed for input
+		-- so just saving it and reloading the controls, which is much simpler
+		-- hence the confirmation popup
 		local ImageButton = require("widgets/imagebutton")
+		local PopupDialogScreen = require("screens/popupdialog")
 		local left_col = -GLOBAL.RESOLUTION_X * 0.25 - 70
 		self.dsa_reset_button = self.root:AddChild(ImageButton())
 		self.dsa_reset_button:SetPosition(left_col, -320, 0)
@@ -2543,8 +2547,28 @@ do -- reset to DSA defaults
 		self.dsa_reset_button:SetFont(GLOBAL.BUTTONFONT)
 		self.dsa_reset_button:SetTextSize(32)
 		self.dsa_reset_button:SetOnClick(function()
-			ResetControlsToModDefaults()
-			self:LoadCurrentControls()
+			GLOBAL.TheFrontEnd:PushScreen(
+				PopupDialogScreen(
+					"Really reset?",
+					"Are you sure you want to reset the game controls to the defaults for Don't Starve Access mod?",
+					{
+						{
+							text = "No, cancel reset",
+							cb = function()
+								GLOBAL.TheFrontEnd:PopScreen()
+							end,
+						},
+						{
+							text = "Yes, reset game controls",
+							cb = function()
+								ResetControlsToModDefaults()
+								self:LoadCurrentControls()
+								GLOBAL.TheFrontEnd:PopScreen()
+							end,
+						},
+					}
+				)
+			)
 		end)
 
 		self.cancelbutton:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.dsa_reset_button)
