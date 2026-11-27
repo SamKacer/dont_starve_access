@@ -54,6 +54,12 @@ local function Speak(text)
 	end, "POST", text)
 end
 
+-- it seems sometimes the game may return nil for GetDisplayName (not reproduced)
+-- use this wrapper  instead of direct calls
+local function GetDisplayName(inst)
+	return inst:GetDisplayName() or inst.prefab and ("prefab " .. inst.prefab) or "unknown"
+end
+
 -- for getting access to local variables in the DS/DST source
 local function GetupvalueByName(func, upvalue_name)
 	for i = 1, math.huge do
@@ -471,7 +477,7 @@ local fire_names = {
 }
 
 local function get_descriptive_name(inst)
-	local display_name = display_name_overrides[inst.prefab] or inst:GetDisplayName()
+	local display_name = display_name_overrides[inst.prefab] or GetDisplayName(inst)
 	local trap = inst.components.trap
 	if trap then
 		if trap:IsSprung() then
@@ -600,7 +606,7 @@ local function get_descriptive_name(inst)
 	if occupiable and occupiable:IsOccupied() then
 		local bird = occupiable.occupant
 		if bird then
-			local bird_name = bird:GetDisplayName()
+			local bird_name = GetDisplayName(bird)
 			display_name = display_name .. ", occupied by " .. bird_name
 		else
 			display_name = display_name .. ", occupied"
@@ -857,7 +863,7 @@ local function get_descriptive_name(inst)
 		-- various neutrals can wear hats gifted by the player
 		local hat = inst.components.inventory:GetEquippedItem(GLOBAL.EQUIPSLOTS.HEAD)
 		if hat then
-			display_name = string.format("%s, wearing %s", display_name, hat:GetDisplayName())
+			display_name = string.format("%s, wearing %s", display_name, GetDisplayName(hat))
 		end
 	end
 
@@ -916,7 +922,7 @@ do -- report controller target
 				end
 			end
 
-			local new_controller_target_line = self.controller_target:GetDisplayName()
+			local new_controller_target_line = GetDisplayName(self.controller_target)
 			if main then
 				new_controller_target_line = new_controller_target_line .. ", " .. main:GetActionString()
 			end
@@ -927,7 +933,7 @@ do -- report controller target
 				new_controller_target_line = string.format(
 					"%s, %s %s",
 					new_controller_target_line,
-					inv_obj:GetDisplayName(),
+					GetDisplayName(inv_obj),
 					inv_action:GetActionString()
 				)
 			end
@@ -1460,21 +1466,21 @@ AddPlayerPostInit(function(inst)
 		handle_item(data.loot, "Picked ")
 	end)
 	inst:ListenForEvent("oneat", function(inst, data)
-		Speak("Ate " .. data.food:GetDisplayName())
+		Speak("Ate " .. GetDisplayName(data.food))
 	end)
 	inst:ListenForEvent("saddle", function(inst, data)
-		Speak("Riding " .. data.target:GetDisplayName())
+		Speak("Riding " .. GetDisplayName(data.target))
 	end)
 	inst:ListenForEvent("dropitem", function(inst, data)
 		local item = data.item
 		local amount = item.components.stackable and item.components.stackable:StackSize() or 1
-		Speak("dropped " .. item:GetDisplayName() .. (amount > 1 and " x " .. tostring(amount) or ""))
+		Speak("dropped " .. GetDisplayName(item) .. (amount > 1 and " x " .. tostring(amount) or ""))
 	end)
 	inst:ListenForEvent("unequip", function(inst, data)
-		Speak("unequipped " .. data.item:GetDisplayName())
+		Speak("unequipped " .. GetDisplayName(data.item))
 	end)
 	inst:ListenForEvent("equip", function(inst, data)
-		Speak("equipped " .. data.item:GetDisplayName())
+		Speak("equipped " .. GetDisplayName(data.item))
 	end)
 
 	inst:ListenForEvent("changearea", function(_, area)
@@ -1796,7 +1802,7 @@ do
 			)
 			local filtered_ents = {}
 			for _, ent in ipairs(nearby_ents) do
-				if (not category.filter or category.filter(ent)) and ent:GetDisplayName() ~= "MISSING NAME" then
+				if (not category.filter or category.filter(ent)) and GetDisplayName(ent) ~= "MISSING NAME" then
 					table.insert(filtered_ents, ent)
 				end
 			end
@@ -1899,7 +1905,7 @@ do
 					.. (
 						is_bookmarks_category_selected() and selected_ent.name
 						or is_unexplored_category_selected() and selected_ent.node.type
-						or selected_ent:GetDisplayName()
+						or GetDisplayName(selected_ent)
 					)
 			)
 			return
@@ -1955,7 +1961,7 @@ do
 			local item = slot.tile and slot.tile.item
 			local display_name = "empty"
 			if item then
-				display_name = item:GetDisplayName()
+				display_name = GetDisplayName(item)
 				local adjective = item:GetAdjective()
 				if adjective then
 					display_name = adjective .. " " .. display_name
@@ -2434,7 +2440,7 @@ AddGamePostInit(function()
 			if next and next.inst:IsValid() then
 				-- to do: check if still within debounce range, just in case
 				if next.type == "hostile" then
-					Speak(string.format("hostile %s spotted", next.inst:GetDisplayName()))
+					Speak(string.format("hostile %s spotted", GetDisplayName(next.inst)))
 					GLOBAL.GetPlayer().SoundEmitter:PlaySound("dont_starve_access/alerts/hostile")
 					self.countdown = ALERT_INTERVAL
 				else
