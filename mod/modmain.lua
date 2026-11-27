@@ -2505,3 +2505,50 @@ AddSimPostInit(function()
 	GLOBAL.TheCamera:SetHeadingTarget(0)
 	GLOBAL.TheCamera:SetControllable(false)
 end)
+
+-- get data for controls mapping for our custom defaults
+--[[AddGamePostInit(function()
+	local devices = GLOBAL.TheInput:GetInputDevices()
+	Speak("Loaded input devices")
+	GLOBAL.TheInputProxy:StartMappingControls()
+	Speak("started mapping")
+	GLOBAL.TheInputProxy:LoadCurrentControlMapping()
+	Speak("loaded current control mapping")
+	local guid, data, enabled = GLOBAL.TheInputProxy:SaveControls(devices[1].data)
+	print("Result of SaveControls; GUID: '", guid, "', enabled: ", enabled, ", data: '", data, "'")
+	Speak(guid and "save controls successful" or "save controls failed")
+	GLOBAL.TheInputProxy:StopMappingControls()
+	Speak("stopped mapping")
+end)--]]
+
+do -- reset to DSA defaults
+	local controls_guid = 3980785667
+	local controls_data =
+		"BQAAAAUAAAAAAAAAAAAAAAEAAAANAAAAAAAAAAEAAAAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAmAAAAAAAAAAEAAAAoAAAAAAAAAAEAAAAlAAAAAAAAAAEAAAAnAAAAAAAAAAEAAAAJAAAAAAAAAAEAAAAbAAAAAAAAAAEAAAAxAAAAAAAAAAEAAAAyAAAAAAAAAAEAAAAzAAAAAAAAAAEAAAA0AAAAAAAAAAEAAAA1AAAAAAAAAAEAAAA2AAAAAAAAAAEAAAA3AAAAAAAAAAEAAAA4AAAAAAAAAAEAAAA5AAAAAAAAAAEAAAAwAAAAAAAAAAEAAAAtAAAAAAAAAAEAAAA9AAAAAAAAAAEAAADoAwAAAAAAAAEAAADpAwAAAAAAAAAAAAAAAAAAAQAAAKQAAAAAAAAAAQAAAKIAAAAAAAAAAQAAAKAAAAAAAAAAAQAAAKIAAAAAAAAAAQAAAEYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAADsAwAAAAAAAAEAAADrAwAAAAAAAAEAAABWAAAAAAAAAAEAAABDAAAAAAAAAAEAAABFAAAAAAAAAAEAAAAuAAAAAAAAAAAAAAAAAAAAAQAAACAAAAAAAAAAAQAAAFEAAAAAAAAAAQAAACYAAAAEAAAAAQAAAAgAAAAAAAAAAAAAAAEAAADrAwAAAAAAAAEAAADsAwAAAAAAAAEAAADbAAAAAAAAAAEAAADdAAAAAAAAAAEAAAAhAAAAAAAAAAEAAAAiAAAAAAAAAAAAAAABAAAAQgAAAAAAAAAAAAAAAAAAAAEAAADrAwAAAAAAAAEAAADsAwAAAAAAAAEAAABBAAAAAAAAAAEAAABEAAAAAAAAAAEAAABTAAAAAAAAAAEAAABXAAAAAAAAAAEAAAAlAAAAAAAAAAEAAAAnAAAAAAAAAAEAAAAoAAAAAAAAAAEAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+
+	local function ResetControlsToModDefaults()
+		GLOBAL.Profile:SetControls(controls_guid, controls_data, true)
+		GLOBAL.Profile:Save()
+		GLOBAL.TheInputProxy:LoadControls(controls_guid, controls_data, true)
+	end
+
+	AddClassPostConstruct("screens/controlsscreen", function(self)
+		-- add button for resetting to mod defaults
+		local ImageButton = require("widgets/imagebutton")
+		local left_col = -GLOBAL.RESOLUTION_X * 0.25 - 70
+		self.dsa_reset_button = self.root:AddChild(ImageButton())
+		self.dsa_reset_button:SetPosition(left_col, -320, 0)
+		self.dsa_reset_button:SetText("Reset to Access Mod Defaults")
+		self.dsa_reset_button.text:SetColour(0, 0, 0, 1)
+		self.dsa_reset_button:SetFont(GLOBAL.BUTTONFONT)
+		self.dsa_reset_button:SetTextSize(32)
+		self.dsa_reset_button:SetOnClick(function()
+			ResetControlsToModDefaults()
+			self:LoadCurrentControls()
+		end)
+
+		self.cancelbutton:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.dsa_reset_button)
+		self.dsa_reset_button:SetFocusChangeDir(GLOBAL.MOVE_UP, self.cancelbutton)
+		self.dsa_reset_button:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.cancelbutton.focus_flow[GLOBAL.MOVE_RIGHT])
+	end)
+end
