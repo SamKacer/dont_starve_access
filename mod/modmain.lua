@@ -2526,13 +2526,24 @@ do -- reset to DSA defaults
 	local controls_data =
 		"BQAAAAUAAAAAAAAAAAAAAAEAAAANAAAAAAAAAAEAAAAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAmAAAAAAAAAAEAAAAoAAAAAAAAAAEAAAAlAAAAAAAAAAEAAAAnAAAAAAAAAAEAAAAJAAAAAAAAAAEAAAAbAAAAAAAAAAEAAAAxAAAAAAAAAAEAAAAyAAAAAAAAAAEAAAAzAAAAAAAAAAEAAAA0AAAAAAAAAAEAAAA1AAAAAAAAAAEAAAA2AAAAAAAAAAEAAAA3AAAAAAAAAAEAAAA4AAAAAAAAAAEAAAA5AAAAAAAAAAEAAAAwAAAAAAAAAAEAAAAtAAAAAAAAAAEAAAA9AAAAAAAAAAEAAADoAwAAAAAAAAEAAADpAwAAAAAAAAAAAAAAAAAAAQAAAKQAAAAAAAAAAQAAAKIAAAAAAAAAAQAAAKAAAAAAAAAAAQAAAKIAAAAAAAAAAQAAAEYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAADsAwAAAAAAAAEAAADrAwAAAAAAAAEAAABWAAAAAAAAAAEAAABDAAAAAAAAAAEAAABFAAAAAAAAAAEAAAAuAAAAAAAAAAAAAAAAAAAAAQAAACAAAAAAAAAAAQAAAFEAAAAAAAAAAQAAACYAAAAEAAAAAQAAAAgAAAAAAAAAAAAAAAEAAADrAwAAAAAAAAEAAADsAwAAAAAAAAEAAADbAAAAAAAAAAEAAADdAAAAAAAAAAEAAAAhAAAAAAAAAAEAAAAiAAAAAAAAAAAAAAABAAAAQgAAAAAAAAAAAAAAAAAAAAEAAADrAwAAAAAAAAEAAADsAwAAAAAAAAEAAABBAAAAAAAAAAEAAABEAAAAAAAAAAEAAABTAAAAAAAAAAEAAABXAAAAAAAAAAEAAAAlAAAAAAAAAAEAAAAnAAAAAAAAAAEAAAAoAAAAAAAAAAEAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
-	local function ResetControlsToModDefaults()
-		GLOBAL.Profile:SetControls(controls_guid, controls_data, true)
+	local function SetControlsTo(guid, data, enabled)
+		GLOBAL.Profile:SetControls(guid, data, enabled)
 		GLOBAL.Profile:Save()
-		GLOBAL.TheInputProxy:LoadControls(controls_guid, controls_data, true)
+		GLOBAL.TheInputProxy:LoadControls(guid, data, enabled)
+	end
+
+	local function ResetControlsToModDefaults()
+		SetControlsTo(controls_guid, controls_data, true)
 	end
 
 	AddClassPostConstruct("screens/controlsscreen", function(self)
+		-- for restoring previous input controls to mimic the soft reset behavior of the game's own reset button
+		local old_guid, old_data, old_enabled
+		local function save_current_controls()
+			old_guid, old_data, old_enabled = GLOBAL.TheInputProxy:SaveControls(self.devices[1].data)
+		end
+		save_current_controls()
+		local reset_in_progress = false
 		-- add button for resetting to mod defaults
 		local ImageButton = require("widgets/imagebutton")
 		local left_col = -GLOBAL.RESOLUTION_X * 0.25 - 70
@@ -2544,11 +2555,31 @@ do -- reset to DSA defaults
 		self.dsa_reset_button:SetTextSize(32)
 		self.dsa_reset_button:SetOnClick(function()
 			ResetControlsToModDefaults()
-			self:LoadCurrentControls()
+			GLOBAL.TheInputProxy:LoadCurrentControlMapping()
+			self:MakeDirty()
+			self:RefreshControls()
+			reset_in_progress = true
 		end)
 
 		self.cancelbutton:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.dsa_reset_button)
 		self.dsa_reset_button:SetFocusChangeDir(GLOBAL.MOVE_UP, self.cancelbutton)
 		self.dsa_reset_button:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.cancelbutton.focus_flow[GLOBAL.MOVE_RIGHT])
+
+		-- update saved controls when applied
+		local Apply = self.Apply
+		self.Apply = function(self)
+			save_current_controls()
+			reset_in_progress = false
+			return Apply(self)
+		end
+
+		-- restore previous saved controls if reset still in progress when closing
+		local OnDestroy = self.OnDestroy
+		self.OnDestroy = function(self)
+			if reset_in_progress then
+				SetControlsTo(old_guid, old_data, old_enabled)
+			end
+			OnDestroy(self)
+		end
 	end)
 end
