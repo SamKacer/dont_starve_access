@@ -54,6 +54,25 @@ local function Speak(text)
 	end, "POST", text)
 end
 
+-- refresh prism backend to do auto selection of backend
+-- in case the user's preferred screen reader wasn't running when the speech service started up
+GLOBAL.TheSim:QueryServer("http://127.0.0.1:8080/refresh", function(response, is_successful, response_code)
+	if not is_successful or response_code ~= 200 then
+		print("Failed to refresh prism backend: " .. tostring(response_code) .. " " .. tostring(response))
+		return
+	end
+	local ok, data = GLOBAL.pcall(GLOBAL.json.decode, response)
+	if not ok then
+		print("Failed to parse json from refresh response: " .. tostring(response))
+		return
+	end
+	if not data.backend then
+		print("Speech service refresh response didn't have 'backend': " .. tostring(response))
+		return
+	end
+	Speak("Don't Starve Access speaking through " .. data.backend)
+end, "POST", "{}")
+
 -- it seems sometimes the game may return nil for GetDisplayName (not reproduced)
 -- use this wrapper  instead of direct calls
 local function GetDisplayName(inst)
