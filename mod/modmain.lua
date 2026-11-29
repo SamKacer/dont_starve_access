@@ -2601,4 +2601,28 @@ do -- reset to DSA defaults
 			OnDestroy(self)
 		end
 	end)
+
+	-- reset game controls to mod defaults when mod runs for first time
+	AddGamePostInit(function()
+		local mod_file = "dont_starve_access.json"
+		-- CheckPersistentStringExists does not seem to work, so checking existence using GetPersistentString instead
+		GLOBAL.TheSim:GetPersistentString(mod_file, function(success, data)
+			if success then
+				print(mod_file .. " loaded successfully")
+			else
+				ResetControlsToModDefaults()
+				print("Configured game controls")
+				local initial_config = "{}" -- empty json
+				local encode = false -- don't obfuscate the data
+				local local_file = false -- save using cloud
+				GLOBAL.TheSim:SetPersistentString(mod_file, initial_config, encode, function(success)
+					if success then
+						print("Initialized " .. mod_file)
+					else
+						print("Failed to initialize " .. mod_file)
+					end
+				end, local_file)
+			end
+		end)
+	end)
 end
