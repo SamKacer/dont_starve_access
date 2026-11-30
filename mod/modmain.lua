@@ -1463,6 +1463,36 @@ local function AddPersistedPerSaveState(state_name, initial_value)
 	table.insert(persisted_per_save_states, { initial_value = initial_value, state_name = state_name })
 end
 
+local persisted_per_map_states = {}
+local function AddPersistedPerMapState(state_name, initial_value)
+	table.insert(persisted_per_map_states, { initial_value = initial_value, state_name = state_name })
+end
+AddPrefabPostInit("world", function(world)
+	for _, state_info in ipairs(persisted_per_map_states) do
+		world[state_info.state_name] = state_info.initial_value
+	end
+	local original_OnSave = world.OnSave
+	world.OnSave = function(inst, data)
+		for _, state_info in ipairs(persisted_per_map_states) do
+			data[state_info.state_name] = inst[state_info.state_name]
+		end
+		if original_OnSave then
+			return original_OnSave(inst, data)
+		end
+	end
+	local original_OnLoad = world.OnLoad
+	world.OnLoad = function(inst, data)
+		for _, state_info in ipairs(persisted_per_map_states) do
+			if data[state_info.state_name] then
+				inst[state_info.state_name] = data[state_info.state_name]
+			end
+		end
+		if original_OnLoad then
+			return original_OnLoad(inst, data)
+		end
+	end
+end)
+
 -- speak when player completes relevant stuff
 -- and announce when area changed
 local last_area = nil
@@ -1521,9 +1551,25 @@ end)
 
 -- track visited areas
 AddPersistedPerSaveState("dsa_visited_areas", { visited_node_ids = {} })
+AddPersistedPerMapState("dsa_visited_areas", nil)
 -- for faster adjacent node lookups
 local node_edge_map = {}
 AddSimPostInit(function()
+	-- copy over data from player when uninitialized
+	local world = GLOBAL.GetWorld()
+	local player = GLOBAL.GetPlayer()
+	if not world.dsa_bookmarks then
+		Speak("copying over bookmarks data from player to world")
+		world.dsa_bookmarks = player.dsa_bookmarks
+	else
+		Speak("bookmarks loaded from world")
+	end
+	if not world.dsa_visited_areas then
+		Speak("copying over visited areas from player to world")
+		world.dsa_visited_areas = player.dsa_visited_areas
+	else
+		Speak("visited areas loaded from world")
+	end
 	-- generate node edge map
 	for _, edge in ipairs(GLOBAL.GetWorld().topology.edges) do
 		node_edge_map[edge.n1] = node_edge_map[edge.n1] or {}
@@ -1534,8 +1580,13 @@ AddSimPostInit(function()
 end)
 AddPlayerPostInit(function(player)
 	player:ListenForEvent("changearea", function(inst, area)
-		if not player.dsa_visited_areas.visited_node_ids[area.id] then
-			player.dsa_visited_areas.visited_node_ids[area.idx] = true
+		local world = GLOBAL.GetWorld()
+		if not world then
+			print("mod error: world not available inside player:ListenForEvent('changearea')")
+			return
+		end
+		if not world.dsa_visited_areas.visited_node_ids[area.id] then
+			world.dsa_visited_areas.visited_node_ids[area.idx] = true
 		end
 	end)
 end)
@@ -1780,7 +1831,7 @@ do
 		local search_x, search_y, search_z = player.Transform:GetWorldPosition()
 		local nearby_ents = nil
 		if is_bookmarks_category_selected() then
-			local bookmarks = GLOBAL.GetPlayer().dsa_bookmarks.bookmarks
+			local bookmarks = GLOBAL.GetWorld().dsa_bookmarks.bookmarks
 			nearby_ents = {}
 			for i, b in ipairs(bookmarks) do
 				nearby_ents[i] = b
@@ -1789,7 +1840,7 @@ do
 			nearby_ents = {}
 			-- find unexplored areas at the border of explored areas
 			local nodes = GLOBAL.GetWorld().topology.nodes
-			local visited = GLOBAL.GetPlayer().dsa_visited_areas.visited_node_ids
+			local visited = GLOBAL.GetWorld().dsa_visited_areas.visited_node_ids
 			-- temporary lookup
 			local frontier_lookup = {}
 			for i, node in ipairs(nodes) do
@@ -2317,12 +2368,13 @@ do -- bookmarks
 		next_id = 1,
 		bookmarks = {},
 	})
+	AddPersistedPerMapState("dsa_bookmarks", nil)
 
 	local manager_open = false
 
 	local function OpenBookmarkManager()
-		local player = GLOBAL.GetPlayer()
-		if manager_open or not player then
+		local world = GLOBAL.GetWorld()
+		if manager_open or not world then
 			return
 		end
 
@@ -2331,9 +2383,9 @@ do -- bookmarks
 			return
 		end
 
-		local bookmark_data = player.dsa_bookmarks
+		local bookmark_data = world.dsa_bookmarks
 		if not bookmark_data then
-			Speak("Problem getting bookmark data: player.dsa_bookmarks was nil")
+			Speak("Problem getting bookmark data: world.dsa_bookmarks was nil")
 			return
 		end
 
