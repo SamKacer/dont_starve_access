@@ -1550,26 +1550,10 @@ AddPlayerPostInit(function(inst)
 end)
 
 -- track visited areas
-AddPersistedPerSaveState("dsa_visited_areas", { visited_node_ids = {} })
-AddPersistedPerMapState("dsa_visited_areas", nil)
+AddPersistedPerMapState("dsa_visited_areas", { visited_node_ids = {} })
 -- for faster adjacent node lookups
 local node_edge_map = {}
 AddSimPostInit(function()
-	-- copy over data from player when uninitialized
-	local world = GLOBAL.GetWorld()
-	local player = GLOBAL.GetPlayer()
-	if not world.dsa_bookmarks then
-		Speak("copying over bookmarks data from player to world")
-		world.dsa_bookmarks = player.dsa_bookmarks
-	else
-		Speak("bookmarks loaded from world")
-	end
-	if not world.dsa_visited_areas then
-		Speak("copying over visited areas from player to world")
-		world.dsa_visited_areas = player.dsa_visited_areas
-	else
-		Speak("visited areas loaded from world")
-	end
 	-- generate node edge map
 	for _, edge in ipairs(GLOBAL.GetWorld().topology.edges) do
 		node_edge_map[edge.n1] = node_edge_map[edge.n1] or {}
@@ -2364,11 +2348,10 @@ end)
 
 do -- bookmarks
 	-- bookmark persisted for current player
-	AddPersistedPerSaveState("dsa_bookmarks", {
+	AddPersistedPerMapState("dsa_bookmarks", {
 		next_id = 1,
 		bookmarks = {},
 	})
-	AddPersistedPerMapState("dsa_bookmarks", nil)
 
 	local manager_open = false
 
