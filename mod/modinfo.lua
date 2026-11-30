@@ -1,6 +1,6 @@
 name = "Don't Starve Access"
-description = "Keyboard-focused speech feedback for the original single-player Don't Starve."
-author = "Don't Starve Access"
+description = "Accessibility for blind and low vision players"
+author = "Sam Kacer"
 version = "0.1.0"
 forumthread = ""
 
