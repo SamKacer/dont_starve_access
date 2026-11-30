@@ -1,54 +1,142 @@
-# Don't Starve Access
+# Don't Starve Access User Manual
 
-Early accessibility prototype for the original single-player Don't Starve.
+## Early Alpha
+Currently, the mod is an early prototype. The core game should be fully playable, however many non-essential menus and screens are not accessible and late game content has not been playtested. Game controls are provisional and subject to change. Care is taken to not corrupt save files between mod upgrades, but cannot be guaranteed, so do not get too attached while playtesting the mod.
 
-## Current behavior
+## Game Controls
 
-At menus built with the game's standard `Menu` widget, the mod sends the
-currently focused menu item's visible text to the local speech service at
-`http://127.0.0.1:8080/speak`.
+The mod combines the game's keyboard and controller controls. The latter are designed to work without a mouse so work well with a mouseless setup.
 
-- The initially focused item is announced when the frontend activates it. An
-  internal temporary focus used while building the reversed main-menu list is
-  ignored.
-- Moving keyboard focus to another menu item announces that item.
-- The game keeps its existing keyboard controls and visual focus behavior; the
-  mod only observes focus and sends speech requests.
-- After selecting **Play!**, each save tile is announced as, for example,
-  `Save slot 1: New Game` or `Save slot 2: Survival 1-6`.
-- Selecting an empty slot opens the New Game screen, where its text buttons
-  (including **Start**) and DLC/world-type selectors are announced.
-- Selecting **Change Character** announces the selected character's name,
-  title, quote, and listed traits as the player moves between portraits.
-  Locked characters are announced by name as locked and unavailable.
+The mod defines its own set of default game control bindings that are applied when the mod is loaded for the first time. It is recommended to stick to these as they have been playtested for compatibility. If you wish to customize them, caution is advised, as the game doesn't seem to work well with all possible key bindings. Actions added by the mod (e.g. scanner keys) are currently not configurable.
 
-## Install without the Mods menu
+### Menu Navigation
 
-Create a directory link in the original game's `mods` directory named
-`dont_starve_access` that points to this `mod` directory. Then add this line to
-the game's `mods/modsettings.lua`:
+| Action | Default Key|
+| ------ | ------|
+| Menu Move Up | Up Arrow|
+| Menu Move Down | Down Arrow|
+| Menu Move Right | Right Arrow|
+| Menu Move Left | Left Arrow|
+| Accept | Enter|
+| Cancel | Esc |
+| Scroll Down | Page Down |
+| Scroll Up | Page Up |
 
-```lua
-ForceEnableMod("dont_starve_access")
-```
+Navigating menus follows the game's own keyboard menu  navigation. Some menus are oriented horizontally (left to right) and some vertically (top to bottom). To help you navigate, available directions from the current menu item are spoken after its name.
 
-Start the speech service before launching the game. It must listen on
-`127.0.0.1:8080` and accept a raw-text `POST` body at `/speak`.
+**Note**: Right now only essential menus are accessible, such as the main menu, play menu, and character selection.
 
-## Diagnostics
+### Basic Controls
 
-Use PowerShell to read relevant log entries without navigating the game UI:
+| Action | Default Key |
+| --- | --- |
+| Move Up | W |
+| Move Down | S |
+| Move Left | A |
+| Move Right | Down D |
+| Main Action | Spacebar |
+| Alternative Action | Backspace |
+| Attack | F |
+| Open/Close Pause Menu | Esc |
 
-```powershell
-Select-String -LiteralPath 'C:\Users\samue\Documents\Klei\DoNotStarve\log.txt' -Pattern "Don't Starve Access|LUA ERROR|dont_starve_access"
-```
+The game is top down and the camera is locked to face north. It uses WASD for movement. So W moves the character north, S south, A west, and D east. The camera follows the player character as they move.
 
-A successful startup logs `Menu speech hook installed.` Each focus change logs
-`Speaking menu item:` followed by the submitted text and the asynchronous HTTP
-result.
+The main action and alternative action buttons interact with a nearby interactible object if there is one. The target is picked by the game automatically based on proximmity, the way the character is facing, and priority rules. Whenever the action target changes, the name of the target is spoken along with what the main and alternative actions are, if available. Typical main actions include picking up objects off of the ground, picking grass, saplings, berry bushes, and chopping a tree or mining a boulder. Typical alternative actions are digging up a tree stump with a shovel, igniting something with a torch, and cooking with a crockpot.
 
-## Scope
+The attack target is also based on proximity and is seperate from the action target. This one isn't spoken out when it changes.
 
-This iteration handles standard menu buttons, save slots, the New Game screen's
-world-type selectors, and character selection. It does not yet announce custom
-dialogs, world-selection screens, or in-game UI.
+### Checking Player and Game Status
+
+| Action | Default Key |
+| --- | -- |
+| Speak Health | H |
+| Speak Sanity | J |
+| Speak Hunger | K |
+| Speak Time | T |
+
+**Note**: For the thre core stats (health, sanity, and hunger), the higher the number, the better. So a higher hunger number means you are fuller and a lower number means you are hungrier.
+
+### Inventory
+
+| Action | Default Key |
+| ----- | --- |
+| Move Inventory Cursor Left | Left Arrow |
+| Move Inventory Cursor Right | Right Arrow |
+| Move Inventory Cursor Up | Up Arrow |
+| Move Inventory Cursor Down | Down Arrow |
+| Use Item Self | E |
+| Use Item Scene | Q |
+| Drop Item | Delete |
+| Inspect Item | Ctrl + Up Arrow |
+| Pick up/Put down Item | Enter |
+| Expand/Collapse Inventory | V |
+| Quick Use Items 1-10 |1 - 0 |
+
+The inventory cursor represents the currently selected inventory item. This determines which item a given action operates on. Moving the cursor left and right typically moves it within the same container and up/down is typically used for moving the cursor between containers, although some have a grid layout like the 3 x 3 storage chest. When you start a new game, until you have a container, you won't have anything to move up/down to and all your items will be left to right.
+
+The "Item Use Self" action (E) typically uses the currently selected item on the character, for example equipping/unequipping and eating, but it also includes things such as planting a pinecone or murdering a caught rabbit. When an item slot is spoken, its Use Self action is spoken if it has one, i.e. equip/eat/murder/etc.
+
+The "Use Item Scene" (Q) uses the currently selected item on something in the world. This is the same target as for the main and alt actions, so if there is an item use scene available, it is spoken. This is used for things such as adding fuel to a fire, cooking, and other interactions with structures.
+
+The inspect action (Ctrl + Up Arrow) will have your character speak something about the currently selected item. Like all talking, it only works while the game is unpaused.
+
+Drop (Delete) is more or less self-explanatory.
+
+Expanding/Collapsing the inventory (V) has no effect on inventory cursor navigation. Its main effect is visual, however it does pause the game in single player, so can be utilized to go through your inventory in peace. All of the item use actions don't work while the game is paused except for dropping, so you will have to collapse the inventory back down before using the selected item on yourself, the scene, or to examine it.
+
+You can rearrange items by picking up the currently selected item with Enter, moving the inventory cursor to another selected slot, and dropping it  by pressing Enter again. If there is an item already in the destination slot, then the two items are swapped. If it is a stackable item and it is dropped onto an item of the same type, the stacks are combined.
+
+### Crafting
+
+| Action | Default Key |
+| --- | -- |
+| Open/Close Crafting | C |
+| Next Recipe | D |
+| Previous Recipe | A |
+| Next Recipe Category | S |
+| Previous Recipe Category | W |
+| Craft | Enter |
+
+Unlike the inventory, crafting has to be open to use it. It uses the movement keys (WASD) to move between recipes. Think of the crafting menu as a 2D grid where Up/Down moves between different categories like tools, light, survival, etc. and left/right moves between recipes in a category.
+
+Pressing Enter will craft the selected recipe if you meet all the prerequisites. If you can't craft it, the crafting menu is just closed (that's how it works in the game, I didn't design that). Items like a torch or an axe are placed in your inventory and potentially autoequipped if  the corresponding equipment slot is empty. However, structures usually need to be placed as part of crafting (see placement section).
+
+**Note**: The mod pauses the game while crafting is open so you can browse recipes stress-free.
+
+### Scanner
+
+| Action | Default Key |
+| --- | -- |
+| Next Scanner Item | U |
+| Previous Scanner Item | Shift + U |
+| Next Scanner Category | Ctrl + U |
+| Previous Scanner Category | Shift + Ctrl + U |
+| Speak current scanner Cursor | I |
+| Interact with Scanner Cursor (Main Action) | O |
+| Walk to Scanner Cursor | Shift + O |
+| Examine Scanner Cursor | Ctrl + O |
+| Interact with  Scanner Cursor (Alt Action) | Ctrl + Shift + O |
+
+For checking what is around you and  precise interaction with specific objects.
+
+Examining (Ctrl + O) will have your character speak something about the object. As with any character speech it only works while the game is unpaused.
+
+Distance and direction to the scanner cursor is reported. Typically this is from the player, but during placement mode, it is from the placement cursor.
+
+### Placement
+Certain crafting recipes, like campfire or deployable inventory items like pinecone require the player to select placement. You are alerted to when placement mode is entered/exitted. In placement mode, there is a placement cursor that moves independently of the player character.
+
+The position of the cursor at the start of a fresh placement session starts at the player's current position. Moving the player does not automatically move the placement cursor. Walking too far away from the placement cursor will autocancel placement mode.
+
+If you are placing from a stack of placeable items, such as walls, fences, and pinecones, the placement session does not automatically end when you confirm the placement. Instead it will continue so you can place more of the same item while you have more in your inventory. The position of the placement cursor is not reset in the same placement session so you can easily place walls in a line for example.
+
+| Action | Default Key |
+| --- | -- |
+| Move Placement Cursor | Arrow Keys |
+| Confirm | Spacebar |
+| Cancel | Backspace |
+| Snap placement cursor to player's current position | Home |
+| Snap placement Cursor to Scanner Cursor | End |
+
+**Note**: Inventory movement keys are used for placement cursor movement, the main action key is used to confirm, and the alt action to cancel, so such actions are unavailable during placement mode.
+
