@@ -1455,15 +1455,10 @@ do -- placement mode
 	end
 end
 
-local persisted_per_save_states = {}
--- must be called before player loads into game
--- state_name iskey saved on player inst
--- initial_value is what it is initialized to when nothing in save file
-local function AddPersistedPerSaveState(state_name, initial_value)
-	table.insert(persisted_per_save_states, { initial_value = initial_value, state_name = state_name })
-end
-
 local persisted_per_map_states = {}
+-- must be called before world loaded
+-- state_name is key saved on world inst
+-- initial_value is what it is initialized to when nothing in save file
 local function AddPersistedPerMapState(state_name, initial_value)
 	table.insert(persisted_per_map_states, { initial_value = initial_value, state_name = state_name })
 end
@@ -2319,32 +2314,6 @@ GLOBAL.SetPause = function(val, ...)
 		end
 	end)
 end
-
-AddPlayerPostInit(function(player)
-	for _, state_info in ipairs(persisted_per_save_states) do
-		player[state_info.state_name] = state_info.initial_value
-	end
-	local original_OnSave = player.OnSave
-	player.OnSave = function(inst, data)
-		for _, state_info in ipairs(persisted_per_save_states) do
-			data[state_info.state_name] = inst[state_info.state_name]
-		end
-		if original_OnSave then
-			return original_OnSave(inst, data)
-		end
-	end
-	local original_OnLoad = player.OnLoad
-	player.OnLoad = function(inst, data)
-		for _, state_info in ipairs(persisted_per_save_states) do
-			if data[state_info.state_name] then
-				inst[state_info.state_name] = data[state_info.state_name]
-			end
-		end
-		if original_OnLoad then
-			return original_OnLoad(inst, data)
-		end
-	end
-end)
 
 do -- bookmarks
 	-- bookmark persisted for current player
