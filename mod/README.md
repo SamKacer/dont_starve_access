@@ -138,5 +138,7 @@ If you are placing from a stack of placeable items, such as walls, fences, and p
 | Snap placement cursor to player's current position | Home |
 | Snap placement Cursor to Scanner Cursor | End |
 
+Every  press of a movement key moves the cursor by 1 metre. Unless you are placing something like turf, which snaps to the centre of the closest tile. Tiles are 4 x 4 metres. In that case every key press moves the cursor by 4 metres (1 tile). However, such items are rare and the vast majority move at 1 metre increments.
+
 **Note**: Inventory movement keys are used for placement cursor movement, the main action key is used to confirm, and the alt action to cancel, so such actions are unavailable during placement mode.
 
