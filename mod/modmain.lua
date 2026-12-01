@@ -241,6 +241,20 @@ Widget.OnGainFocus = function(self)
 	end)
 end
 
+-- speak title and body of pop up dialog
+local PopupDialog = require("screens/popupdialog")
+local popUp_OnGainFocus = PopupDialog.OnGainFocus
+PopupDialog.OnGainFocus = function(self)
+	popUp_OnGainFocus(self)
+	quarantined(function()
+		if not self.title.focus and not self.text.focus then
+			local title = self.title:GetString()
+			local text = self.text:GetString()
+			PushUISpeech(title .. ", " .. text)
+		end
+	end)
+end
+
 local function HookNamedWidget(widget, label)
 	if widget.dont_starve_access_speech_hooked then
 		return
