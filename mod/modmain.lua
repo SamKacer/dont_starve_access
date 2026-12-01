@@ -1649,6 +1649,8 @@ do
 		},
 	}
 	local selected_category_index = 1
+	-- this is the category selected by the main scanner key
+	local navigated_category_index = 1
 
 	-- bookmarks and unexplored are the last categories and don't contain game entities
 	local NUM_SPECIAL_CATEGORIES = 2
@@ -1775,30 +1777,7 @@ do
 			sound_entity.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
 		end
 	end)
-	-- handler to scan through nearby stuff
-	AddHotkeyHandler(GLOBAL.KEY_U, function()
-		if not GLOBAL.InGamePlay() then
-			return
-		end
-		if IsCtrlDown() then
-			if IsShiftDown() then
-				-- previous category index
-				selected_category_index = (
-					(selected_category_index - 2) % (#scanner_categories + NUM_SPECIAL_CATEGORIES)
-				) + 1
-			else
-				-- next category index
-				selected_category_index = (selected_category_index % (#scanner_categories + NUM_SPECIAL_CATEGORIES)) + 1
-			end
-			selected_ent = nil
-			if is_bookmarks_category_selected() then
-				Speak("bookmarks")
-			elseif is_unexplored_category_selected() then
-				Speak("unexplored")
-			else
-				Speak(tostring(scanner_categories[selected_category_index].name))
-			end
-		end
+	local function cycle_scanner_cursor()
 		local x, y, z = GetScannerReferencePosition()
 		if x == nil then
 			return
@@ -1911,6 +1890,32 @@ do
 		else
 			Speak("empty")
 		end
+	end
+	-- handler to scan through nearby stuff
+	AddHotkeyHandler(GLOBAL.KEY_U, function()
+		if not GLOBAL.InGamePlay() then
+			return
+		end
+		if IsCtrlDown() then
+			if IsShiftDown() then
+				-- previous category index
+				selected_category_index = (
+					(selected_category_index - 2) % (#scanner_categories + NUM_SPECIAL_CATEGORIES)
+				) + 1
+			else
+				-- next category index
+				selected_category_index = (selected_category_index % (#scanner_categories + NUM_SPECIAL_CATEGORIES)) + 1
+			end
+			selected_ent = nil
+			if is_bookmarks_category_selected() then
+				Speak("bookmarks")
+			elseif is_unexplored_category_selected() then
+				Speak("unexplored")
+			else
+				Speak(tostring(scanner_categories[selected_category_index].name))
+			end
+		end
+		cycle_scanner_cursor()
 	end)
 	-- I reports distance from the active scanner reference.
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
