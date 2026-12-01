@@ -171,6 +171,32 @@ local function get_flow_directions(widget)
 	return table.concat(dirs, ", ")
 end
 
+-- gain focus and few other events happen in reverse order than should be spoken
+local ui_speech_stack = {}
+local function PushUISpeech(text)
+	table.insert(ui_speech_stack, text)
+end
+-- UI speech handler
+AddGamePostInit(function()
+	-- hook the front end to guarantee runs after all widgets have been updated
+	local Update = GLOBAL.TheFrontEnd.Update
+	GLOBAL.TheFrontEnd.Update = function(self, dt)
+		local result = Update(self, dt)
+		quarantined(function()
+			if #ui_speech_stack > 0 then
+				-- speak UI messages in reverse order
+				-- first message should always interrupt since from player action
+				Speak(ui_speech_stack[#ui_speech_stack], true)
+				for i = #ui_speech_stack - 1, 1, -1 do
+					Speak(ui_speech_stack[i], false)
+				end
+				ui_speech_stack = {}
+			end
+		end)
+		return result
+	end
+end)
+
 -- patch buttons to speak their text on gain focus
 local Button = require("widgets/button")
 if not Button.dont_starve_access_patched then
@@ -201,7 +227,7 @@ if not Button.dont_starve_access_patched then
 			if dirs then
 				text = text .. ", " .. dirs
 			end
-			Speak(text)
+			PushUISpeech(text)
 		end)
 	end
 end
@@ -211,7 +237,7 @@ local original_Widget_OnGainFocus = Widget.OnGainFocus
 Widget.OnGainFocus = function(self)
 	original_Widget_OnGainFocus(self)
 	quarantined(function()
-		--Speak(self.name)
+		--PushUISpeech(self.name)
 	end)
 end
 
@@ -225,7 +251,7 @@ local function HookNamedWidget(widget, label)
 	local original_on_gain_focus = widget.OnGainFocus
 	widget.OnGainFocus = function(self, ...)
 		original_on_gain_focus(self, ...)
-		Speak(label)
+		PushUISpeech(label)
 	end
 end
 
@@ -263,7 +289,7 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 			original_on_gain_focus(widget, ...)
 			quarantined(function()
 				if self.dont_starve_access_active then
-					Speak(label)
+					PushUISpeech(label)
 				end
 			end)
 		end
@@ -318,7 +344,7 @@ local function AnnounceCharacter(screen, character)
 	local name = strings.CHARACTER_NAMES[character] or character
 
 	if not screen.profile:IsCharacterUnlocked(character) then
-		Speak(name .. ". Locked. This character cannot be selected yet.")
+		PushUISpeech(name .. ". Locked. This character cannot be selected yet.")
 		return
 	end
 
@@ -336,7 +362,7 @@ local function AnnounceCharacter(screen, character)
 		end
 	end
 
-	Speak(table.concat(message, ". "))
+	PushUISpeech(table.concat(message, ". "))
 end
 
 local original_select_portrait = CharacterSelectScreen.SelectPortrait
@@ -2099,7 +2125,7 @@ do
 			elseif slot.equipslot then
 				slot_name = slot.equipslot .. " slot"
 			end
-			Speak(display_name .. ", " .. tostring(slot_name))
+			PushUISpeech(display_name .. ", " .. tostring(slot_name))
 		end)
 		return result
 	end
@@ -2131,7 +2157,7 @@ do
 				table.insert(message_parts, popup.desc:GetString())
 				table.insert(message_parts, popup.teaser:GetString())
 				local message = table.concat(message_parts, ", ")
-				Speak(message)
+				PushUISpeech(message)
 			end
 		end)
 		return result
@@ -2142,7 +2168,7 @@ do
 		quarantined(function()
 			if tab then
 				-- can't use GetTooltip() because tab doesn't  get focus
-				Speak(tab.tooltip)
+				PushUISpeech(tab.tooltip)
 			end
 		end)
 		return tab
