@@ -197,53 +197,50 @@ AddGamePostInit(function()
 	end
 end)
 
--- patch buttons to speak their text on gain focus
-local Button = require("widgets/button")
-if not Button.dont_starve_access_patched then
-	Button.dont_starve_access_patched = true
+local function AddSpeakOnGainFocus(class_name, get_text)
+	local widget_class = require(class_name)
+	if not widget_class.dont_starve_access_patched then
+		widget_class.dont_starve_access_patched = true
 
-	local original_button_OnGainFocus = Button.OnGainFocus
-	Button.OnGainFocus = function(self, ...)
-		original_button_OnGainFocus(self, ...)
-		quarantined(function()
-			-- MainScreen first focuses the first internally-added item while it is
-			-- constructing its reversed list. That is Exit, not the item players
-			-- receive focus on after the frontend becomes active.
-			if self.parent.dont_starve_access_skip_next_focus_announcement then
-				self.parent.dont_starve_access_skip_next_focus_announcement = nil
-				return
-			end
+		local original_button_OnGainFocus = widget_class.OnGainFocus
+		widget_class.OnGainFocus = function(self, ...)
+			original_button_OnGainFocus(self, ...)
+			quarantined(function()
+				if self.parent.dont_starve_access_skip_next_focus_announcement then
+					self.parent.dont_starve_access_skip_next_focus_announcement = nil
+					return
+				end
 
-			local text = self:GetText()
-			if self.IsEnabled and not self:IsEnabled() then
-				text = text .. ", unavailable"
-			end
-
-			-- in controls screen, sibling text widget contains control mapping
-			if self.parent.name == "control" and self.parent.text then
-				text = text .. ", " .. self.parent.text:GetString()
-			end
-			local dirs = get_flow_directions(self)
-			if dirs then
-				text = text .. ", " .. dirs
-			end
-			PushUISpeech(text)
-		end)
+				local text = get_text(self)
+				if text then
+					local dirs = get_flow_directions(self)
+					if dirs then
+						text = text .. ", " .. dirs
+					end
+					PushUISpeech(text)
+				end
+			end)
+		end
 	end
 end
 
-local text_OnGainFocus = Text.OnGainFocus
-Text.OnGainFocus = function(self)
-	text_OnGainFocus(self)
-	quarantined(function()
-		local text = self:GetString()
-		local dirs = get_flow_directions(self)
-		if dirs then
-			text = text .. ", " .. dirs
-		end
-		PushUISpeech(text)
-	end)
-end
+-- patch buttons to speak their text on gain focus
+AddSpeakOnGainFocus("widgets/button", function(self)
+	local text = self:GetText()
+	if self.IsEnabled and not self:IsEnabled() then
+		text = text .. ", unavailable"
+	end
+
+	-- in controls screen, sibling text widget contains control mapping
+	if self.parent.name == "control" and self.parent.text then
+		text = text .. ", " .. self.parent.text:GetString()
+	end
+	return text
+end)
+
+AddSpeakOnGainFocus("widgets/text", function(self)
+	return self:GetString()
+end)
 
 -- fallback OnGainFocus widget reporter
 local original_Widget_OnGainFocus = Widget.OnGainFocus
@@ -255,18 +252,14 @@ Widget.OnGainFocus = function(self)
 end
 
 -- speak title and body of pop up dialog
-local PopupDialog = require("screens/popupdialog")
-local popUp_OnGainFocus = PopupDialog.OnGainFocus
-PopupDialog.OnGainFocus = function(self)
-	popUp_OnGainFocus(self)
-	quarantined(function()
-		if not self.title.focus and not self.text.focus then
-			local title = self.title:GetString()
-			local text = self.text:GetString()
-			PushUISpeech(title .. ", " .. text)
-		end
-	end)
-end
+AddSpeakOnGainFocus("screens/popupdialog", function(self)
+	if not self.title.focus and not self.text.focus then
+		local title = self.title:GetString()
+		local text = self.text:GetString()
+		return (title .. ", " .. text)
+	end
+end)
+
 -- add additional focus flow for pop up dialog
 AddClassPostConstruct("screens/popupdialog", function(self)
 	self.menu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.text)
