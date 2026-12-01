@@ -1928,8 +1928,17 @@ do
 		end
 		cycle_scanner_cursor()
 	end)
+	-- not defined in constants.lua
+	-- seems that most normal keys just correspond to ascii codes
+	local KEY_SEMICOLON = 59
 	-- shortcuts for some categories
-	for _, spec in ipairs({ { key = GLOBAL.KEY_B, category_index = #scanner_categories + 1 } }) do
+	for _, spec in ipairs({
+		{ key = GLOBAL.KEY_B, category_index = #scanner_categories + 1 }, -- bookmarks
+		{ key = GLOBAL.KEY_L, category_index = #scanner_categories + 2 }, -- unexplored
+		{ key = GLOBAL.KEY_P, category_index = 2 }, -- pickable
+		{ key = GLOBAL.KEY_N, category_index = 3 }, -- creatures
+		{ key = KEY_SEMICOLON, category_index = 4 }, -- structures
+	}) do
 		AddHotkeyHandler(spec.key, function()
 			if not GLOBAL.InGamePlay() then
 				return
