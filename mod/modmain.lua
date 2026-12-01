@@ -1710,6 +1710,12 @@ do
 			name = "structures",
 			must_have_one_of_tags = { "structure" },
 		},
+		{
+			name = "trapping",
+			filter = function(inst)
+				return inst.prefab == "rabbithole" or inst:HasTag("trap")
+			end,
+		},
 	}
 	local selected_category_index = 1
 	-- this is the category selected by the main scanner key
