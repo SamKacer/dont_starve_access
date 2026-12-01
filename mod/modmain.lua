@@ -35,16 +35,25 @@ local function AddHotkeyHandler(key, handler)
 	end)
 end
 
-local SPEECH_URL = "http://127.0.0.1:8080/speak"
+local SPEECH_URL = "http://127.0.0.1:8080/speak?interrupt="
 
-local function Speak(text)
+-- controller target speech should interrupt when the last speech was also controller target announcement
+local last_speech_was_controller_target = false
+
+local function Speak(text, interrupt)
+	-- default interrupt to true
+	interrupt = interrupt == nil or interrupt
 	if text == nil or text == "" then
 		return
 	end
 
-	print("[Don't Starve Access] Speaking menu item: " .. text)
+	if last_speech_was_controller_target then
+		last_speech_was_controller_target = false
+	end
 
-	GLOBAL.TheSim:QueryServer(SPEECH_URL, function(_response, is_successful, result_code)
+	print("Speaking: " .. text)
+
+	GLOBAL.TheSim:QueryServer(SPEECH_URL .. tostring(interrupt), function(_response, is_successful, result_code)
 		print(
 			"[Don't Starve Access] Speech request completed. success="
 				.. tostring(is_successful)
@@ -965,7 +974,8 @@ do -- report controller target
 				if target_changed then
 					last_controller_target_inst = self.controller_target
 				end
-				Speak(new_controller_target_line)
+				Speak(new_controller_target_line, last_speech_was_controller_target)
+				last_speech_was_controller_target = true
 			end
 			if target_changed then
 				-- to do: play ping sound at inst
