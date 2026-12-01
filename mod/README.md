@@ -123,6 +123,16 @@ Examining (Ctrl + O) will have your character speak something about the object. 
 
 Distance and direction to the scanner cursor is reported. Typically this is from the player, but during placement mode, it is from the placement cursor.
 
+There are also various categories that have dedicated hotkeys. The corresponding hotkey will directly cycle through the corresponding scanner category, no matter which one is selected for cycling with the main scanner hotkey (U). Holding shift cycles backwards.
+
+| Category | Key |
+| --- | -- |
+| Pickable | P |
+| Creatures | N |
+| Structures | ; |
+|Bookmarks | B |
+| Unexplored | L |
+
 ### Placement
 Certain crafting recipes, like campfire or deployable inventory items like pinecone require the player to select placement. You are alerted to when placement mode is entered/exitted. In placement mode, there is a placement cursor that moves independently of the player character.
 
