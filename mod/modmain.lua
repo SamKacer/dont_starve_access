@@ -1777,6 +1777,15 @@ do
 			sound_entity.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
 		end
 	end)
+	local function speak_scanner_category()
+		if is_bookmarks_category_selected() then
+			Speak("bookmarks")
+		elseif is_unexplored_category_selected() then
+			Speak("unexplored")
+		else
+			Speak(tostring(scanner_categories[selected_category_index].name))
+		end
+	end
 	local function cycle_scanner_cursor()
 		local x, y, z = GetScannerReferencePosition()
 		if x == nil then
@@ -1906,17 +1915,32 @@ do
 				-- next category index
 				selected_category_index = (selected_category_index % (#scanner_categories + NUM_SPECIAL_CATEGORIES)) + 1
 			end
+			navigated_category_index = selected_category_index
 			selected_ent = nil
-			if is_bookmarks_category_selected() then
-				Speak("bookmarks")
-			elseif is_unexplored_category_selected() then
-				Speak("unexplored")
-			else
-				Speak(tostring(scanner_categories[selected_category_index].name))
+			speak_scanner_category()
+		else
+			-- restore navigated category
+			if selected_category_index ~= navigated_category_index then
+				selected_category_index = navigated_category_index
+				selected_ent = nil
+				speak_scanner_category()
 			end
 		end
 		cycle_scanner_cursor()
 	end)
+	-- shortcuts for some categories
+	for _, spec in ipairs({ { key = GLOBAL.KEY_B, category_index = #scanner_categories + 1 } }) do
+		AddHotkeyHandler(spec.key, function()
+			if not GLOBAL.InGamePlay() then
+				return
+			end
+			if selected_category_index ~= spec.category_index then
+				selected_category_index = spec.category_index
+				selected_ent = nil
+			end
+			cycle_scanner_cursor()
+		end)
+	end
 	-- I reports distance from the active scanner reference.
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
 		if not is_scanner_cursor_valid() then
