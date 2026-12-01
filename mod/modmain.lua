@@ -1003,7 +1003,7 @@ do -- report controller target
 				end
 			end
 
-			local new_controller_target_line = GetDisplayName(self.controller_target)
+			local new_controller_target_line = get_descriptive_name(self.controller_target)
 			if main then
 				new_controller_target_line = new_controller_target_line .. ", " .. main:GetActionString()
 			end
