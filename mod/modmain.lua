@@ -30,6 +30,11 @@ end
 local function AddHotkeyHandler(key, handler)
 	GLOBAL.TheInput:AddKeyDownHandler(key, function()
 		quarantined(function()
+			-- ignore hotkeys while name edit dialog in bookmark manager is open
+			local screen = GLOBAL.TheFrontEnd:GetActiveScreen()
+			if screen and screen.name == "BookmarkManager" and screen.name_dialog ~= nil then
+				return
+			end
 			handler()
 		end)
 	end)
