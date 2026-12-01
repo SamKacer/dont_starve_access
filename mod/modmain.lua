@@ -51,7 +51,7 @@ local function Speak(text, interrupt)
 		last_speech_was_controller_target = false
 	end
 
-	print("Speaking: " .. text)
+	print(string.format("speaking (interrupt = %s): %s", tostring(interrupt), text))
 
 	GLOBAL.TheSim:QueryServer(SPEECH_URL .. tostring(interrupt), function(_response, is_successful, result_code)
 		print(
@@ -1796,7 +1796,7 @@ do
 			Speak(tostring(scanner_categories[selected_category_index].name))
 		end
 	end
-	local function cycle_scanner_cursor()
+	local function cycle_scanner_cursor(interrupt_speech)
 		local x, y, z = GetScannerReferencePosition()
 		if x == nil then
 			return
@@ -1854,7 +1854,7 @@ do
 				end
 			end
 			if #filtered_ents == 0 then
-				Speak("empty")
+				Speak("empty", interrupt_speech)
 				return
 			end
 			nearby_ents = filtered_ents
@@ -1903,11 +1903,12 @@ do
 					.. ", "
 					.. tostring(idx)
 					.. " of "
-					.. tostring(#nearby_ents)
+					.. tostring(#nearby_ents),
+				interrupt_speech
 			)
 			PlayScannerPing()
 		else
-			Speak("empty")
+			Speak("empty", interrupt_speech)
 		end
 	end
 	-- handler to scan through nearby stuff
@@ -1915,6 +1916,7 @@ do
 		if not GLOBAL.InGamePlay() then
 			return
 		end
+		local speaking_category_name = false
 		if IsCtrlDown() then
 			if IsShiftDown() then
 				-- previous category index
@@ -1928,15 +1930,17 @@ do
 			navigated_category_index = selected_category_index
 			selected_ent = nil
 			speak_scanner_category()
+			speaking_category_name = true
 		else
 			-- restore navigated category
 			if selected_category_index ~= navigated_category_index then
 				selected_category_index = navigated_category_index
 				selected_ent = nil
 				speak_scanner_category()
+				speaking_category_name = true
 			end
 		end
-		cycle_scanner_cursor()
+		cycle_scanner_cursor(not speaking_category_name)
 	end)
 	-- not defined in constants.lua
 	-- seems that most normal keys just correspond to ascii codes
@@ -1957,7 +1961,7 @@ do
 				selected_category_index = spec.category_index
 				selected_ent = nil
 			end
-			cycle_scanner_cursor()
+			cycle_scanner_cursor(true)
 		end)
 	end
 	-- I reports distance from the active scanner reference.
