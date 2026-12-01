@@ -232,6 +232,19 @@ if not Button.dont_starve_access_patched then
 	end
 end
 
+local text_OnGainFocus = Text.OnGainFocus
+Text.OnGainFocus = function(self)
+	text_OnGainFocus(self)
+	quarantined(function()
+		local text = self:GetString()
+		local dirs = get_flow_directions(self)
+		if dirs then
+			text = text .. ", " .. dirs
+		end
+		PushUISpeech(text)
+	end)
+end
+
 -- fallback OnGainFocus widget reporter
 local original_Widget_OnGainFocus = Widget.OnGainFocus
 Widget.OnGainFocus = function(self)
@@ -254,6 +267,13 @@ PopupDialog.OnGainFocus = function(self)
 		end
 	end)
 end
+-- add additional focus flow for pop up dialog
+AddClassPostConstruct("screens/popupdialog", function(self)
+	self.menu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.text)
+	self.text:SetFocusChangeDir(GLOBAL.MOVE_UP, self.title)
+	self.text:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.menu)
+	self.title:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.text)
+end)
 
 local function HookNamedWidget(widget, label)
 	if widget.dont_starve_access_speech_hooked then
