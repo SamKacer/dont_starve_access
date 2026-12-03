@@ -1690,6 +1690,18 @@ AddStatReporter(GLOBAL.KEY_K, "hunger")
 -- scanner
 do
 	local selected_ent -- the ent that the player cycled to with their scanner cursor
+	local mineral_prefabs = {
+		rocks = true,
+		flint = true,
+		goldnugget = true,
+		nitre = true,
+		rock1 = true,
+		rock2 = true,
+		rock_flintless_low = true,
+		rock_flintless_med = true,
+		rock_flintless = true,
+	}
+
 	local scanner_categories = {
 		{ name = "everything" },
 		{
@@ -1720,6 +1732,12 @@ do
 			name = "trapping",
 			filter = function(inst)
 				return inst.prefab == "rabbithole" or inst:HasTag("trap")
+			end,
+		},
+		{
+			name = "minerals",
+			filter = function(inst)
+				return mineral_prefabs[inst.prefab] ~= nil
 			end,
 		},
 	}
