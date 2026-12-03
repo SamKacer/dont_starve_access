@@ -2052,6 +2052,30 @@ do
 		if not is_scanner_cursor_valid() then
 			return
 		end
+
+		if IsShiftDown() then
+			--  no action bound yet
+			return
+		end
+
+		-- use item on scanner cursor
+		if IsCtrlDown() then
+			if is_bookmarks_category_selected() or is_unexplored_category_selected() then
+				return
+			end
+			local pc = GLOBAL.GetPlayer().components.playercontroller
+			if not pc then
+				return
+			end
+			local inv_obj = pc:GetCursorInventoryObject()
+			local inv_action = inv_obj and pc:GetItemUseAction(inv_obj, selected_ent)
+			if inv_action then
+				pc:DoAction(inv_action)
+				Speak("using " .. inv_obj:GetDisplayName() .. " on " .. get_descriptive_name(selected_ent))
+			end
+			return
+		end
+
 		local x, y, z = GetScannerReferencePosition()
 		if x == nil then
 			return

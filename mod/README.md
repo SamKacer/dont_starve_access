@@ -116,6 +116,7 @@ Pressing Enter will craft the selected recipe if you meet all the prerequisites.
 | Walk to Scanner Cursor | Shift + O |
 | Examine Scanner Cursor | Ctrl + O |
 | Interact with  Scanner Cursor (Alt Action) | Ctrl + Shift + O |
+| Use Item on Scanner Cursor | Ctrl + I |
 
 For checking what is around you and  precise interaction with specific objects.
 
