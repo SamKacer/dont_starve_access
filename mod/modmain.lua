@@ -978,6 +978,10 @@ local function get_descriptive_name(inst)
 	return display_name
 end
 
+-- if these prefabs wouldn't have names, then they wouldn't appear on the scanner
+GLOBAL.STRINGS.NAMES.SHADOWHAND = "shadow hand"
+GLOBAL.STRINGS.NAMES.CAVELIGHT = "cave light"
+
 do -- report controller target
 	local last_controller_target_line = nil
 	local last_controller_target_inst = nil
