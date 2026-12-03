@@ -1700,6 +1700,23 @@ do
 		rock_flintless_low = true,
 		rock_flintless_med = true,
 		rock_flintless = true,
+		marble = true,
+		marbletree = true,
+		marbletree1 = true,
+		marbletree2 = true,
+		marbletree3 = true,
+		marbletree4 = true,
+		marblepillar = true,
+		redgem = true,
+		bluegem = true,
+		greengem = true,
+		yellowgem = true,
+		orangegem = true,
+		purplegem = true,
+		stalagmite_full = true,
+		stalagmite_med = true,
+		stalagmite_low = true,
+		stalagmite = true,
 	}
 
 	local scanner_categories = {
