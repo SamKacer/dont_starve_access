@@ -1564,23 +1564,38 @@ end)
 -- and announce when area changed
 local last_area = nil
 AddPlayerPostInit(function(inst)
-	local handle_item = function(item, prefix)
-		if not item or not item.name then
-			return
-		end
-		local message = prefix .. item.name
-		local quantity = item.components.stackable ~= nil and item.components.stackable.stacksize or 1
-		if quantity > 1 then
-			message = message .. " x " .. tostring(quantity)
-		end
-		Speak(message, false)
+	if not inst.components.updatecallback then
+		inst:AddComponent("updatecallback")
 	end
-	inst:ListenForEvent("onpickup", function(_inst, data)
-		handle_item(data.item, "Picked up ")
+	-- track all items given to player's inventory this frame
+	local given = {}
+	local inventory = inst.components.inventory
+	if inventory then
+		local GiveItem = inventory.GiveItem
+		inventory.GiveItem = function(self, item, ...)
+			quarantined(function()
+				local name = GetDisplayName(item)
+				given[name] = (given[name] or 0)
+					+ (item.components.stackable and item.components.stackable.stacksize or 1)
+			end)
+			return GiveItem(self, item, ...)
+		end
+	end
+	-- report all given items once per frame
+	inst.components.updatecallback:AddOnUpdateFn(function()
+		if GLOBAL.next(given) then
+			local given_copy = given
+			given = {}
+			local message_parts = {}
+			local i = 1
+			for name, quantity in pairs(given_copy) do
+				message_parts[i] = quantity > 1 and (name .. " x " .. quantity) or name
+				i = i + 1
+			end
+			Speak("got " .. table.concat(message_parts, ", "), false)
+		end
 	end)
-	inst:ListenForEvent("picksomething", function(_inst, data)
-		handle_item(data.loot, "Picked ")
-	end)
+
 	inst:ListenForEvent("oneat", function(inst, data)
 		Speak("Ate " .. GetDisplayName(data.food), false)
 	end)
