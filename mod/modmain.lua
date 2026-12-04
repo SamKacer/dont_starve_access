@@ -1757,6 +1757,7 @@ do
 				"smallcreature",
 				"largecreature",
 				"character",
+				"king",
 				"shadowhand",
 			},
 		},
