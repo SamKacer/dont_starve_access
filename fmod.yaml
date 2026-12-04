@@ -18,15 +18,19 @@ event_groups:
     ping:
       bank: dont_starve_access
       sound: ping
+      category: HUD
   interface:
     pause:
       bank: dont_starve_access
       sound: pause
+      category: HUD
     unpause:
       bank: dont_starve_access
       sound: unpause
+      category: HUD
 
   alerts:
     hostile:
       sound: hostile
       bank: dont_starve_access
+      category: HUD
