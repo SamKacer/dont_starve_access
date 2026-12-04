@@ -1,0 +1,7 @@
+### v0.2.0
+- Add "Use item on scanner cursor" action (Ctrl + I)
+- Add minerals scanner category
+- Fix shadow hand and cave light not appearing in scanner
+
+### v0.1.0
+- First version published for alpha testing
