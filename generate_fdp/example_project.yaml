@@ -26,11 +26,14 @@ event_groups:
     click:
       bank: interface
       sound: confirm
+      category: HUD
     cancel:
       bank: interface
       sound: cancel
+      category: HUD
 
   character:
     footsteps:
       bank: character
       sound: footsteps
+      category: movement

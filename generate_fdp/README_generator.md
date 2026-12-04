@@ -66,13 +66,16 @@ event_groups:
     click:
       bank: interface
       sound: confirm
+      category: HUD
     footsteps:
       bank: interface
       sound: footsteps
+      category: movement
   character:
     hurt:
       bank: character
       sound: grunt
+      category: player
 ```
 
 ### Rules
@@ -96,6 +99,14 @@ event_groups:
 - Every declared Sound Definition must be used by at least one event.
 - Event names must be unique within their event group. They may be reused in
   other groups.
+- Each event may optionally specify `category`, using a Lua variable name from
+  Don't Starve's `mixes.lua`: `amb`, `cloud`, `music`, `voice`, `movement`,
+  `creature`, `player`, `HUD`, `sfx`, `slurp`, `twister`, `mute`, or `shadow`.
+  The generator translates that name to the corresponding FMOD category path
+  in the generated FDP. `slurp` and `mute` are aliases for the same FMOD
+  category (`set_sfx/everything_else_muted`).
+- If `category` is omitted, events retain the existing default category
+  `player` (`set_sfx/player`).
 - Names cannot contain `/` or `\\`.
 - Duplicate YAML mapping keys are rejected.
 - Unknown YAML fields are rejected, including `volume`, `pitch`, and looping

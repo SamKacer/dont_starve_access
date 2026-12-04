@@ -175,6 +175,67 @@ def test_event_and_root_validation(project_dir: Path, change, message: str) -> N
         config_for(project_dir, change(valid_yaml()))
 
 
+@pytest.mark.parametrize(
+    ("lua_name", "fmod_category"),
+    [
+        ("amb", "set_ambience/ambience"),
+        ("cloud", "set_ambience/cloud"),
+        ("music", "set_music/soundtrack"),
+        ("voice", "set_sfx/voice"),
+        ("movement", "set_sfx/movement"),
+        ("creature", "set_sfx/creature"),
+        ("player", "set_sfx/player"),
+        ("HUD", "set_sfx/HUD"),
+        ("sfx", "set_sfx/sfx"),
+        ("slurp", "set_sfx/everything_else_muted"),
+        ("twister", "set_sfx/twister_attack"),
+        ("mute", "set_sfx/everything_else_muted"),
+        ("shadow", "set_sfx/shadow"),
+    ],
+)
+def test_event_category_names_map_to_fmod_categories(
+    project_dir: Path, tmp_path: Path, lua_name: str, fmod_category: str
+) -> None:
+    content = valid_yaml().replace(
+        "      sound: click\n", f"      sound: click\n      category: {lua_name}\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = next(
+        event for events in config["event_groups"].values() for event in events
+        if event["name"] == "click_event"
+    )
+    assert event["category"] == lua_name
+
+    output = tmp_path / "category.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+    generated_event = next(
+        item for item in root.findall("eventgroup/simpleevent")
+        if item.findtext("event/name") == "click_event"
+    )
+    assert generated_event.findtext("event/category") == fmod_category
+
+
+def test_event_category_defaults_to_player(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "default_category.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+    click_event = next(
+        item for item in root.findall("eventgroup/simpleevent")
+        if item.findtext("event/name") == "click_event"
+    )
+    assert click_event.findtext("event/category") == "set_sfx/player"
+
+
+def test_undefined_event_category_is_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "      sound: click\n", "      sound: click\n      category: ambience\n", 1
+    )
+    with pytest.raises(generator.ConfigError, match="unsupported category 'ambience'"):
+        config_for(project_dir, content)
+
+
 def test_unused_sound_is_rejected(project_dir: Path) -> None:
     content = valid_yaml().replace(
         "event_groups:\n",

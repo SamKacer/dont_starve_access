@@ -37,6 +37,25 @@ SUPPORTED_EXTENSIONS = {".ogg", ".wav"}
 PLAY_MODES = {"random", "randomnorepeat", "sequential", "shuffle"}
 SOUNDDEF_FOLDER = "__simpleevent_sounddef__"
 
+# Lua variable names from Don't Starve's mixes.lua mapped to their FMOD
+# category paths. `slurp` and `mute` intentionally alias the same category.
+SOUND_CATEGORIES = {
+    "amb": "set_ambience/ambience",
+    "cloud": "set_ambience/cloud",
+    "music": "set_music/soundtrack",
+    "voice": "set_sfx/voice",
+    "movement": "set_sfx/movement",
+    "creature": "set_sfx/creature",
+    "player": "set_sfx/player",
+    "HUD": "set_sfx/HUD",
+    "sfx": "set_sfx/sfx",
+    "slurp": "set_sfx/everything_else_muted",
+    "twister": "set_sfx/twister_attack",
+    "mute": "set_sfx/everything_else_muted",
+    "shadow": "set_sfx/shadow",
+}
+DEFAULT_EVENT_CATEGORY = "player"
+
 
 class ConfigError(Exception):
     """A user-correctable YAML or project validation error."""
@@ -240,7 +259,7 @@ def load_and_validate(yaml_path: Path) -> dict:
             event_name = check_name(raw_event_name, f"{group_where} event key")
             event_where = f"{group_where}.{event_name}"
             event = require_mapping(raw_event, event_where)
-            require_exact_keys(event, {"bank", "sound"}, {"bank", "sound"}, event_where)
+            require_exact_keys(event, {"bank", "sound", "category"}, {"bank", "sound"}, event_where)
             bank_name = require_string(event["bank"], f"{event_where}.bank")
             sound_name = require_string(event["sound"], f"{event_where}.sound")
             if bank_name not in banks:
@@ -253,7 +272,19 @@ def load_and_validate(yaml_path: Path) -> dict:
                     event_where,
                     f"sound {sound_name!r} belongs to bank {owner!r}, not {bank_name!r}",
                 )
-            events.append({"name": event_name, "bank": bank_name, "sound": sound_name})
+            category = event.get("category", DEFAULT_EVENT_CATEGORY)
+            if not isinstance(category, str) or category not in SOUND_CATEGORIES:
+                choices = ", ".join(SOUND_CATEGORIES)
+                fail(
+                    f"{event_where}.category",
+                    f"unsupported category {category!r}; choose one of: {choices}",
+                )
+            events.append({
+                "name": event_name,
+                "bank": bank_name,
+                "sound": sound_name,
+                "category": category,
+            })
         event_groups[group_name] = events
 
     # Require every declared sound to be used by at least one event. This avoids
@@ -409,6 +440,7 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
             if event is None:
                 raise RuntimeError("FMOD simple event template lost its event element")
             set_text(event, "name", event_data["name"])
+            set_text(event, "category", SOUND_CATEGORIES[event_data["category"]])
             sound = event.find("layer/sound")
             if sound is None:
                 raise RuntimeError("FMOD event template lost its sound layer")
