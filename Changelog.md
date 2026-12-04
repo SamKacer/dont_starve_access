@@ -2,6 +2,7 @@
 - Add "Use item on scanner cursor" action (Ctrl + I)
 - Add minerals scanner category
 - Fix shadow hand and cave light not appearing in scanner
+- Restore the game's original pause sound mixing 
 
 ### v0.1.0
 - First version published for alpha testing

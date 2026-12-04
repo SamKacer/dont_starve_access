@@ -2477,24 +2477,6 @@ AddGamePostInit(function()
 	GLOBAL.TheFrontEnd:StartUpdatingWidget(pw)
 end)
 
-local last_pause_state = nil
-local original_SetPause = GLOBAL.SetPause
-GLOBAL.SetPause = function(val, ...)
-	original_SetPause(val, ...)
-	quarantined(function()
-		if GLOBAL.InGamePlay() then
-			if last_pause_state ~= val then
-				-- this guard prevents this being called on every frame for popups like pause screen that constantly call SetPause in OnUpdate
-				last_pause_state = val
-				-- this mix prevents being able to play the mod's custom sounds
-				if GLOBAL.IsPaused() then
-					GLOBAL.TheMixer:PopMix("pause")
-				end
-			end
-		end
-	end)
-end
-
 do -- bookmarks
 	-- bookmark persisted for current player
 	AddPersistedPerMapState("dsa_bookmarks", {
