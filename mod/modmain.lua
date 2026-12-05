@@ -1838,8 +1838,13 @@ do
 		end
 	end
 	local function is_scanner_cursor_valid()
+		local player = GLOBAL.GetPlayer()
 		return selected_ent
-			and (is_bookmarks_category_selected() or is_unexplored_category_selected() or selected_ent:IsValid())
+			and (
+				is_bookmarks_category_selected()
+				or is_unexplored_category_selected()
+				or selected_ent:IsValid() and player and GLOBAL.CanEntitySeeTarget(player, selected_ent)
+			)
 	end
 
 	-- Read-only interface for placement mode. Return nil when there is no
@@ -2004,7 +2009,11 @@ do
 			)
 			local filtered_ents = {}
 			for _, ent in ipairs(nearby_ents) do
-				if (not category.filter or category.filter(ent)) and GetDisplayName(ent) ~= "MISSING NAME" then
+				if
+					(not category.filter or category.filter(ent))
+					and GetDisplayName(ent) ~= "MISSING NAME"
+					and GLOBAL.CanEntitySeeTarget(player, ent)
+				then
 					table.insert(filtered_ents, ent)
 				end
 			end

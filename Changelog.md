@@ -7,6 +7,7 @@
 - Add Pig King to creatures scanner category
 - Report time action (T) reports moon phase when visible
 - Don't report time when not available for sighted players, such as inside a cave
+- Scanner filters out objects in darkness
 
 ### v0.1.0
 - First version published for alpha testing
