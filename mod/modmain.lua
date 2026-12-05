@@ -1741,6 +1741,15 @@ AddStatReporter(GLOBAL.KEY_H, "health", "currenthealth", "maxhealth")
 AddStatReporter(GLOBAL.KEY_J, "sanity")
 AddStatReporter(GLOBAL.KEY_K, "hunger")
 
+local function CanPlayerSeeTarget(inst)
+	local player = GLOBAL.GetPlayer()
+	return inst:IsValid()
+		and player ~= nil
+		and GLOBAL.CanEntitySeeTarget(player, inst)
+		and (inst.prefab ~= "fireflies" or inst.lighton)
+		and (not inst.sg or not inst.sg:HasStateTag("invisible"))
+end
+
 -- scanner
 do
 	local selected_ent -- the ent that the player cycled to with their scanner cursor
@@ -1844,14 +1853,7 @@ do
 			return ent.Transform:GetWorldPosition()
 		end
 	end
-	local function CanPlayerSeeTarget(inst)
-		local player = GLOBAL.GetPlayer()
-		return inst:IsValid()
-			and player ~= nil
-			and GLOBAL.CanEntitySeeTarget(player, inst)
-			and (inst.prefab ~= "fireflies" or inst.lighton)
-			and (not inst.sg or not inst.sg:HasStateTag("invisible"))
-	end
+
 	local function is_scanner_cursor_valid()
 		return selected_ent
 			and (
@@ -2733,12 +2735,16 @@ do -- scan for hostiles
 			-- create a set for faster traversal when checking which hostiles became out of debounce range
 			local fresh_hostiles = {}
 			for _, hostile in ipairs(fresh_hostile_list) do
-				fresh_hostiles[hostile.GUID] = hostile
+				-- filter out hostiles that are not visible
+				if CanPlayerSeeTarget(player, hostile) then
+					fresh_hostiles[hostile.GUID] = hostile
+				end
 			end
 			-- check if any currently tracked hostile is out of debounce range
 			for guid, hostile in pairs(hostiles_in_range) do
-				if not hostile:IsValid() then
+				if not hostile:IsValid() or not CanPlayerSeeTarget(player, hostile) then
 					-- maybe entity was removed
+					-- or has become not visible due to darkness or tentacle retracting
 					hostiles_in_range[guid] = nil
 				elseif not fresh_hostiles[guid] then
 					-- check if outside of debounce range
