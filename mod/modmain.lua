@@ -1675,6 +1675,14 @@ AddHotkeyHandler(GLOBAL.KEY_T, function()
 	if not controls then
 		return
 	end
+
+	if not controls.clock:IsVisible() then
+		-- clock UI is unavailable, most likely inside a cave
+		-- don't tell player the time since a sighted player is unable to see it
+		Speak("can't tell what time it is. Are you in a cave?")
+		return
+	end
+
 	local clock = GLOBAL.GetClock()
 	if not clock then
 		return
