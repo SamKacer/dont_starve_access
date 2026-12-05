@@ -9,6 +9,7 @@
 - Don't report time when not available for sighted players, such as inside a cave
 - Scanner filters out objects in darkness
 - Scanner filters out hidden entities, namely fireflies during the day, as well as tentacles and depth worms while underground
+- Add lights scanner category
 
 ### v0.1.0
 - First version published for alpha testing

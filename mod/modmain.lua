@@ -1812,6 +1812,13 @@ do
 				return mineral_prefabs[inst.prefab] ~= nil
 			end,
 		},
+		{
+			name = "lights",
+			filter = function(inst)
+				return inst.Light and inst.Light:IsEnabled()
+					or inst.components.burnable and inst.components.burnable.burning
+			end,
+		},
 	}
 	local selected_category_index = 1
 	-- this is the category selected by the main scanner key
