@@ -1667,6 +1667,14 @@ end
 
 -- hotkey for announcing time
 AddHotkeyHandler(GLOBAL.KEY_T, function()
+	local player = GLOBAL.GetPlayer()
+	if not player then
+		return
+	end
+	local controls = player.HUD and player.HUD.controls
+	if not controls then
+		return
+	end
 	local clock = GLOBAL.GetClock()
 	if not clock then
 		return
@@ -1681,7 +1689,26 @@ AddHotkeyHandler(GLOBAL.KEY_T, function()
 	local minutes = math.floor(total_seconds / 60)
 	local seconds = total_seconds % 60
 
-	Speak(tostring(minutes) .. ":" .. tostring(seconds) .. ", " .. phase .. " " .. tostring(day_number))
+	local message = tostring(minutes) .. ":" .. tostring(seconds) .. ", " .. phase .. " " .. tostring(day_number)
+
+	local moon_anim_state = controls.clock.moonanim:GetAnimState()
+	-- if moon on clock is visible, report it
+	if moon_anim_state:IsCurrentAnimation("trans_out") or moon_anim_state:IsCurrentAnimation("idle") then
+		local mp = clock:GetMoonPhase()
+		local moon_phase_texts = {
+			full = "full moon",
+			quarter = "quarter moon",
+			new = "new moon",
+			threequarter = "three quarter moon",
+			half = "half moon",
+		}
+		local moon_text = moon_phase_texts[mp]
+		if moon_text then
+			message = message .. ", " .. moon_text
+		end
+	end
+
+	Speak(message)
 end)
 
 local function AddStatReporter(key, stat, currval, maxval)

@@ -5,6 +5,7 @@
 - Restore the game's original pause sound mixing 
 - Announce when given item in more situations
 - Add Pig King to creatures scanner category
+- Report time action (T) reports moon phase when visible
 
 ### v0.1.0
 - First version published for alpha testing
