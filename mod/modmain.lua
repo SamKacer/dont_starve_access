@@ -1837,13 +1837,20 @@ do
 			return ent.Transform:GetWorldPosition()
 		end
 	end
-	local function is_scanner_cursor_valid()
+	local function CanPlayerSeeTarget(inst)
 		local player = GLOBAL.GetPlayer()
+		return inst:IsValid()
+			and player ~= nil
+			and GLOBAL.CanEntitySeeTarget(player, inst)
+			and (inst.prefab ~= "fireflies" or inst.lighton)
+			and (not inst.sg or not inst.sg:HasStateTag("invisible"))
+	end
+	local function is_scanner_cursor_valid()
 		return selected_ent
 			and (
 				is_bookmarks_category_selected()
 				or is_unexplored_category_selected()
-				or selected_ent:IsValid() and player and GLOBAL.CanEntitySeeTarget(player, selected_ent)
+				or CanPlayerSeeTarget(selected_ent)
 			)
 	end
 
@@ -2012,7 +2019,7 @@ do
 				if
 					(not category.filter or category.filter(ent))
 					and GetDisplayName(ent) ~= "MISSING NAME"
-					and GLOBAL.CanEntitySeeTarget(player, ent)
+					and CanPlayerSeeTarget(ent)
 				then
 					table.insert(filtered_ents, ent)
 				end
