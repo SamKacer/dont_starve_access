@@ -1859,7 +1859,7 @@ do
 			and (
 				is_bookmarks_category_selected()
 				or is_unexplored_category_selected()
-				or CanPlayerSeeTarget(selected_ent)
+				or CanPlayerSeeTarget(selected_ent) and not selected_ent:HasTag("INLIMBO")
 			)
 	end
 

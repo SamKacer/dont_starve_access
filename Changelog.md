@@ -10,6 +10,7 @@
 - Scanner filters out objects in darkness
 - Scanner filters out hidden entities, namely fireflies during the day, as well as tentacles and depth worms while underground
 - Add lights scanner category
+- Clear scanner  cursor when it goes into the inventory or a container
 
 ### v0.1.0
 - First version published for alpha testing
