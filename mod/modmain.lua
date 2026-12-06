@@ -982,6 +982,11 @@ end
 GLOBAL.STRINGS.NAMES.SHADOWHAND = "shadow hand"
 GLOBAL.STRINGS.NAMES.CAVELIGHT = "cave light"
 
+-- matches hounds off screen spawn
+-- from experimenting, it seems that max visible distance is about 29
+-- although due to the camera's tilt the range in different directions is large (19 vs 29 for bottom vs top)
+local SCANNER_RANGE = 30
+
 do -- report controller target
 	local last_controller_target_line = nil
 	local last_controller_target_inst = nil
@@ -1079,7 +1084,7 @@ do -- placement mode
 	end
 
 	local adapting_native_placer_update = false
-	local MAX_PLACEMENT_DISTANCE = 35
+	local MAX_PLACEMENT_DISTANCE = SCANNER_RANGE - 5
 	local MAX_PLACEMENT_DISTANCE_SQ = MAX_PLACEMENT_DISTANCE * MAX_PLACEMENT_DISTANCE
 
 	local function GetHorizontalDistanceSq(x1, z1, x2, z2)
@@ -2018,7 +2023,7 @@ do
 				search_x,
 				search_y,
 				search_z,
-				40,
+				SCANNER_RANGE,
 				nil,
 				{ "INLIMBO", "player", "FX" },
 				category.must_have_one_of_tags
@@ -2717,8 +2722,9 @@ end)
 
 do -- scan for hostiles
 	local HOSTILE_CHECK_FREQUENCY = 0.4
-	local FOV_RANGE = 40
-	local DEBOUNCE_RANGE_SQ = 50 * 50
+	local FOV_RANGE = SCANNER_RANGE
+	local DEBOUNCE_RANGE = FOV_RANGE + 8
+	local DEBOUNCE_RANGE_SQ = DEBOUNCE_RANGE * DEBOUNCE_RANGE
 	-- set of current hostiles within range (GUID -> hostile)
 	local hostiles_in_range = {}
 	AddPlayerPostInit(function(player)
