@@ -420,18 +420,7 @@ local original_select_portrait = CharacterSelectScreen.SelectPortrait
 CharacterSelectScreen.SelectPortrait = function(self, portrait)
 	original_select_portrait(self, portrait)
 	quarantined(function()
-		if self.dont_starve_access_active then
-			AnnounceCharacter(self, self:GetCharacterForPortrait(portrait))
-		end
-	end)
-end
-
-local original_character_select_on_become_active = CharacterSelectScreen.OnBecomeActive
-CharacterSelectScreen.OnBecomeActive = function(self, ...)
-	original_character_select_on_become_active(self, ...)
-	quarantined(function()
-		self.dont_starve_access_active = true
-		AnnounceCharacter(self, self:GetCharacterForPortrait(self.portrait_idx))
+		AnnounceCharacter(self, self:GetCharacterForPortrait(portrait))
 	end)
 end
 
