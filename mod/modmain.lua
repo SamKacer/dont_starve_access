@@ -363,22 +363,24 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 	return tile
 end
 
--- Selecting an empty save slot opens NewGameScreen. Its standard text buttons
--- are created in its constructor, and its DLC selectors are custom widgets.
-local NewGameScreen = GLOBAL.require("screens/newgamescreen")
-local original_make_dlc_button = NewGameScreen.MakeDLCButton
-NewGameScreen.MakeDLCButton = function(self, dlc_index, dlc_icon)
-	local DLC_NAMES = {
-		"Base game",
-		"Reign of Giants",
-		"Shipwrecked",
-		"Hamlet",
-	}
-	local button = original_make_dlc_button(self, dlc_index, dlc_icon)
-	AddSpeakOnGainFocusForInstance(button, function(self)
-		return (DLC_NAMES[dlc_index + 1] or "missing DLC name") .. (self.is_enabled and " checked" or " not checked")
-	end)
-	return button
+-- hook DLC buttons
+for _, screen in ipairs({ "newgamescreen", "dlccompatibilityprompt" }) do
+	local NewGameScreen = GLOBAL.require("screens/" .. screen)
+	local original_make_dlc_button = NewGameScreen.MakeDLCButton
+	NewGameScreen.MakeDLCButton = function(self, dlc_index, dlc_icon)
+		local DLC_NAMES = {
+			"Base game",
+			"Reign of Giants",
+			"Shipwrecked",
+			"Hamlet",
+		}
+		local button = original_make_dlc_button(self, dlc_index, dlc_icon)
+		AddSpeakOnGainFocusForInstance(button, function(self)
+			return (DLC_NAMES[dlc_index + 1] or "missing DLC name")
+				.. (self.is_enabled and " checked" or " not checked")
+		end)
+		return button
+	end
 end
 
 -- CharacterSelectScreen handles portrait movement itself, rather than through
