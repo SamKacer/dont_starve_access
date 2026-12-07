@@ -344,20 +344,23 @@ AddClassPostConstruct("screens/dlccompatibilityprompt", function(self)
 	self.title:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.text_1)
 end)
 
-AddSpeakOnGainFocus("widgets/spinner", function(self)
-	local text = self:GetText()
-	if self.dsa_label then
-		text = self.dsa_label .. " " .. text
-	end
-	return text
-end)
+for _, spinner_class in ipairs({ "spinner", "numericspinner" }) do
+	AddSpeakOnGainFocus("widgets/" .. spinner_class, function(self)
+		local text = self:GetSelectedText()
+		if self.dsa_label then
+			text = self.dsa_label .. " " .. text
+		end
+		return text
+	end)
+end
+
 do -- spinner
 	for _, method in ipairs({ "Next", "Prev" }) do
 		local Spinner_method = Spinner[method]
 		Spinner[method] = function(self)
-			local old = self:GetText()
+			local old = self:GetSelectedText()
 			Spinner_method(self)
-			local new = self:GetText()
+			local new = self:GetSelectedText()
 			if new ~= old then
 				PushUISpeech(self, new)
 			end
