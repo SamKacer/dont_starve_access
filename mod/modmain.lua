@@ -315,24 +315,6 @@ local function HookNamedWidget(widget, label)
 	end
 end
 
--- MainScreen builds its initial list in reverse order, then enables reverse
--- focus afterward. Mark only that construction-time SetFocus call so the
--- temporary Exit focus is not announced. MainScreen's later activation focuses
--- Play! and is announced normally.
-local MainScreen = GLOBAL.require("screens/mainscreen")
-local original_show_menu = MainScreen.ShowMenu
-
-MainScreen.ShowMenu = function(self, ...)
-	quarantined(function()
-		if not self.dont_starve_access_initial_menu_created then
-			self.dont_starve_access_initial_menu_created = true
-			self.menu.dont_starve_access_skip_next_focus_announcement = true
-		end
-	end)
-
-	return original_show_menu(self, ...)
-end
-
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
