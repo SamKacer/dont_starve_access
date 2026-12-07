@@ -366,7 +366,9 @@ do -- spinner
 			end
 		end
 	end
+end
 
+do -- options screen
 	-- label settings screen spinners
 	local OptionsScreen = require("screens/optionsscreen")
 	local CreateSpinnerGroup = OptionsScreen.CreateSpinnerGroup
@@ -375,6 +377,21 @@ do -- spinner
 		spinner.dsa_label = text
 		return group
 	end
+
+	-- speak title when it changes
+	local ShowPage = OptionsScreen.ShowPage
+	OptionsScreen.ShowPage = function(self)
+		local old_title = self.dlcOptionsTitle:GetString()
+		ShowPage(self)
+		local new_title = self.dlcOptionsTitle:GetString()
+		if old_title ~= new_title then
+			PushUISpeech(self.dlcOptionsTitle, new_title)
+		end
+	end
+
+	AddSpeakOnGainFocus("screens/optionsscreen", function(self)
+		return self.dlcOptionsTitle:GetString()
+	end)
 end
 
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
