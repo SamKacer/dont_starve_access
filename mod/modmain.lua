@@ -349,23 +349,16 @@ end
 -- are created in its constructor, and its DLC selectors are custom widgets.
 local NewGameScreen = GLOBAL.require("screens/newgamescreen")
 local original_make_dlc_button = NewGameScreen.MakeDLCButton
-
-local DLC_NAMES = {}
-local function AddDLCName(dlc_index, name)
-	if dlc_index ~= nil then
-		DLC_NAMES[dlc_index] = name
-	end
-end
-
-AddDLCName(GLOBAL.MAIN_GAME, "Base game")
-AddDLCName(GLOBAL.REIGN_OF_GIANTS, "Reign of Giants")
-AddDLCName(GLOBAL.CAPY_DLC, "Shipwrecked")
-AddDLCName(GLOBAL.PORKLAND_DLC, "Hamlet")
-
 NewGameScreen.MakeDLCButton = function(self, dlc_index, dlc_icon)
+	local DLC_NAMES = {
+		"Base game",
+		"Reign of Giants",
+		"Shipwrecked",
+		"Hamlet",
+	}
 	local button = original_make_dlc_button(self, dlc_index, dlc_icon)
 	AddSpeakOnGainFocusForInstance(button, function(self)
-		return (DLC_NAMES[dlc_index] or "missing DLC name") .. (self.is_enabled and " checked" or " not checked")
+		return (DLC_NAMES[dlc_index + 1] or "missing DLC name") .. (self.is_enabled and " checked" or " not checked")
 	end)
 	return button
 end
