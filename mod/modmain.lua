@@ -343,6 +343,10 @@ AddClassPostConstruct("screens/dlccompatibilityprompt", function(self)
 	self.title:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.text_1)
 end)
 
+AddSpeakOnGainFocus("widgets/spinner", function(self)
+	return self.text:GetString()
+end)
+
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
