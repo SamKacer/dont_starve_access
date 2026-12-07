@@ -84,7 +84,7 @@ GLOBAL.TheSim:QueryServer("http://127.0.0.1:8080/refresh", function(response, is
 		print("Speech service refresh response didn't have 'backend': " .. tostring(response))
 		return
 	end
-	Speak("Don't Starve Access speaking through " .. data.backend)
+	Speak("Don't Starve Access speaking through " .. data.backend, false)
 end, "POST", "{}")
 
 -- it seems sometimes the game may return nil for GetDisplayName (not reproduced)
