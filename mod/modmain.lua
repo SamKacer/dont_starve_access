@@ -178,8 +178,36 @@ end
 
 -- gain focus and few other events happen in reverse order than should be spoken
 local ui_speech_stack = {}
-local function PushUISpeech(text)
-	table.insert(ui_speech_stack, text)
+local function PushUISpeech(widget, text)
+	local new = { widget = widget, text = text }
+	-- insert before its parent if there is already stuff on the stack
+	local parent_index = nil
+	for i, entry in ipairs(ui_speech_stack) do
+		if widget.parent == entry.widget then
+			parent_index = i
+			break
+		end
+	end
+	if parent_index then
+		table.insert(ui_speech_stack, parent_index, new)
+		return
+	end
+	-- otherwise append to current stack
+	table.insert(ui_speech_stack, new)
+end
+-- when a widget loses focus in the same frame that it gained focus, remove it from the speech stack
+local Widget_OnLoseFocus = Widget.OnLoseFocus
+Widget.OnLoseFocus = function(self)
+	local index = nil
+	for i, entry in ipairs(ui_speech_stack) do
+		if entry.widget == self then
+			index = i
+			break
+		end
+	end
+	if index then
+		table.remove(ui_speech_stack, index)
+	end
 end
 -- UI speech handler
 AddGamePostInit(function()
@@ -191,9 +219,9 @@ AddGamePostInit(function()
 			if #ui_speech_stack > 0 then
 				-- speak UI messages in reverse order
 				-- first message should always interrupt since from player action
-				Speak(ui_speech_stack[#ui_speech_stack], true)
+				Speak(ui_speech_stack[#ui_speech_stack].text, true)
 				for i = #ui_speech_stack - 1, 1, -1 do
-					Speak(ui_speech_stack[i], false)
+					Speak(ui_speech_stack[i].text, false)
 				end
 				ui_speech_stack = {}
 			end
@@ -222,7 +250,7 @@ local function AddSpeakOnGainFocus(class_name, get_text)
 					if dirs then
 						text = text .. ", " .. dirs
 					end
-					PushUISpeech(text)
+					PushUISpeech(self, text)
 				end
 			end)
 		end
@@ -252,7 +280,7 @@ local original_Widget_OnGainFocus = Widget.OnGainFocus
 Widget.OnGainFocus = function(self)
 	original_Widget_OnGainFocus(self)
 	quarantined(function()
-		--PushUISpeech(self.name)
+		--PushUISpeech(self, self.name)
 	end)
 end
 
@@ -283,7 +311,7 @@ local function HookNamedWidget(widget, label)
 	local original_on_gain_focus = widget.OnGainFocus
 	widget.OnGainFocus = function(self, ...)
 		original_on_gain_focus(self, ...)
-		PushUISpeech(label)
+		PushUISpeech(self, label)
 	end
 end
 
@@ -321,7 +349,7 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 			original_on_gain_focus(widget, ...)
 			quarantined(function()
 				if self.dont_starve_access_active then
-					PushUISpeech(label)
+					PushUISpeech(widget, label)
 				end
 			end)
 		end
@@ -376,7 +404,7 @@ local function AnnounceCharacter(screen, character)
 	local name = strings.CHARACTER_NAMES[character] or character
 
 	if not screen.profile:IsCharacterUnlocked(character) then
-		PushUISpeech(name .. ". Locked. This character cannot be selected yet.")
+		PushUISpeech(screen, name .. ". Locked. This character cannot be selected yet.")
 		return
 	end
 
@@ -394,7 +422,7 @@ local function AnnounceCharacter(screen, character)
 		end
 	end
 
-	PushUISpeech(table.concat(message, ". "))
+	PushUISpeech(screen, table.concat(message, ". "))
 end
 
 local original_select_portrait = CharacterSelectScreen.SelectPortrait
@@ -2308,7 +2336,7 @@ do
 			elseif slot.equipslot then
 				slot_name = slot.equipslot .. " slot"
 			end
-			PushUISpeech(display_name .. ", " .. tostring(slot_name))
+			PushUISpeech(slot, display_name .. ", " .. tostring(slot_name))
 		end)
 		return result
 	end
@@ -2340,7 +2368,7 @@ do
 				table.insert(message_parts, popup.desc:GetString())
 				table.insert(message_parts, popup.teaser:GetString())
 				local message = table.concat(message_parts, ", ")
-				PushUISpeech(message)
+				PushUISpeech(recipe, message)
 			end
 		end)
 		return result
@@ -2351,7 +2379,7 @@ do
 		quarantined(function()
 			if tab then
 				-- can't use GetTooltip() because tab doesn't  get focus
-				PushUISpeech(tab.tooltip)
+				PushUISpeech(tab, tab.tooltip)
 			end
 		end)
 		return tab
