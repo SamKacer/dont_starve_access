@@ -182,17 +182,13 @@ local function PushUISpeech(widget, text)
 	local new = { widget = widget, text = text }
 	for i, entry in ipairs(ui_speech_stack) do
 		-- if already on stack, then update the text
+		-- note: this is proactive since I haven't encountered this scenario yet
 		if widget == entry.widget then
 			entry.text = text
 			return
 		end
-		-- if the text is already on the stack, then skip it
-		-- covers when gain focus, then wdigets are recreated, such as for save tiels on load game screen
-		-- hmm, can I hook remove like I do OnLoseFocus
-		if text == entry.text then
-			return
-		end
 		-- insert before parent if it is on the stack
+		-- to do: should handle if ancestor is on stack, not just direct parent
 		-- covers cases when two siblings gain focus within same frame
 		if widget.parent == entry.widget then
 			table.insert(ui_speech_stack, i, new)
@@ -202,12 +198,10 @@ local function PushUISpeech(widget, text)
 	-- otherwise append to current stack
 	table.insert(ui_speech_stack, new)
 end
--- when a widget loses focus in the same frame that it gained focus, remove it from the speech stack
-local Widget_OnLoseFocus = Widget.OnLoseFocus
-Widget.OnLoseFocus = function(self)
+local function RemoveFromUISpeechStack(widget)
 	local index = nil
 	for i, entry in ipairs(ui_speech_stack) do
-		if entry.widget == self then
+		if entry.widget == widget then
 			index = i
 			break
 		end
@@ -215,6 +209,18 @@ Widget.OnLoseFocus = function(self)
 	if index then
 		table.remove(ui_speech_stack, index)
 	end
+end
+-- when a widget loses focus in the same frame that it gained focus, remove it from the speech stack
+local Widget_OnLoseFocus = Widget.OnLoseFocus
+Widget.OnLoseFocus = function(self)
+	Widget_OnLoseFocus(self)
+	RemoveFromUISpeechStack(self)
+end
+-- when widget is killed in the same frame, remove its speech from stack
+local Widget_Kill = Widget.Kill
+Widget.Kill = function(self)
+	Widget_Kill(self)
+	RemoveFromUISpeechStack(self)
 end
 -- UI speech handler
 AddGamePostInit(function()
