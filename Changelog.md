@@ -13,6 +13,7 @@
 - Clear scanner  cursor when it goes into the inventory or a container
 - Set scanner range to 30 after investigating max visible distance for sighted players
 - Clean up menu focus announcements
+- Make DLC selection in new game screen accessible
 
 ### v0.1.0
 - First version published for alpha testing
