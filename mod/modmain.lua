@@ -306,21 +306,25 @@ Widget.OnGainFocus = function(self)
 end
 
 -- speak title and body of pop up dialog
-AddSpeakOnGainFocus("screens/popupdialog", function(self)
+local function get_text_for_popup(self)
 	if not self.title.focus and not self.text.focus then
 		local title = self.title:GetString()
 		local text = self.text:GetString()
 		return (title .. ", " .. text)
 	end
-end)
+end
+AddSpeakOnGainFocus("screens/popupdialog", get_text_for_popup)
+AddSpeakOnGainFocus("screens/bigpopupdialog", get_text_for_popup)
 
 -- add additional focus flow for pop up dialog
-AddClassPostConstruct("screens/popupdialog", function(self)
+local function add_popup_focus_flow(self)
 	self.menu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.text)
 	self.text:SetFocusChangeDir(GLOBAL.MOVE_UP, self.title)
 	self.text:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.menu)
 	self.title:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.text)
-end)
+end
+AddClassPostConstruct("screens/popupdialog", add_popup_focus_flow)
+AddClassPostConstruct("screens/bigpopupdialog", add_popup_focus_flow)
 
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
