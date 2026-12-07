@@ -345,7 +345,11 @@ AddClassPostConstruct("screens/dlccompatibilityprompt", function(self)
 end)
 
 AddSpeakOnGainFocus("widgets/spinner", function(self)
-	return self.text:GetString()
+	local text = self:GetText()
+	if self.dsa_label then
+		text = self.dsa_label .. " " .. text
+	end
+	return text
 end)
 do -- spinner
 	for _, method in ipairs({ "Next", "Prev" }) do
@@ -358,6 +362,15 @@ do -- spinner
 				PushUISpeech(self, new)
 			end
 		end
+	end
+
+	-- label settings screen spinners
+	local OptionsScreen = require("screens/optionsscreen")
+	local CreateSpinnerGroup = OptionsScreen.CreateSpinnerGroup
+	OptionsScreen.CreateSpinnerGroup = function(self, text, spinner)
+		local group = CreateSpinnerGroup(self, text, spinner)
+		spinner.dsa_label = text
+		return group
 	end
 end
 
