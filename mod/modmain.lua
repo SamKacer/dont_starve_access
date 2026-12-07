@@ -326,6 +326,20 @@ end
 AddClassPostConstruct("screens/popupdialog", add_popup_focus_flow)
 AddClassPostConstruct("screens/bigpopupdialog", add_popup_focus_flow)
 
+AddSpeakOnGainFocus("screens/dlccompatibilityprompt", function(self)
+	if not self.title.focus and not self.text_1.focus and not self.text_2.focus then
+		return string.format("%s, %s, %s", self.title:GetString(), self.text_1:GetString(), self.text_2:GetString())
+	end
+end)
+AddClassPostConstruct("screens/dlccompatibilityprompt", function(self)
+	self.menu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.text_2)
+	self.text_2:SetFocusChangeDir(GLOBAL.MOVE_UP, self.text_1)
+	self.text_2:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.menu)
+	self.text_1:SetFocusChangeDir(GLOBAL.MOVE_UP, self.title)
+	self.text_1:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.text_2)
+	self.title:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.text_1)
+end)
+
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
