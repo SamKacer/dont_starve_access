@@ -187,12 +187,16 @@ local function PushUISpeech(widget, text)
 			entry.text = text
 			return
 		end
-		-- insert before parent if it is on the stack
-		-- to do: should handle if ancestor is on stack, not just direct parent
+		-- insert before ancestor if one is on the stack
 		-- covers cases when two siblings gain focus within same frame
-		if widget.parent == entry.widget then
-			table.insert(ui_speech_stack, i, new)
-			return
+		-- e.g. cancel exit on main screen: exit then play!
+		local parent = widget.parent
+		while parent do
+			if parent == entry.widget then
+				table.insert(ui_speech_stack, i, new)
+				return
+			end
+			parent = parent.parent
 		end
 	end
 	-- otherwise append to current stack
