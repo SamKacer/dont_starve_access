@@ -315,6 +315,7 @@ local function get_text_for_popup(self)
 end
 AddSpeakOnGainFocus("screens/popupdialog", get_text_for_popup)
 AddSpeakOnGainFocus("screens/bigpopupdialog", get_text_for_popup)
+AddSpeakOnGainFocus("screens/bigerpopupdialog", get_text_for_popup)
 
 -- add additional focus flow for pop up dialog
 local function add_popup_focus_flow(self)
@@ -325,6 +326,7 @@ local function add_popup_focus_flow(self)
 end
 AddClassPostConstruct("screens/popupdialog", add_popup_focus_flow)
 AddClassPostConstruct("screens/bigpopupdialog", add_popup_focus_flow)
+AddClassPostConstruct("screens/bigerpopupdialog", add_popup_focus_flow)
 
 AddSpeakOnGainFocus("screens/dlccompatibilityprompt", function(self)
 	if not self.title.focus and not self.text_1.focus and not self.text_2.focus then
