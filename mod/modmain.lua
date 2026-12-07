@@ -355,12 +355,6 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 	return tile
 end
 
-local original_load_game_on_become_active = LoadGameScreen.OnBecomeActive
-LoadGameScreen.OnBecomeActive = function(self, ...)
-	self.dont_starve_access_active = true
-	return original_load_game_on_become_active(self, ...)
-end
-
 -- Selecting an empty save slot opens NewGameScreen. Its standard text buttons
 -- are created in its constructor, and its DLC selectors are custom widgets.
 local NewGameScreen = GLOBAL.require("screens/newgamescreen")
