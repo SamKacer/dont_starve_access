@@ -14,6 +14,7 @@ local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
 local PlayerController = require("components/playercontroller")
 local Placer = require("components/placer")
+local Spinner = require("widgets/spinner")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 
@@ -346,6 +347,19 @@ end)
 AddSpeakOnGainFocus("widgets/spinner", function(self)
 	return self.text:GetString()
 end)
+do -- spinner
+	for _, method in ipairs({ "Next", "Prev" }) do
+		local Spinner_method = Spinner[method]
+		Spinner[method] = function(self)
+			local old = self:GetText()
+			Spinner_method(self)
+			local new = self:GetText()
+			if new ~= old then
+				PushUISpeech(self, new)
+			end
+		end
+	end
+end
 
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
