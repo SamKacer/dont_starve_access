@@ -247,13 +247,12 @@ AddGamePostInit(function()
 	end
 end)
 
-local function AddSpeakOnGainFocus(class_name, get_text)
-	local widget_class = require(class_name)
-	if not widget_class.dont_starve_access_patched then
-		widget_class.dont_starve_access_patched = true
+local function AddSpeakOnGainFocusForInstance(inst, get_text)
+	if not inst.dont_starve_access_patched then
+		inst.dont_starve_access_patched = true
 
-		local original_button_OnGainFocus = widget_class.OnGainFocus
-		widget_class.OnGainFocus = function(self, ...)
+		local original_button_OnGainFocus = inst.OnGainFocus
+		inst.OnGainFocus = function(self, ...)
 			original_button_OnGainFocus(self, ...)
 			quarantined(function()
 				if self.parent.dont_starve_access_skip_next_focus_announcement then
@@ -272,6 +271,11 @@ local function AddSpeakOnGainFocus(class_name, get_text)
 			end)
 		end
 	end
+end
+
+local function AddSpeakOnGainFocus(class_name, get_text)
+	local widget_class = require(class_name)
+	AddSpeakOnGainFocusForInstance(widget_class, get_text)
 end
 
 -- patch buttons to speak their text on gain focus
@@ -318,20 +322,6 @@ AddClassPostConstruct("screens/popupdialog", function(self)
 	self.title:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.text)
 end)
 
-local function HookNamedWidget(widget, label)
-	if widget.dont_starve_access_speech_hooked then
-		return
-	end
-
-	widget.dont_starve_access_speech_hooked = true
-
-	local original_on_gain_focus = widget.OnGainFocus
-	widget.OnGainFocus = function(self, ...)
-		original_on_gain_focus(self, ...)
-		PushUISpeech(self, label)
-	end
-end
-
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
@@ -374,7 +364,9 @@ AddDLCName(GLOBAL.PORKLAND_DLC, "Hamlet")
 
 NewGameScreen.MakeDLCButton = function(self, dlc_index, dlc_icon)
 	local button = original_make_dlc_button(self, dlc_index, dlc_icon)
-	HookNamedWidget(button, DLC_NAMES[dlc_index] or "World type")
+	AddSpeakOnGainFocusForInstance(button, function(self)
+		return (DLC_NAMES[dlc_index] or "missing DLC name") .. (self.is_enabled and " checked" or " not checked")
+	end)
 	return button
 end
 
