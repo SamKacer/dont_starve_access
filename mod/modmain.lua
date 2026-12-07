@@ -180,17 +180,24 @@ end
 local ui_speech_stack = {}
 local function PushUISpeech(widget, text)
 	local new = { widget = widget, text = text }
-	-- insert before its parent if there is already stuff on the stack
-	local parent_index = nil
 	for i, entry in ipairs(ui_speech_stack) do
-		if widget.parent == entry.widget then
-			parent_index = i
-			break
+		-- if already on stack, then update the text
+		if widget == entry.widget then
+			entry.text = text
+			return
 		end
-	end
-	if parent_index then
-		table.insert(ui_speech_stack, parent_index, new)
-		return
+		-- if the text is already on the stack, then skip it
+		-- covers when gain focus, then wdigets are recreated, such as for save tiels on load game screen
+		-- hmm, can I hook remove like I do OnLoseFocus
+		if text == entry.text then
+			return
+		end
+		-- insert before parent if it is on the stack
+		-- covers cases when two siblings gain focus within same frame
+		if widget.parent == entry.widget then
+			table.insert(ui_speech_stack, i, new)
+			return
+		end
 	end
 	-- otherwise append to current stack
 	table.insert(ui_speech_stack, new)
@@ -330,9 +337,7 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 		tile.OnGainFocus = function(widget, ...)
 			original_on_gain_focus(widget, ...)
 			quarantined(function()
-				if self.dont_starve_access_active then
-					PushUISpeech(widget, label)
-				end
+				PushUISpeech(widget, label)
 			end)
 		end
 	end)
