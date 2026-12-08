@@ -346,7 +346,7 @@ end)
 
 for _, spinner_class in ipairs({ "spinner", "numericspinner" }) do
 	AddSpeakOnGainFocus("widgets/" .. spinner_class, function(self)
-		local text = self:GetSelectedText()
+		local text = self:GetSelectedText() .. ", spinner"
 		if self.dsa_label then
 			text = self.dsa_label .. " " .. text
 		end
