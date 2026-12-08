@@ -443,16 +443,25 @@ do -- death screen
 		-- t1, survivedtext and t2 are in horizontal row
 		for _, component in ipairs({ self.t1, self.survivedtext, self.t2 }) do
 			component:SetFocusChangeDir(GLOBAL.MOVE_UP, self.title)
-			component:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.xptext or self.menu)
+			component:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.progbar or self.xptext or self.menu)
 		end
 		self.t1:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.survivedtext)
 		self.survivedtext:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.t2)
 		self.survivedtext:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.t1)
 		self.t2:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.survivedtext)
 
+		if self.progbar then
+			self.progbar:SetFocusChangeDir(GLOBAL.MOVE_UP, self.t1)
+			self.progbar:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.xptext or self.menu)
+			AddSpeakOnGainFocusForInstance(self.progbar, function(self)
+				local percent = self:GetAnimState():GetPercent() * 100
+				return string.format("progress bar %.1f%%", percent)
+			end)
+		end
+
 		if self.xptext then
 			self.xptext:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.menu)
-			self.xptext:SetFocusChangeDir(GLOBAL.MOVE_UP, self.t1)
+			self.xptext:SetFocusChangeDir(GLOBAL.MOVE_UP, self.progbar or self.t1)
 		end
 
 		self.menu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.xptext or self.t1)
