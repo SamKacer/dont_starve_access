@@ -397,19 +397,31 @@ end
 do -- death screen
 	local DeathScreen = require("screens/deathscreen")
 	local reported_days_survived = false
+	local level_text = nil
 	local SetStatus = DeathScreen.SetStatus
 	DeathScreen.SetStatus = function(self, xp, ignore_image)
 		SetStatus(self, xp, ignore_image)
 		quarantined(function()
-			local message = ""
+			local message_parts = {}
+			local is_initial_call = ignore_image == nil
 
 			local days_survived_text = self.survivedtext:GetString()
 			if not reported_days_survived and days_survived_text and days_survived_text ~= "" then
-				message = self.t1:GetString() .. " " .. days_survived_text .. " " .. self.t2:GetString()
+				table.insert(
+					message_parts,
+					self.t1:GetString() .. " " .. days_survived_text .. " " .. self.t2:GetString()
+				)
 				reported_days_survived = true
 			end
-			if message ~= "" then
-				Speak(message, false)
+			local new_level_text = self.leveltext:GetString()
+			if level_text ~= new_level_text then
+				if not is_initial_call then
+					table.insert(message_parts, new_level_text)
+				end
+				level_text = new_level_text
+			end
+			if #message_parts > 0 then
+				Speak(table.concat(message_parts, ", "), false)
 			end
 		end)
 	end
