@@ -437,6 +437,21 @@ do -- death screen
 		local DeathScreen = require("screens/deathscreen")
 		return self.title:GetString()
 	end)
+
+	AddClassPostConstruct("screens/deathscreen", function(self)
+		self.title:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.t1)
+		-- t1, survivedtext and t2 are in horizontal row
+		for _, component in ipairs({ self.t1, self.survivedtext, self.t2 }) do
+			component:SetFocusChangeDir(GLOBAL.MOVE_UP, self.title)
+			component:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.menu)
+		end
+		self.t1:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.survivedtext)
+		self.survivedtext:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.t2)
+		self.survivedtext:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.t1)
+		self.t2:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.survivedtext)
+
+		self.menu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.t1)
+	end)
 end
 
 -- test death screen
