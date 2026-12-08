@@ -394,6 +394,42 @@ do -- options screen
 	end)
 end
 
+do -- death screen
+	local DeathScreen = require("screens/deathscreen")
+	local reported_days_survived = false
+	local SetStatus = DeathScreen.SetStatus
+	DeathScreen.SetStatus = function(self, xp, ignore_image)
+		SetStatus(self, xp, ignore_image)
+		quarantined(function()
+			local message = ""
+
+			local days_survived_text = self.survivedtext:GetString()
+			if not reported_days_survived and days_survived_text and days_survived_text ~= "" then
+				message = self.t1:GetString() .. " " .. days_survived_text .. " " .. self.t2:GetString()
+				reported_days_survived = true
+			end
+			if message ~= "" then
+				Speak(message, false)
+			end
+		end)
+	end
+	AddSpeakOnGainFocus("screens/deathscreen", function(self)
+		local DeathScreen = require("screens/deathscreen")
+		return self.title:GetString()
+	end)
+end
+
+-- test death screen
+AddSimPostInit(function()
+	local DeathScreen = require("screens/deathscreen")
+	local days_survived = 30
+	local start_xp = 0
+	local escaped = false
+	local capped = false
+	GLOBAL.SetPause(true)
+	GLOBAL.TheFrontEnd:PushScreen(DeathScreen(days_survived, start_xp, escaped, capped))
+end)
+
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
