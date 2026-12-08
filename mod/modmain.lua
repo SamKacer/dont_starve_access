@@ -499,6 +499,18 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 				or "missing character name"
 			table.insert(label_parts, character_name)
 		end
+		if tile.dlcindicator then
+			local img_to_dlc_name = {
+				["HAMicon.tex"] = "Hamlet",
+				["DLCicon.tex"] = "Reign of Giants",
+				["SWicon.tex"] = "Shipwrecked",
+				["DSicon.tex"] = "Base Game",
+			}
+			local dlc_name = img_to_dlc_name[tile.dlcindicator.texture]
+			if dlc_name then
+				table.insert(label_parts, dlc_name)
+			end
+		end
 		local label = "Save slot " .. tostring(slotnum) .. ": " .. table.concat(label_parts, ", ")
 
 		AddSpeakOnGainFocusForInstance(tile, function(widget)
