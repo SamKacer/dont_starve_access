@@ -404,6 +404,7 @@ do -- death screen
 		quarantined(function()
 			local message_parts = {}
 			local is_initial_call = ignore_image == nil
+			local levelled_up = ignore_image == true
 
 			local days_survived_text = self.survivedtext:GetString()
 			if not reported_days_survived and days_survived_text and days_survived_text ~= "" then
@@ -419,6 +420,13 @@ do -- death screen
 					table.insert(message_parts, new_level_text)
 				end
 				level_text = new_level_text
+			end
+			if levelled_up and self.portrait then
+				local char_texture = self.portrait.texture
+				-- remove .tex extension
+				local char_id = string.sub(char_texture, 1, #char_texture - 4)
+				local char_name = GLOBAL.STRINGS.CHARACTER_NAMES[char_id] or "missing character name"
+				table.insert(message_parts, "unlocked " .. char_name)
 			end
 			if #message_parts > 0 then
 				Speak(table.concat(message_parts, ", "), false)
