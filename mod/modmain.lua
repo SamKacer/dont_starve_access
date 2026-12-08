@@ -443,16 +443,20 @@ do -- death screen
 		-- t1, survivedtext and t2 are in horizontal row
 		for _, component in ipairs({ self.t1, self.survivedtext, self.t2 }) do
 			component:SetFocusChangeDir(GLOBAL.MOVE_UP, self.title)
-			component:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.progbar or self.xptext or self.menu)
+			component:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.rewardtext or self.xptext or self.menu)
 		end
 		self.t1:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.survivedtext)
 		self.survivedtext:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.t2)
 		self.survivedtext:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.t1)
 		self.t2:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.survivedtext)
 
-		if self.progbar then
+		if self.rewardtext and self.progbar then
+			self.rewardtext:SetFocusChangeDir(GLOBAL.MOVE_UP, self.t1)
+			self.rewardtext:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.xptext or self.menu)
+			self.rewardtext:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.progbar)
 			self.progbar:SetFocusChangeDir(GLOBAL.MOVE_UP, self.t1)
 			self.progbar:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.xptext or self.menu)
+			self.progbar:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.rewardtext)
 			AddSpeakOnGainFocusForInstance(self.progbar, function(self)
 				local percent = self:GetAnimState():GetPercent() * 100
 				return string.format("progress bar %.1f%%", percent)
@@ -461,7 +465,7 @@ do -- death screen
 
 		if self.xptext then
 			self.xptext:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.menu)
-			self.xptext:SetFocusChangeDir(GLOBAL.MOVE_UP, self.progbar or self.t1)
+			self.xptext:SetFocusChangeDir(GLOBAL.MOVE_UP, self.rewardtext or self.t1)
 		end
 
 		self.menu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.xptext or self.t1)
@@ -472,9 +476,9 @@ end
 AddSimPostInit(function()
 	local DeathScreen = require("screens/deathscreen")
 	local days_survived = 3
-	local start_xp = 10000
+	local start_xp = 0
 	local escaped = nil
-	local capped = true
+	local capped = false
 	GLOBAL.SetPause(true)
 	GLOBAL.TheFrontEnd:PushScreen(DeathScreen(days_survived, start_xp, escaped, capped))
 end)
