@@ -492,7 +492,14 @@ local original_make_save_tile = LoadGameScreen.MakeSaveTile
 LoadGameScreen.MakeSaveTile = function(self, slotnum)
 	local tile = original_make_save_tile(self, slotnum)
 	quarantined(function()
-		local label = "Save slot " .. tostring(slotnum) .. ": " .. tile.text:GetString()
+		local label_parts = { tile.text:GetString() }
+		if tile.portrait and tile.portrait.shown and tile.portrait.texture then
+			local char_texture = tile.portrait.texture
+			local character_name = GLOBAL.STRINGS.CHARACTER_NAMES[string.sub(char_texture, 1, #char_texture - 4)]
+				or "missing character name"
+			table.insert(label_parts, character_name)
+		end
+		local label = "Save slot " .. tostring(slotnum) .. ": " .. table.concat(label_parts, ", ")
 
 		AddSpeakOnGainFocusForInstance(tile, function(widget)
 			return label
