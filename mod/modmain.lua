@@ -154,16 +154,31 @@ end
 end)--]]
 
 local function get_flow_directions(widget)
-	if not widget.focus_flow then
-		return nil
-	end
+	-- when a move focus key is pressed, a corresponding focus flow is searched starting from the deepest children
+	-- if it isn't found, the search checks its parent and this repeats until it is found or the root is reached
+	-- this mirrors that process, except we don't care about overrides, just the set of flow directions available to this widget
 	local dirs = {}
-	for dir, dest in pairs(widget.focus_flow) do
-		-- mirror focus guard in widget.lua
-		dest = type(dest) == "function" and dest() or dest
-		if dest and dest:IsVisible() and dest.enabled then
-			table.insert(dirs, dir)
+	local cursor = widget
+	repeat
+		if cursor.focus_flow then
+			for dir, dest in pairs(cursor.focus_flow) do
+				-- mirror focus guard in widget.lua
+				dest = type(dest) == "function" and dest() or dest
+				if dest and dest:IsVisible() and dest.enabled then
+					dirs[dir] = true
+				end
+			end
 		end
+		cursor = cursor.parent
+	until not cursor
+	-- ^ technically could also check whether all 4 directions have been found, but that is so rare it is computationally more expensive to check for it than to just not
+
+	do
+		local keys = {}
+		for k, _ in pairs(dirs) do
+			table.insert(keys, k)
+		end
+		dirs = keys
 	end
 	table.sort(dirs)
 	for i, dir in ipairs(dirs) do
