@@ -473,7 +473,7 @@ do -- death screen
 end
 
 -- test death screen
-AddSimPostInit(function()
+--[[AddSimPostInit(function()
 	local DeathScreen = require("screens/deathscreen")
 	local days_survived = 3
 	local start_xp = 0
@@ -481,7 +481,7 @@ AddSimPostInit(function()
 	local capped = false
 	GLOBAL.SetPause(true)
 	GLOBAL.TheFrontEnd:PushScreen(DeathScreen(days_survived, start_xp, escaped, capped))
-end)
+end)--]]
 
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
