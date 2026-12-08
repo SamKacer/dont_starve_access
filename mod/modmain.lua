@@ -414,7 +414,7 @@ do -- death screen
 				)
 				reported_days_survived = true
 			end
-			local new_level_text = self.leveltext:GetString()
+			local new_level_text = self.leveltext and self.leveltext:GetString()
 			if level_text ~= new_level_text then
 				if not is_initial_call then
 					table.insert(message_parts, new_level_text)
@@ -471,10 +471,10 @@ end
 -- test death screen
 AddSimPostInit(function()
 	local DeathScreen = require("screens/deathscreen")
-	local days_survived = 30
-	local start_xp = 0
+	local days_survived = 3
+	local start_xp = 10000
 	local escaped = nil
-	local capped = false
+	local capped = true
 	GLOBAL.SetPause(true)
 	GLOBAL.TheFrontEnd:PushScreen(DeathScreen(days_survived, start_xp, escaped, capped))
 end)
