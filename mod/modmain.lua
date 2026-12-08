@@ -494,13 +494,9 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 	quarantined(function()
 		local label = "Save slot " .. tostring(slotnum) .. ": " .. tile.text:GetString()
 
-		local original_on_gain_focus = tile.OnGainFocus
-		tile.OnGainFocus = function(widget, ...)
-			original_on_gain_focus(widget, ...)
-			quarantined(function()
-				PushUISpeech(widget, label)
-			end)
-		end
+		AddSpeakOnGainFocusForInstance(tile, function(widget)
+			return label
+		end)
 	end)
 
 	return tile
