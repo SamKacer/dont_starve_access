@@ -15,6 +15,7 @@
 - Clean up menu focus announcements
 - Make DLC selection in new game screen accessible
 - Make settings screen accessible
+- Make death screen accessible
 
 ### v0.1.0
 - First version published for alpha testing
