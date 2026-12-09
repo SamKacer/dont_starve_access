@@ -409,6 +409,13 @@ do -- options screen
 	end)
 end
 
+local function get_character_name_from_portrait(portrait_widget)
+	local char_texture = portrait_widget.texture
+	-- remove .tex extension
+	local char_id = string.sub(char_texture, 1, #char_texture - 4)
+	return GLOBAL.STRINGS.CHARACTER_NAMES[char_id] or "missing character name"
+end
+
 do -- death screen
 	local DeathScreen = require("screens/deathscreen")
 	local reported_days_survived = false
@@ -437,10 +444,7 @@ do -- death screen
 				level_text = new_level_text
 			end
 			if levelled_up and self.portrait then
-				local char_texture = self.portrait.texture
-				-- remove .tex extension
-				local char_id = string.sub(char_texture, 1, #char_texture - 4)
-				local char_name = GLOBAL.STRINGS.CHARACTER_NAMES[char_id] or "missing character name"
+				local char_name = get_character_name_from_portrait(self.portrait)
 				table.insert(message_parts, "unlocked " .. char_name)
 			end
 			if #message_parts > 0 then
@@ -523,6 +527,7 @@ AddClassPostConstruct("screens/morguescreen", function(self)
 					local offset = child:GetPosition().x
 					if offset == column_offsets.DECEASED then
 						row[2] = child.portrait
+						AddSpeakOnGainFocusForInstance(child.portrait, get_character_name_from_portrait)
 					elseif offset_to_column_index[offset] then
 						row[offset_to_column_index[offset]] = child
 					end
@@ -561,9 +566,7 @@ LoadGameScreen.MakeSaveTile = function(self, slotnum)
 	quarantined(function()
 		local label_parts = { tile.text:GetString() }
 		if tile.portrait and tile.portrait.shown and tile.portrait.texture then
-			local char_texture = tile.portrait.texture
-			local character_name = GLOBAL.STRINGS.CHARACTER_NAMES[string.sub(char_texture, 1, #char_texture - 4)]
-				or "missing character name"
+			local character_name = get_character_name_from_portrait(tile.portrait)
 			table.insert(label_parts, character_name)
 		end
 		if tile.dlcindicator then
