@@ -153,7 +153,7 @@ end
 	print(table.concat(lines, "\n"))
 end)--]]
 
-local function get_flow_directions(widget)
+local function get_flow_directions(widget, skip_focus_dest_validation)
 	-- when a move focus key is pressed, a corresponding focus flow is searched starting from the deepest children
 	-- if it isn't found, the search checks its parent and this repeats until it is found or the root is reached
 	-- this mirrors that process, except we don't care about overrides, just the set of flow directions available to this widget
@@ -162,10 +162,16 @@ local function get_flow_directions(widget)
 	repeat
 		if cursor.focus_flow then
 			for dir, dest in pairs(cursor.focus_flow) do
-				-- mirror focus guard in widget.lua
-				dest = type(dest) == "function" and dest() or dest
-				if dest and dest:IsVisible() and dest.enabled then
+				if type(dest) == "function" and skip_focus_dest_validation then
+					-- Function-valued destinations can perform navigation side effects.
+					-- Treat the configured direction as available without invoking the callback.
 					dirs[dir] = true
+				else
+					-- mirror focus guard in widget.lua
+					dest = type(dest) == "function" and dest() or dest
+					if dest and dest:IsVisible() and dest.enabled then
+						dirs[dir] = true
+					end
 				end
 			end
 		end
@@ -263,7 +269,7 @@ AddGamePostInit(function()
 	end
 end)
 
-local function AddSpeakOnGainFocusForInstance(inst, get_text)
+local function AddSpeakOnGainFocusForInstance(inst, get_text, skip_focus_dest_validation)
 	if not inst.dont_starve_access_patched then
 		inst.dont_starve_access_patched = true
 
@@ -278,7 +284,7 @@ local function AddSpeakOnGainFocusForInstance(inst, get_text)
 
 				local text = get_text(self)
 				if text then
-					local dirs = get_flow_directions(self)
+					local dirs = get_flow_directions(self, skip_focus_dest_validation)
 					if dirs then
 						text = text .. ", " .. dirs
 					end
@@ -311,6 +317,36 @@ end)
 AddSpeakOnGainFocus("widgets/text", function(self)
 	return self:GetString()
 end)
+
+do -- mods screen accessibility: announce custom mod-list rows
+	local ModsScreen = require("screens/modsscreen")
+	local RefreshOptions = ModsScreen.RefreshOptions
+
+	ModsScreen.RefreshOptions = function(self, ...)
+		local result = RefreshOptions(self, ...)
+
+		quarantined(function()
+			for _, option in ipairs(self.optionwidgets or {}) do
+				AddSpeakOnGainFocusForInstance(option, function(widget)
+					local modname = self.modnames[widget.idx]
+					local name = widget.name and widget.name:GetString() or ""
+					local status = widget.status and widget.status:GetString() or ""
+					local enabled = GLOBAL.KnownModIndex:IsModEnabled(modname)
+					local state = enabled and "enabled" or "disabled"
+					local position = string.format("mod %d of %d", widget.idx, #self.modnames)
+
+					local parts = { name, position, state }
+					if status ~= nil and status ~= "" then
+						table.insert(parts, status)
+					end
+					return table.concat(parts, ", ")
+				end, true)
+			end
+		end)
+
+		return result
+	end
+end
 
 -- fallback OnGainFocus widget reporter
 local original_Widget_OnGainFocus = Widget.OnGainFocus
