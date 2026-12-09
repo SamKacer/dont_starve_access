@@ -18,6 +18,7 @@
 - Make death screen accessible
 - Speak character and DLC indicator for save slots in load game screen
 - Fix not all available menu navigation directions being reported
+- Make morgue screen accessible
 
 ### v0.1.0
 - First version published for alpha testing
