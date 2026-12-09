@@ -498,6 +498,58 @@ end
 	GLOBAL.TheFrontEnd:PushScreen(DeathScreen(days_survived, start_xp, escaped, capped))
 end)--]]
 
+AddClassPostConstruct("screens/morguescreen", function(self)
+	self.default_focus = self.DAYS_LIVED
+	-- column titles
+	local header = { self.DAYS_LIVED, self.DECEASED, self.CAUSE, self.MODE }
+
+	local RefreshControls = self.RefreshControls
+	local column_offsets = GetupvalueByName(RefreshControls, "column_offsets")
+	self.RefreshControls = function(self)
+		RefreshControls(self)
+		quarantined(function()
+			local offset_to_column_index = {
+				[column_offsets.DAYS_LIVED] = 1,
+				[column_offsets.DECEASED] = 2,
+				[column_offsets.CAUSE] = 3,
+				[column_offsets.MODE] = 4,
+			}
+			local rows = { header }
+			for i, list_widget in ipairs(self.list_widgets) do
+				-- the row cells are not assigned as properties on the row, so have to deduce based on column offset
+				local group = list_widget.root
+				local row = {}
+				for child, _ in pairs(group.children) do
+					local offset = child:GetPosition().x
+					if offset == column_offsets.DECEASED then
+						row[2] = child.portrait
+					elseif offset_to_column_index[offset] then
+						row[offset_to_column_index[offset]] = child
+					end
+				end
+				table.insert(rows, row)
+			end
+			for r, row in ipairs(rows) do
+				for c, cell in pairs(row) do
+					if r > 1 then
+						cell:SetFocusChangeDir(GLOBAL.MOVE_UP, rows[r - 1][c])
+					end
+					if r < #rows then
+						cell:SetFocusChangeDir(GLOBAL.MOVE_DOWN, rows[r + 1][c])
+					end
+					if c > 1 then
+						cell:SetFocusChangeDir(GLOBAL.MOVE_LEFT, row[c - 1])
+					end
+					if c < #row then
+						cell:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, row[c + 1])
+					end
+				end
+			end
+		end)
+	end
+	self:RefreshControls()
+end)
+
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
