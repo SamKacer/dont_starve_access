@@ -257,10 +257,18 @@ AddGamePostInit(function()
 		quarantined(function()
 			if #ui_speech_stack > 0 then
 				-- speak UI messages in reverse order
-				-- first message should always interrupt since from player action
-				Speak(ui_speech_stack[#ui_speech_stack].text, true)
-				for i = #ui_speech_stack - 1, 1, -1 do
-					Speak(ui_speech_stack[i].text, false)
+				for i = #ui_speech_stack, 1, -1 do
+					-- first message should always interrupt since from player action
+					local interrupt = i == #ui_speech_stack
+					local text = ui_speech_stack[i].text
+					-- for last message, speak the focus flow directions
+					if i == 1 then
+						local flow_directions = get_flow_directions(ui_speech_stack[1].widget)
+						if flow_directions then
+							text = text .. ", " .. flow_directions
+						end
+					end
+					Speak(text, interrupt)
 				end
 				ui_speech_stack = {}
 			end
@@ -284,10 +292,6 @@ local function AddSpeakOnGainFocusForInstance(inst, get_text)
 
 				local text = get_text(self)
 				if text then
-					local dirs = get_flow_directions(self)
-					if dirs then
-						text = text .. ", " .. dirs
-					end
 					PushUISpeech(self, text)
 				end
 			end)
