@@ -153,7 +153,7 @@ end
 	print(table.concat(lines, "\n"))
 end)--]]
 
-local function get_flow_directions(widget, skip_focus_dest_validation)
+local function get_flow_directions(widget)
 	-- when a move focus key is pressed, a corresponding focus flow is searched starting from the deepest children
 	-- if it isn't found, the search checks its parent and this repeats until it is found or the root is reached
 	-- this mirrors that process, except we don't care about overrides, just the set of flow directions available to this widget
@@ -162,7 +162,7 @@ local function get_flow_directions(widget, skip_focus_dest_validation)
 	repeat
 		if cursor.focus_flow then
 			for dir, dest in pairs(cursor.focus_flow) do
-				if type(dest) == "function" and skip_focus_dest_validation then
+				if type(dest) == "function" and cursor.dsa_skip_focus_dest_validation then
 					-- Function-valued destinations can perform navigation side effects.
 					-- Treat the configured direction as available without invoking the callback.
 					dirs[dir] = true
@@ -269,7 +269,7 @@ AddGamePostInit(function()
 	end
 end)
 
-local function AddSpeakOnGainFocusForInstance(inst, get_text, skip_focus_dest_validation)
+local function AddSpeakOnGainFocusForInstance(inst, get_text)
 	if not inst.dont_starve_access_patched then
 		inst.dont_starve_access_patched = true
 
@@ -284,7 +284,7 @@ local function AddSpeakOnGainFocusForInstance(inst, get_text, skip_focus_dest_va
 
 				local text = get_text(self)
 				if text then
-					local dirs = get_flow_directions(self, skip_focus_dest_validation)
+					local dirs = get_flow_directions(self)
 					if dirs then
 						text = text .. ", " .. dirs
 					end
@@ -373,6 +373,8 @@ do -- mods screen accessibility: announce custom mod-list rows
 
 		quarantined(function()
 			for i, option in ipairs(self.optionwidgets or {}) do
+				-- its focus dest functions are side effectful so skip validating
+				option.dsa_skip_focus_dest_validation = true
 				AddSpeakOnGainFocusForInstance(option, function(widget)
 					-- when navigating back to mods list, focus this widget
 					self.optionspanel.focus_forward = widget
@@ -389,7 +391,7 @@ do -- mods screen accessibility: announce custom mod-list rows
 						table.insert(parts, status)
 					end
 					return table.concat(parts, ", ")
-				end, true)
+				end)
 				-- the mod entry's OnControl does SetFocus right after pushing the restart popup, effectively making it unreachable
 				option.OnControl = function(_, control, down)
 					if Widget.OnControl(option, control, down) then
