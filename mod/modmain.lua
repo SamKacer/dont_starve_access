@@ -355,6 +355,16 @@ do -- mods screen accessibility: announce custom mod-list rows
 		end
 
 		set_up_details_panel_focus_flow(self)
+
+		-- have to do detail panel from its create function since workshop update might recreate it
+		for group, label in pairs({
+			[self.mainmenu] = "actions",
+			[self.optionspanel] = "mods list",
+		}) do
+			AddSpeakOnGainFocusForInstance(group, function()
+				return label
+			end)
+		end
 	end)
 	local RefreshOptions = ModsScreen.RefreshOptions
 
@@ -448,6 +458,9 @@ do -- mods screen accessibility: announce custom mod-list rows
 			end
 			self.detailpanel.focus_forward = details[1]
 			set_up_details_panel_focus_flow(self)
+			AddSpeakOnGainFocusForInstance(self.detailpanel, function()
+				return "mod details"
+			end)
 		end)
 		return result
 	end
