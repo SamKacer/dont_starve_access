@@ -315,11 +315,27 @@ AddSpeakOnGainFocus("widgets/button", function(self)
 end)
 
 AddSpeakOnGainFocus("widgets/text", function(self)
-	return self:GetString()
+	local text = self:GetString()
+	if text ~= nil and text ~= "" and self.dsa_label then
+		return self.dsa_label .. ", " .. text
+	end
+	return text
 end)
 
 do -- mods screen accessibility: announce custom mod-list rows
 	local ModsScreen = require("screens/modsscreen")
+	AddClassPostConstruct("screens/modsscreen", function(self)
+		-- make the mod list respect the darn focus_forward
+		-- note: consider hooking at the Menu class level so it covers all menus
+		local ModList_SetFocus = self.optionspanel.SetFocus
+		self.optionspanel.SetFocus = function(self, index)
+			if index == nil and self.focus_forward then
+				self.focus_forward:SetFocus()
+				return
+			end
+			ModList_SetFocus(self, index)
+		end
+	end)
 	local RefreshOptions = ModsScreen.RefreshOptions
 
 	ModsScreen.RefreshOptions = function(self, ...)
@@ -328,6 +344,9 @@ do -- mods screen accessibility: announce custom mod-list rows
 		quarantined(function()
 			for _, option in ipairs(self.optionwidgets or {}) do
 				AddSpeakOnGainFocusForInstance(option, function(widget)
+					-- when navigating back to mods list, focus this widget
+					self.optionspanel.focus_forward = widget
+
 					local modname = self.modnames[widget.idx]
 					local name = widget.name and widget.name:GetString() or ""
 					local status = widget.status and widget.status:GetString() or ""
@@ -344,6 +363,68 @@ do -- mods screen accessibility: announce custom mod-list rows
 			end
 		end)
 
+		return result
+	end
+
+	-- details panel
+	local CreateDetailPanel = ModsScreen.CreateDetailPanel
+	ModsScreen.CreateDetailPanel = function(self, ...)
+		local result = CreateDetailPanel(self, ...)
+		quarantined(function()
+			-- Add context to the existing text-widget announcements.
+			if self.detailtitle then
+				self.detailtitle.dsa_label = "mod name"
+			end
+			if self.detailauthor then
+				self.detailauthor.dsa_label = "author"
+			end
+			if self.detailcompatibility then
+				self.detailcompatibility.dsa_label = "compatibility"
+			end
+			if self.detaildesc then
+				self.detaildesc.dsa_label = "description"
+			end
+			if self.detailwarning then
+				self.detailwarning.dsa_label = "mod status"
+			end
+			if self.modlinkbutton then
+				-- this might be unnecessary
+				AddSpeakOnGainFocusForInstance(self.modlinkbutton, function(widget)
+					return widget:GetText()
+				end)
+			end
+
+			-- can safely assume all of these always exist, since #mods is always more than 0 with this mod
+			local details = {
+				self.detailtitle,
+				self.detailauthor,
+				self.detailcompatibility,
+				self.detaildesc,
+				self.modlinkbutton,
+				self.detailwarning,
+			}
+			-- set focus change directions between detail widgets
+			for i, widget in ipairs(details) do
+				if i > 1 then
+					widget:SetFocusChangeDir(GLOBAL.MOVE_UP, details[i - 1])
+				end
+				if i < #details then
+					widget:SetFocusChangeDir(GLOBAL.MOVE_DOWN, details[i + 1])
+				end
+			end
+			self.detailpanel.focus_forward = details[1]
+			-- down from details panel goes to main menu
+			self.detailpanel:SetFocusChangeDir(
+				GLOBAL.MOVE_DOWN,
+				self.modconfigbutton.shown and self.modconfigbutton or self.applybutton
+			)
+			-- up from main menu goes to bottom of detail panel
+			self.mainmenu:SetFocusChangeDir(GLOBAL.MOVE_UP, details[#details])
+			-- right from mods list goes to start of details panel])
+			self.optionspanel:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, details[1])
+			-- left from details panel goes back to mods list
+			self.detailpanel:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.optionspanel)
+		end)
 		return result
 	end
 end
