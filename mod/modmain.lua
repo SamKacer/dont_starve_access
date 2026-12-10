@@ -342,7 +342,7 @@ do -- mods screen accessibility: announce custom mod-list rows
 		local result = RefreshOptions(self, ...)
 
 		quarantined(function()
-			for _, option in ipairs(self.optionwidgets or {}) do
+			for i, option in ipairs(self.optionwidgets or {}) do
 				AddSpeakOnGainFocusForInstance(option, function(widget)
 					-- when navigating back to mods list, focus this widget
 					self.optionspanel.focus_forward = widget
@@ -360,6 +360,20 @@ do -- mods screen accessibility: announce custom mod-list rows
 					end
 					return table.concat(parts, ", ")
 				end, true)
+				-- the mod entry's OnControl does SetFocus right after pushing the restart popup, effectively making it unreachable
+				option.OnControl = function(_, control, down)
+					if Widget.OnControl(option, control, down) then
+						return true
+					end
+					if control == GLOBAL.CONTROL_ACCEPT and not down then
+						self:EnableCurrent()
+						-- refocus recreated mod list entry if not popup diaog
+						if GLOBAL.TheFrontEnd:GetActiveScreen() == self then
+							self.optionwidgets[i]:SetFocus()
+						end
+						return true
+					end
+				end
 			end
 		end)
 
