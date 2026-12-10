@@ -472,6 +472,12 @@ do -- mods screen accessibility: announce custom mod-list rows
 	end
 
 	-- mods configuration screen
+	AddClassPostConstruct("screens/modconfigurationscreen", function(self)
+		-- based on the code, the intention for the menu buttons (apply, cancel, reset) was to be a horizontal menu
+		-- however, it has vertical navigation that leaves downward focus flow for apply and cancel that are confusing
+		self.applybutton:SetFocusChangeDir(GLOBAL.MOVE_DOWN, nil)
+		self.cancelbutton:SetFocusChangeDir(GLOBAL.MOVE_DOWN, nil)
+	end)
 	local ModConfigurationScreen = require("screens/modconfigurationscreen")
 	local ModConf_RefreshOptions = ModConfigurationScreen.RefreshOptions
 	ModConfigurationScreen.RefreshOptions = function(self)
