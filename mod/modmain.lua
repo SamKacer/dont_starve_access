@@ -470,6 +470,36 @@ do -- mods screen accessibility: announce custom mod-list rows
 		end)
 		return result
 	end
+
+	-- mods configuration screen
+	local ModConfigurationScreen = require("screens/modconfigurationscreen")
+	local ModConf_RefreshOptions = ModConfigurationScreen.RefreshOptions
+	ModConfigurationScreen.RefreshOptions = function(self)
+		ModConf_RefreshOptions(self)
+		ModConf_RefreshOptions(self)
+		quarantined(function()
+			local valid_options = {}
+			for _, option in ipairs(self.config or {}) do
+				if option.name and option.options and (option.saved ~= nil or option.default ~= nil) then
+					table.insert(valid_options, option)
+				end
+			end
+
+			local function label_spinners(spinners, offset)
+				for _, spinner in ipairs(spinners or {}) do
+					local option = valid_options[offset + spinner.idx]
+					if option then
+						spinner.dsa_label = option.label
+							or option.name
+							or GLOBAL.STRINGS.UI.MODSSCREEN.UNKNOWN_MOD_CONFIG_SETTING
+					end
+				end
+			end
+
+			label_spinners(self.left_spinners, self.option_offset)
+			label_spinners(self.right_spinners, self.option_offset + 7)
+		end)
+	end
 end
 
 -- fallback OnGainFocus widget reporter
