@@ -428,10 +428,9 @@ do -- mods screen accessibility: announce custom mod-list rows
 			end
 			self.detailpanel.focus_forward = details[1]
 			-- down from details panel goes to main menu
-			self.detailpanel:SetFocusChangeDir(
-				GLOBAL.MOVE_DOWN,
-				self.modconfigbutton.shown and self.modconfigbutton or self.applybutton
-			)
+			self.detailpanel:SetFocusChangeDir(GLOBAL.MOVE_DOWN, function()
+				return self.modconfigbutton.shown and self.modconfigbutton or self.applybutton
+			end)
 			-- up from main menu goes to bottom of detail panel
 			self.mainmenu:SetFocusChangeDir(GLOBAL.MOVE_UP, details[#details])
 			-- right from mods list goes to start of details panel])
