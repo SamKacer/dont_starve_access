@@ -500,6 +500,26 @@ do -- mods screen accessibility: announce custom mod-list rows
 			label_spinners(self.right_spinners, self.option_offset + 7)
 		end)
 	end
+
+	local Scroll = ModConfigurationScreen.Scroll
+	ModConfigurationScreen.Scroll = function(self, dir, ...)
+		local options = GetupvalueByName(Scroll, "options")
+		if dir > 0 and options and self.option_offset + 14 < #options then
+			local focus = self:GetDeepestFocus()
+			local next_offset = self.option_offset + dir
+			local next_right_count = math.min(7, math.max(0, #options - next_offset - 7))
+
+			if focus and focus.column == "right" and next_right_count == 0 then
+				local replacement = self.left_spinners[focus.idx]
+				if replacement then
+					replacement.parent.dont_starve_access_skip_next_focus_announcement = true
+					replacement:SetFocus()
+				end
+			end
+		end
+
+		return Scroll(self, dir, ...)
+	end
 end
 
 -- fallback OnGainFocus widget reporter
