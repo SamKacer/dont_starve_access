@@ -323,6 +323,24 @@ AddSpeakOnGainFocus("widgets/text", function(self)
 end)
 
 do -- mods screen accessibility: announce custom mod-list rows
+	local function set_up_details_panel_focus_flow(self)
+		-- down from details panel goes to main menu
+
+		-- mainmenu and optionspanel might not be created yet
+		if not self.mainmenu or not self.optionspanel then
+			return
+		end
+		self.detailpanel:SetFocusChangeDir(GLOBAL.MOVE_DOWN, function()
+			return self.modconfigbutton.shown and self.modconfigbutton or self.applybutton
+		end)
+		-- up from main menu goes to bottom of detail panel
+		self.mainmenu:SetFocusChangeDir(GLOBAL.MOVE_UP, self.detailwarning)
+		-- right from mods list goes to start of details panel])
+		self.optionspanel:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, self.detailtitle)
+		-- left from details panel goes back to mods list
+		self.detailpanel:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.optionspanel)
+	end
+
 	local ModsScreen = require("screens/modsscreen")
 	AddClassPostConstruct("screens/modsscreen", function(self)
 		-- make the mod list respect the darn focus_forward
@@ -335,6 +353,8 @@ do -- mods screen accessibility: announce custom mod-list rows
 			end
 			ModList_SetFocus(self, index)
 		end
+
+		set_up_details_panel_focus_flow(self)
 	end)
 	local RefreshOptions = ModsScreen.RefreshOptions
 
@@ -427,16 +447,7 @@ do -- mods screen accessibility: announce custom mod-list rows
 				end
 			end
 			self.detailpanel.focus_forward = details[1]
-			-- down from details panel goes to main menu
-			self.detailpanel:SetFocusChangeDir(GLOBAL.MOVE_DOWN, function()
-				return self.modconfigbutton.shown and self.modconfigbutton or self.applybutton
-			end)
-			-- up from main menu goes to bottom of detail panel
-			self.mainmenu:SetFocusChangeDir(GLOBAL.MOVE_UP, details[#details])
-			-- right from mods list goes to start of details panel])
-			self.optionspanel:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, details[1])
-			-- left from details panel goes back to mods list
-			self.detailpanel:SetFocusChangeDir(GLOBAL.MOVE_LEFT, self.optionspanel)
+			set_up_details_panel_focus_flow(self)
 		end)
 		return result
 	end
