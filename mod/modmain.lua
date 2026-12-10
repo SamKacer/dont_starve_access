@@ -498,6 +498,14 @@ do -- mods screen accessibility: announce custom mod-list rows
 
 			label_spinners(self.left_spinners, self.option_offset)
 			label_spinners(self.right_spinners, self.option_offset + 7)
+
+			-- if spinner is focused, rerun its OnGainFocus so it is read with the label
+			-- note: it would be better to make the UI speech system more robust than to do tricks like this
+			local focus = self:GetDeepestFocus()
+			if focus:is_a(Spinner) then
+				ui_speech_stack = {}
+				focus:OnGainFocus()
+			end
 		end)
 	end
 
