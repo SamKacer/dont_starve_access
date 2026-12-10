@@ -285,7 +285,7 @@ local function AddSpeakOnGainFocusForInstance(inst, get_text)
 		inst.OnGainFocus = function(self, ...)
 			original_button_OnGainFocus(self, ...)
 			quarantined(function()
-				if self.parent.dont_starve_access_skip_next_focus_announcement then
+				if self.parent and self.parent.dont_starve_access_skip_next_focus_announcement then
 					self.parent.dont_starve_access_skip_next_focus_announcement = nil
 					return
 				end
