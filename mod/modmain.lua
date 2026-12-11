@@ -800,6 +800,43 @@ do -- credits screen
 	end
 end
 
+do -- world customization screen: label option spinners
+	local CustomizationScreen = require("screens/customizationscreen")
+	local original_refresh_options = CustomizationScreen.RefreshOptions
+
+	CustomizationScreen.RefreshOptions = function(self, ...)
+		local result = original_refresh_options(self, ...)
+
+		quarantined(function()
+			-- Retrieve these each time: the screen constructor reassigns options.
+			local options = GetupvalueByName(original_refresh_options, "options")
+			local per_side = GetupvalueByName(original_refresh_options, "per_side")
+
+			print("[DSA customization] options=" .. tostring(options) .. "; per_side=" .. tostring(per_side))
+
+			if type(options) ~= "table" or type(per_side) ~= "number" then
+				print("[DSA customization] ERROR: Could not retrieve options or per_side")
+				return
+			end
+
+			local function label_spinners(column, spinners, column_offset)
+				for i, spinner in ipairs(spinners) do
+					local option_index = self.option_offset + column_offset + i
+					local option = options[option_index]
+					if option then
+						spinner.dsa_label = option.name
+					end
+				end
+			end
+
+			label_spinners("left", self.left_spinners, 0)
+			label_spinners("right", self.right_spinners, per_side)
+		end)
+
+		return result
+	end
+end
+
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
