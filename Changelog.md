@@ -21,6 +21,7 @@
 - Make morgue screen accessible
 - Make mods screen accessible
 - Make credits screen accessible
+- Make World Customization in New Game screen accessible
 
 ### v0.1.0
 - First version published for alpha testing
