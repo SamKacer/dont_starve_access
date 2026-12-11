@@ -801,13 +801,45 @@ do -- credits screen
 end
 
 do -- world customization screen: label option spinners
+	do -- overwrite controller attached for constructor
+		local NewGameScreen = require("screens/newgamescreen")
+		local Customize = NewGameScreen.Customize
+		NewGameScreen.Customize = function(self)
+			local ControllerAttached = GLOBAL.TheInput.ControllerAttached
+			GLOBAL.TheInput.ControllerAttached = function()
+				return false
+			end
+			Customize(self)
+			GLOBAL.TheInput.ControllerAttached = ControllerAttached
+		end
+	end
 	AddClassPostConstruct("screens/customizationscreen", function(self)
 		self.presetspinner.dsa_label = self.presettitle:GetString()
 		self.presetspinner:OnGainFocus()
 
-		-- hook up preset description to focus flow
-		self.presetspinner:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.presetdesc)
-		self.presetdesc:SetFocusChangeDir(GLOBAL.MOVE_UP, self.presetspinner)
+		local left_column_widgets = { self.presetspinner, self.presetdesc }
+		local right_focus = self.presetspinner.focus_flow[GLOBAL.MOVE_RIGHT]
+
+		-- add buttons to focus flow
+		-- these are normally not created when controller is attached
+		if self.applybutton and self.cancelbutton and self.savepresetbutton then
+			-- save preset is above preset spinner
+			table.insert(left_column_widgets, 1, self.savepresetbutton)
+			-- apply and cancel are below preset description
+			table.insert(left_column_widgets, self.applybutton)
+			table.insert(left_column_widgets, self.cancelbutton)
+		end
+
+		-- add up/down navigation between left column widgets and set their right nav to be the same as the existing for preset spinner
+		for i, widget in ipairs(left_column_widgets) do
+			widget:SetFocusChangeDir(GLOBAL.MOVE_RIGHT, right_focus)
+			if i > 1 then
+				widget:SetFocusChangeDir(GLOBAL.MOVE_UP, left_column_widgets[i - 1])
+			end
+			if i < #left_column_widgets then
+				widget:SetFocusChangeDir(GLOBAL.MOVE_DOWN, left_column_widgets[i + 1])
+			end
+		end
 	end)
 	local CustomizationScreen = require("screens/customizationscreen")
 	local original_refresh_options = CustomizationScreen.RefreshOptions
