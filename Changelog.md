@@ -20,6 +20,7 @@
 - Fix not all available menu navigation directions being reported
 - Make morgue screen accessible
 - Make mods screen accessible
+- Make credits screen accessible
 
 ### v0.1.0
 - First version published for alpha testing

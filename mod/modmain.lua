@@ -779,6 +779,27 @@ AddClassPostConstruct("screens/morguescreen", function(self)
 	self:RefreshControls()
 end)
 
+do -- credits screen
+	local CreditsScreen = require("screens/creditsscreen")
+	local ShowNextPage = CreditsScreen.ShowNextPage
+	local last_texts = {}
+	CreditsScreen.ShowNextPage = function(self)
+		ShowNextPage(self)
+		quarantined(function() end)
+		local parts = {}
+		for _, widget in ipairs({ self.titletext, self.thankyoutext, self.flavourtext, self.flavourtext2 }) do
+			local text = widget:GetString()
+			if text and text ~= "" and text ~= last_texts[widget] then
+				table.insert(parts, text)
+				last_texts[widget] = text
+			end
+		end
+		if #parts > 0 then
+			Speak(table.concat(parts, ", "), false)
+		end
+	end
+end
+
 -- The Play screen displays custom save-slot widgets rather than ordinary Menu
 -- buttons. Hook them at creation so each keyboard focus move announces both
 -- the slot number and the visible save description.
