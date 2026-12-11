@@ -801,6 +801,10 @@ do -- credits screen
 end
 
 do -- world customization screen: label option spinners
+	AddClassPostConstruct("screens/customizationscreen", function(self)
+		self.presetspinner.dsa_label = self.presettitle:GetString()
+		self.presetspinner:OnGainFocus()
+	end)
 	local CustomizationScreen = require("screens/customizationscreen")
 	local original_refresh_options = CustomizationScreen.RefreshOptions
 
