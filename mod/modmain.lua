@@ -556,6 +556,7 @@ end
 AddSpeakOnGainFocus("screens/popupdialog", get_text_for_popup)
 AddSpeakOnGainFocus("screens/bigpopupdialog", get_text_for_popup)
 AddSpeakOnGainFocus("screens/bigerpopupdialog", get_text_for_popup)
+AddSpeakOnGainFocus("screens/endgamedialog", get_text_for_popup)
 
 -- add additional focus flow for pop up dialog
 local function add_popup_focus_flow(self)
@@ -567,6 +568,24 @@ end
 AddClassPostConstruct("screens/popupdialog", add_popup_focus_flow)
 AddClassPostConstruct("screens/bigpopupdialog", add_popup_focus_flow)
 AddClassPostConstruct("screens/bigerpopupdialog", add_popup_focus_flow)
+AddClassPostConstruct("screens/endgamedialog", function(self)
+	add_popup_focus_flow(self)
+	-- end game dialog doesn't have a proper menu, so it doesn't forward focus automatically
+	self.text:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.default_focus)
+end)
+
+-- test end game dialog
+--[[AddSimPostInit(function()
+	local EndGameDialog = require("screens/endgamedialog")
+	GLOBAL.TheFrontEnd:PushScreen(EndGameDialog({
+		{
+			text = GLOBAL.STRINGS.UI.ENDGAME.YES,
+			cb = function()
+				GLOBAL.TheFrontEnd:PopScreen(self)
+			end,
+		},
+	}))
+end)--]]
 
 AddSpeakOnGainFocus("screens/dlccompatibilityprompt", function(self)
 	if not self.title.focus and not self.text_1.focus and not self.text_2.focus then

@@ -22,6 +22,7 @@
 - Make mods screen accessible
 - Make credits screen accessible
 - Make World Customization in New Game screen accessible
+- Make end game dialog accessible
 
 ### v0.1.0
 - First version published for alpha testing
