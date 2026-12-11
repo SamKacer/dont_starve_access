@@ -804,6 +804,10 @@ do -- world customization screen: label option spinners
 	AddClassPostConstruct("screens/customizationscreen", function(self)
 		self.presetspinner.dsa_label = self.presettitle:GetString()
 		self.presetspinner:OnGainFocus()
+
+		-- hook up preset description to focus flow
+		self.presetspinner:SetFocusChangeDir(GLOBAL.MOVE_DOWN, self.presetdesc)
+		self.presetdesc:SetFocusChangeDir(GLOBAL.MOVE_UP, self.presetspinner)
 	end)
 	local CustomizationScreen = require("screens/customizationscreen")
 	local original_refresh_options = CustomizationScreen.RefreshOptions
