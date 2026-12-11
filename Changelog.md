@@ -1,3 +1,6 @@
+### v0.3.0
+- Report thermal stone temperature when in innventory as well
+
 ### v0.2.0
 - Add "Use item on scanner cursor" action (Ctrl + I)
 - Add minerals scanner category

@@ -1144,6 +1144,24 @@ local fire_names = {
 	[4] = "high fire",
 }
 
+local function describe_heatrock_temp(inst, display_name)
+	if inst.prefab == "heatrock" and inst.currentTempRange then
+		local temperature_names = {
+			[1] = "cold",
+			[2] = "cool",
+			[3] = "warm",
+			[4] = "hot",
+			[5] = "very hot",
+		}
+
+		local temperature_name = temperature_names[inst.currentTempRange]
+		if temperature_name then
+			display_name = temperature_name .. " " .. display_name
+		end
+		return display_name
+	end
+end
+
 local function get_descriptive_name(inst)
 	local display_name = display_name_overrides[inst.prefab] or GetDisplayName(inst)
 	local trap = inst.components.trap
@@ -1280,20 +1298,7 @@ local function get_descriptive_name(inst)
 			display_name = display_name .. ", occupied"
 		end
 	end
-	if inst.prefab == "heatrock" and inst.currentTempRange then
-		local temperature_names = {
-			[1] = "cold",
-			[2] = "cool",
-			[3] = "warm",
-			[4] = "hot",
-			[5] = "very hot",
-		}
-
-		local temperature_name = temperature_names[inst.currentTempRange]
-		if temperature_name then
-			display_name = temperature_name .. " " .. display_name
-		end
-	end
+	display_name = describe_heatrock_temp(inst, display_name)
 	local lock = inst.components.lock
 	if inst.prefab == "maxwelllock" and lock then
 		-- nightmare lock
@@ -2858,6 +2863,8 @@ do
 				if adjective then
 					display_name = adjective .. " " .. display_name
 				end
+				-- thermal stone changes appearance based on temperature in inventory as well
+				display_name = describe_heatrock_temp(item, display_name)
 				if item.components.stackable and item.components.stackable.stacksize > 1 then
 					display_name = display_name .. " x " .. tostring(item.components.stackable.stacksize)
 				end
