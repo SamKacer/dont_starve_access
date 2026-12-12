@@ -1,5 +1,6 @@
 ### v0.3.0
 - Report thermal stone temperature when in innventory as well
+- Fix endless speech loops when error occurs during speech stack processing
 
 ### v0.2.0
 - Add "Use item on scanner cursor" action (Ctrl + I)
