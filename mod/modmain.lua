@@ -28,6 +28,12 @@ local function quarantined(fn)
 	end
 end
 
+-- for printing when an unexpected state is reached but an error is proactively prevented
+-- so there is still info on how it was reached
+local function print_traceback(message)
+	print(tostring(GLOBAL.debug.traceback(message)))
+end
+
 local function AddHotkeyHandler(key, handler)
 	GLOBAL.TheInput:AddKeyDownHandler(key, function()
 		quarantined(function()
@@ -201,6 +207,14 @@ end
 -- gain focus and few other events happen in reverse order than should be spoken
 local ui_speech_stack = {}
 local function PushUISpeech(widget, text)
+	if not text then
+		print_traceback("text was nil")
+		return
+	end
+	if not widget then
+		print_traceback("widget was nil")
+		return
+	end
 	local new = { widget = widget, text = text }
 	for i, entry in ipairs(ui_speech_stack) do
 		-- if already on stack, then update the text
