@@ -18,6 +18,27 @@ local Spinner = require("widgets/spinner")
 local Text = require("widgets/text")
 local Widget = require("widgets/widget")
 
+local pending_errors = false -- so that error sound gets played if error occurred before front end init
+local function play_error_sound()
+	local player = GLOBAL.GetPlayer()
+	local sound = player and player.SoundEmitter
+	if not sound then
+		local TheFrontEnd = GLOBAL.rawget(GLOBAL, "TheFrontEnd")
+		sound = TheFrontEnd and TheFrontEnd:GetSound()
+		if not sound then
+			pending_errors = true
+			return
+		end
+	end
+	sound:PlaySound("dont_starve_access/interface/error")
+end
+
+AddGamePostInit(function()
+	if pending_errors then
+		play_error_sound()
+	end
+end)
+
 -- executes provided function inside xpcall, printing stacktrace in case of error
 -- all of the patched functions need to wrap the code we are patching in to avoid game crashing to due a bug
 -- in this mod's code
@@ -25,6 +46,7 @@ local function quarantined(fn)
 	local success, result = GLOBAL.xpcall(fn, GLOBAL.debug.traceback)
 	if not success then
 		print("Error occurred:\n" .. tostring(result))
+		play_error_sound()
 	end
 end
 
@@ -32,6 +54,7 @@ end
 -- so there is still info on how it was reached
 local function print_traceback(message)
 	print(tostring(GLOBAL.debug.traceback(message)))
+	play_error_sound()
 end
 
 local function AddHotkeyHandler(key, handler)

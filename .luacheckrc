@@ -3,6 +3,7 @@ read_globals = {
     "GLOBAL",
     "AddClassPostConstruct",
     "AddPlayerPostInit",
+    "AddGamePostInit",
     "Asset",
     table = {
         fields = {
