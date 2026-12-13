@@ -1,7 +1,7 @@
 ### v0.3.0
 - Report thermal stone temperature when in innventory as well
 - Fix endless speech loops when error occurs during speech stack processing
-- Lower distance talker lines are spoken from 50 to 30 (visible range)
+- Reduce distance at which talker lines are spoken from 50 metres to 30 which corresponds to how much a sighted player can see
 
 ### v0.2.0
 - Add "Use item on scanner cursor" action (Ctrl + I)
