@@ -1037,6 +1037,12 @@ CharacterSelectScreen.SelectPortrait = function(self, portrait)
 	end)
 end
 
+-- how far in game distance units (metres) a sighted player could see
+-- matches hounds off screen spawn
+-- from experimenting, it seems that max visible distance is about 29
+-- although due to the camera's tilt the range in different directions is large (19 vs 29 for bottom vs top)
+local VISIBLE_RANGE = 30
+
 -- speak talker lines
 -- these always are rendered using a FollowText widget
 -- By patching Text widget to check for whether its parent is a FollowText when its SetString method is called,
@@ -1058,7 +1064,7 @@ do
 				-- make sure talker isn't somewhere far away
 				local player_point = GLOBAL.GetPlayer():GetPosition()
 				local talker_point = self.parent.target:GetPosition()
-				if GLOBAL.distsq(player_point, talker_point) < 50 * 50 then
+				if GLOBAL.distsq(player_point, talker_point) < VISIBLE_RANGE * VISIBLE_RANGE then
 					local talker_name = self.parent.target and self.parent.target.name or "Unknown"
 					print("Follow text became visible for " .. talker_name .. ": " .. text)
 					Speak(talker_name .. " says " .. text)
@@ -1608,11 +1614,6 @@ end
 GLOBAL.STRINGS.NAMES.SHADOWHAND = "shadow hand"
 GLOBAL.STRINGS.NAMES.CAVELIGHT = "cave light"
 
--- matches hounds off screen spawn
--- from experimenting, it seems that max visible distance is about 29
--- although due to the camera's tilt the range in different directions is large (19 vs 29 for bottom vs top)
-local SCANNER_RANGE = 30
-
 do -- report controller target
 	local last_controller_target_line = nil
 	local last_controller_target_inst = nil
@@ -1710,7 +1711,7 @@ do -- placement mode
 	end
 
 	local adapting_native_placer_update = false
-	local MAX_PLACEMENT_DISTANCE = SCANNER_RANGE - 5
+	local MAX_PLACEMENT_DISTANCE = VISIBLE_RANGE - 5
 	local MAX_PLACEMENT_DISTANCE_SQ = MAX_PLACEMENT_DISTANCE * MAX_PLACEMENT_DISTANCE
 
 	local function GetHorizontalDistanceSq(x1, z1, x2, z2)
@@ -2649,7 +2650,7 @@ do
 				search_x,
 				search_y,
 				search_z,
-				SCANNER_RANGE,
+				VISIBLE_RANGE,
 				nil,
 				{ "INLIMBO", "player", "FX" },
 				category.must_have_one_of_tags
@@ -3350,7 +3351,7 @@ end)
 
 do -- scan for hostiles
 	local HOSTILE_CHECK_FREQUENCY = 0.4
-	local FOV_RANGE = SCANNER_RANGE
+	local FOV_RANGE = VISIBLE_RANGE
 	local DEBOUNCE_RANGE = FOV_RANGE + 8
 	local DEBOUNCE_RANGE_SQ = DEBOUNCE_RANGE * DEBOUNCE_RANGE
 	-- set of current hostiles within range (GUID -> hostile)
