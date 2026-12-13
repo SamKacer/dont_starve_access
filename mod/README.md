@@ -1,7 +1,9 @@
 # Don't Starve Access User Manual
 
 ## Early Alpha
-Currently, the mod is an early prototype. The core game should be fully playable, however many non-essential menus and screens are not accessible and late game content has not been playtested. Game controls are provisional and subject to change. Care is taken to not corrupt save files between mod upgrades, but cannot be guaranteed, so do not get too attached while playtesting the mod.
+Currently, the mod is an early prototype. The core game should be fully playable, however late game content has not been playtested. Game controls are provisional and subject to change. Care is taken to not corrupt save files between mod upgrades, but cannot be guaranteed, so do not get too attached while playtesting the mod.
+
+Currently, only the base game has been playtestedc. DLC and multiplayer support is absolutely on the roadmap, however, for now, only the base game is supported.
 
 ## Game Controls
 
@@ -21,10 +23,10 @@ The mod defines its own set of default game control bindings that are applied wh
 | Cancel | Esc |
 | Scroll Down | Page Down |
 | Scroll Up | Page Up |
+| Spinner Next Value | ] |
+| Spinner Previous Value | [ |
 
 Navigating menus follows the game's own keyboard menu  navigation. Some menus are oriented horizontally (left to right) and some vertically (top to bottom). To help you navigate, available directions from the current menu item are spoken after its name.
-
-**Note**: Right now only essential menus are accessible, such as the main menu, play menu, and character selection.
 
 ### Basic Controls
 
