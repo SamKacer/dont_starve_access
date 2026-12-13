@@ -155,3 +155,16 @@ Every  press of a movement key moves the cursor by 1 metre. Unless you are placi
 
 **Note**: Inventory movement keys are used for placement cursor movement, the main action key is used to confirm, and the alt action to cancel, so such actions are unavailable during placement mode.
 
+## Bookmarks
+
+To save notable locations for later, such as your base, a bunch of boulders you want to mine later, or a danger to avoid, you can create bookmarks. Press Ctrl + B in the game to open the bookmarks manager.
+
+It should be very self explanatory. There are two columns. One is a vertical list of all your bookmarks. The right column is a vertical list of actions.
+
+- New: Create a new bookmark at your current location. A naming dialog will pop up. Just type in the desired name and hit enter or hit Esc to cancel
+- Rename: Rename currently selected bookmark using the same editable dialog as for creating new bookmarks
+- Delete: Delete currently selected bookmark
+- Close: Close bookmarks manager window
+
+Your bookmarks appear in their own scanner category. Understandably, you can't interact with them like game objects, but you can still issue the walk to command (Shift + O) or snap the placement cursor to them (End).
+
