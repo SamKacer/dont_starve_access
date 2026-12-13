@@ -1,3 +1,6 @@
+### v0.3.0
+- Announce container name when moving inventory cursor
+
 ### v0.2.1
 - Report thermal stone temperature when in innventory as well
 - Fix endless speech loops when error occurs during speech stack processing

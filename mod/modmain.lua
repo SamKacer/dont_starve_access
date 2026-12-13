@@ -2884,8 +2884,29 @@ do
 		return nil
 	end
 
+	local function GetInventoryListName(inv, list)
+		if list == inv.inv then
+			return "Inventory"
+		elseif list == inv.equip then
+			return "Equipment"
+		elseif list == inv.backpackinv then
+			return "Backpack"
+		end
+
+		local containers = inv.owner.HUD.controls.containers
+
+		for _, widget in pairs(containers) do
+			if widget.inv == list and widget.container then
+				return GetDisplayName(widget.container)
+			end
+		end
+
+		return nil
+	end
+
 	-- patch SelectSlot to report current slot
 	local Inv = require("widgets/inventorybar")
+	local last_containre = nil
 	local original_SelectSlot = Inv.SelectSlot
 	Inv.SelectSlot = function(self, slot)
 		local result = original_SelectSlot(self, slot)
@@ -2936,6 +2957,13 @@ do
 				slot_name = "slot " .. tostring(slot.num)
 			elseif slot.equipslot then
 				slot_name = slot.equipslot .. " slot"
+			end
+			local container_name = GetInventoryListName(self, self.current_list)
+			if container_name ~= last_containre then
+				last_containre = container_name
+				if container_name then
+					display_name = container_name .. ", " .. display_name
+				end
 			end
 			PushUISpeech(slot, display_name .. ", " .. tostring(slot_name))
 		end)
