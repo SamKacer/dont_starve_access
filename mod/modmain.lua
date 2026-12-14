@@ -3399,6 +3399,7 @@ do -- scan for hostiles
 			"merm",
 			"mosquito",
 			"nightmare",
+			"spiderden", -- to also cover Spilagmite
 			"tallbird",
 			"walrus",
 			"werepig",
