@@ -1240,9 +1240,6 @@ local function get_descriptive_name(inst)
 	if inst:HasTag("tree") then
 		if inst:HasTag("stump") then
 			display_name = display_name .. " stump"
-		elseif inst.build == "sparse" then
-			-- sparse evergreens look different and don't drop pinecones
-			display_name = "sparse " .. display_name
 		end
 	end
 	local pickable = inst.components.pickable
