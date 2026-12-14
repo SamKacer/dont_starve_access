@@ -3390,6 +3390,7 @@ do -- scan for hostiles
 		-- DST also has the  king of the merms surrounded by neutral merms that can be befriended
 		local HOSTILE_TAGS = {
 			"beefalo",
+			"dsa_hostile",
 			"frog",
 			"guard",
 			"hive",
@@ -3452,6 +3453,9 @@ do -- scan for hostiles
 				end
 			end
 		end)
+	end)
+	AddPrefabPostInit("slurper", function(self)
+		self:AddTag("dsa_hostile")
 	end)
 end
 
