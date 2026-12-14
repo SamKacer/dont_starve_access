@@ -3393,15 +3393,20 @@ do -- scan for hostiles
 			-- in shipwrecked, there are neutral fisher merms
 			-- in DST merms are neutral/friendly to Wurt or another character wearing a clever disguise
 			-- DST also has the  king of the merms surrounded by neutral merms that can be befriended
-			local fresh_hostile_list = GLOBAL.TheSim:FindEntities(
-				x,
-				y,
-				z,
-				FOV_RANGE,
-				nil,
-				{ "FX", "INLIMBO" },
-				{ "hostile", "tallbird", "guard", "werepig", "merm", "beefalo", "walrus", "nightmare" }
-			)
+
+			local fresh_hostile_list = GLOBAL.TheSim:FindEntities(x, y, z, FOV_RANGE, nil, { "FX", "INLIMBO" }, {
+
+				"frog",
+				"beefalo",
+				"guard",
+				"hostile",
+				"merm",
+				"mosquito",
+				"nightmare",
+				"tallbird",
+				"walrus",
+				"werepig",
+			})
 			-- create a set for faster traversal when checking which hostiles became out of debounce range
 			local fresh_hostiles = {}
 			for _, hostile in ipairs(fresh_hostile_list) do
