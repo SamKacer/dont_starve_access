@@ -3387,13 +3387,15 @@ do -- scan for hostiles
 	AddPlayerPostInit(function(player)
 		player:DoPeriodicTask(HOSTILE_CHECK_FREQUENCY, function(inst)
 			local x, y, z = inst.Transform:GetWorldPosition()
+			-- note: tallbirds are always hostile. Small and teen birds are not, but they don't have the tallbird tag
 			local fresh_hostile_list = GLOBAL.TheSim:FindEntities(
 				x,
 				y,
 				z,
 				FOV_RANGE,
-				{ "hostile" },
-				{ "FX", "INLIMBO" }
+				nil,
+				{ "FX", "INLIMBO" },
+				{ "hostile", "tallbird" }
 			)
 			-- create a set for faster traversal when checking which hostiles became out of debounce range
 			local fresh_hostiles = {}

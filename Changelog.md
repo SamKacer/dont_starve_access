@@ -1,5 +1,6 @@
 ### v0.3.0
 - Announce container name when moving inventory cursor
+- Alert about more hostile creatures: tallbirds
 
 ### v0.2.1
 - Report thermal stone temperature when in innventory as well
