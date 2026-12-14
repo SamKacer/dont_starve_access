@@ -3395,7 +3395,9 @@ do -- scan for hostiles
 			"beefalo",
 			"frog",
 			"guard",
+			"hive",
 			"hostile",
+			"killer",
 			"merm",
 			"mosquito",
 			"nightmare",
@@ -3420,7 +3422,12 @@ do -- scan for hostiles
 					local herd_mood = herd and herd.components.mood
 					beefalo_check_passed = mood and mood:IsInMood() or herd_mood and herd_mood:IsInMood()
 				end
-				if beefalo_check_passed and CanPlayerSeeTarget(player, hostile) then
+				-- hive tag also includes non-hostile entities like normal bee hives
+				local hive_check_passed = not hostile:HasTag("hive")
+					or hostile:HasTag("spiderden")
+					or hostile.prefab == "wasphive"
+
+				if beefalo_check_passed and hive_check_passed and CanPlayerSeeTarget(player, hostile) then
 					fresh_hostiles[hostile.GUID] = hostile
 				end
 			end
