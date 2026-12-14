@@ -3394,6 +3394,7 @@ do -- scan for hostiles
 			"guard",
 			"hive",
 			"hostile",
+			"houndmound",
 			"killer",
 			"merm",
 			"mosquito",
