@@ -3400,13 +3400,22 @@ do -- scan for hostiles
 				FOV_RANGE,
 				nil,
 				{ "FX", "INLIMBO" },
-				{ "hostile", "tallbird", "guard", "werepig", "merm" }
+				{ "hostile", "tallbird", "guard", "werepig", "merm", "beefalo" }
 			)
 			-- create a set for faster traversal when checking which hostiles became out of debounce range
 			local fresh_hostiles = {}
 			for _, hostile in ipairs(fresh_hostile_list) do
 				-- filter out hostiles that are not visible
-				if CanPlayerSeeTarget(player, hostile) then
+				-- and beefalos not in heat
+				local beefalo_check_passed = true
+				if hostile:HasTag("beefalo") then
+					local mood = hostile.components.mood
+					local herdmember = hostile.components.herdmember
+					local herd = herdmember and herdmember:GetHerd()
+					local herd_mood = herd and herd.components.mood
+					beefalo_check_passed = mood and mood:IsInMood() or herd_mood and herd_mood:IsInMood()
+				end
+				if beefalo_check_passed and CanPlayerSeeTarget(player, hostile) then
 					fresh_hostiles[hostile.GUID] = hostile
 				end
 			end
