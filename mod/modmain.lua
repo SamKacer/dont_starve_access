@@ -3396,7 +3396,7 @@ do -- scan for hostiles
 				FOV_RANGE,
 				nil,
 				{ "FX", "INLIMBO" },
-				{ "hostile", "tallbird", "guard" }
+				{ "hostile", "tallbird", "guard", "werepig" }
 			)
 			-- create a set for faster traversal when checking which hostiles became out of debounce range
 			local fresh_hostiles = {}
