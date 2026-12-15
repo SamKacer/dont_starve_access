@@ -2390,7 +2390,7 @@ Controls.ToggleMap = function(self)
 	original_ToggleMap(self)
 	quarantined(function()
 		local world = GLOBAL.GetWorld()
-		if world.minimap.MiniMap:IsVisible() and not all_map_entities then
+		if world.minimap.MiniMap:IsVisible() then
 			local player = GLOBAL.GetPlayer()
 			local x, y, z = player.Transform:GetWorldPosition()
 			local ents = GLOBAL.TheSim:FindEntities(x, y, z, 1000, nil, { "INLIMBO", "FX" })
