@@ -2392,10 +2392,11 @@ Controls.ToggleMap = function(self)
 		local world = GLOBAL.GetWorld()
 		if world.minimap.MiniMap:IsVisible() and not all_map_entities then
 			local player = GLOBAL.GetPlayer()
-			local ents = GLOBAL.TheSim:FindEntities(0, 0, 0, 1000000, nil, { "INLIMBO", "FX" })
+			local x, y, z = player.Transform:GetWorldPosition()
+			local ents = GLOBAL.TheSim:FindEntities(x, y, z, 1000, nil, { "INLIMBO", "FX" })
 			local on_minimap = {}
 			local n = 1
-			for i = 0, #ents do
+			for i = 1, #ents do
 				local ent = ents[i]
 				if ent.MiniMapEntity then
 					-- check if on visited node
@@ -2404,7 +2405,7 @@ Controls.ToggleMap = function(self)
 					for idx, node in ipairs(world.topology.nodes) do
 						if GLOBAL.TheSim:WorldPointInPoly(x, z, node.poly) then
 							belongs_to_node = true
-							if player.dsa_visited_areas.visited_node_ids[idx] then
+							if world.dsa_visited_areas.visited_node_ids[idx] then
 								on_minimap[n] = ent
 								n = n + 1
 							end
@@ -2417,7 +2418,7 @@ Controls.ToggleMap = function(self)
 						local node_distsq = {}
 						local x1, _, y1 = ent.Transform:GetWorldPosition()
 						for idx, node in ipairs(world.topology.nodes) do
-							local x2, y2 = unpack(node.cent)
+							local x2, y2 = GLOBAL.unpack(node.cent)
 							node_distsq[idx] = { idx = idx, distsq = GLOBAL.distsq(x1, y1, x2, y2) }
 						end
 						table.sort(node_distsq, function(a, b)
@@ -2425,7 +2426,7 @@ Controls.ToggleMap = function(self)
 						end)
 						-- consider adding a range check
 						local closest_node = node_distsq[1].idx
-						if player.dsa_visited_areas.visited_node_ids[closest_node] then
+						if world.dsa_visited_areas.visited_node_ids[closest_node] then
 							on_minimap[n] = ent
 							n = n + 1
 						end
@@ -2701,30 +2702,63 @@ do
 			end
 		else
 			local category = scanner_categories[selected_category_index]
-			nearby_ents = GLOBAL.TheSim:FindEntities(
-				search_x,
-				search_y,
-				search_z,
-				VISIBLE_RANGE,
-				nil,
-				{ "INLIMBO", "player", "FX" },
-				category.must_have_one_of_tags
-			)
-			local filtered_ents = {}
-			for _, ent in ipairs(nearby_ents) do
-				if
-					(not category.filter or category.filter(ent))
-					and GetDisplayName(ent) ~= "MISSING NAME"
-					and CanPlayerSeeTarget(ent)
-				then
-					table.insert(filtered_ents, ent)
-				end
-			end
-			if #filtered_ents == 0 then
-				Speak("empty", interrupt_speech)
+			local world = GLOBAL.GetWorld()
+			if not world then
 				return
 			end
-			nearby_ents = filtered_ents
+
+			local function common_checks_pass(ent)
+				return (not category.filter or category.filter(ent)) and GetDisplayName(ent) ~= "MISSING NAME"
+			end
+			if world.minimap.MiniMap:IsVisible() and all_map_entities then
+				-- world map scanner
+				nearby_ents = all_map_entities
+				local filtered_ents = {}
+				for _, ent in ipairs(nearby_ents) do
+					if common_checks_pass(ent) then
+						local tag_check_passed = true
+						if category.must_have_one_of_tags then
+							tag_check_passed = false
+							for _, tag in ipairs(category.must_have_one_of_tags) do
+								if ent:HasTag(tag) then
+									tag_check_passed = true
+									break
+								end
+							end
+						end
+						if tag_check_passed then
+							table.insert(filtered_ents, ent)
+						end
+					end
+				end
+				nearby_ents = filtered_ents
+			else
+				-- local scanner
+				nearby_ents = GLOBAL.TheSim:FindEntities(
+					search_x,
+					search_y,
+					search_z,
+					VISIBLE_RANGE,
+					nil,
+					{ "INLIMBO", "player", "FX" },
+					category.must_have_one_of_tags
+				)
+				local filtered_ents = {}
+				for _, ent in ipairs(nearby_ents) do
+					if
+						(not category.filter or category.filter(ent))
+						and GetDisplayName(ent) ~= "MISSING NAME"
+						and CanPlayerSeeTarget(ent)
+					then
+						table.insert(filtered_ents, ent)
+					end
+				end
+				if #filtered_ents == 0 then
+					Speak("empty", interrupt_speech)
+					return
+				end
+				nearby_ents = filtered_ents
+			end
 		end
 		-- enrich with squared distance to the current scanner reference
 		for i, ent in ipairs(nearby_ents) do
