@@ -1208,6 +1208,15 @@ local function describe_heatrock_temp(inst, display_name)
 	return display_name
 end
 
+local function describe_boulder(inst, display_name)
+	if inst.prefab == "rock1" then
+		display_name = display_name .. ", flint vein"
+	elseif inst.prefab == "rock2" then
+		display_name = display_name .. ", gold vein"
+	end
+	return display_name
+end
+
 local function get_descriptive_name(inst)
 	local display_name = display_name_overrides[inst.prefab] or GetDisplayName(inst)
 	local trap = inst.components.trap
@@ -1257,11 +1266,7 @@ local function get_descriptive_name(inst)
 	if pickable and pickable:IsBarren() then
 		display_name = "barren " .. display_name
 	end
-	if inst.prefab == "rock1" then
-		display_name = display_name .. ", flint vein"
-	elseif inst.prefab == "rock2" then
-		display_name = display_name .. ", gold vein"
-	end
+	display_name = describe_boulder(inst, display_name)
 	local growth_stage_name = inst.components.growable and inst.components.growable:GetCurrentStageData().name
 	-- skip growth stage for burnt
 	if inst:HasTag("burnt") then
@@ -1611,6 +1616,30 @@ end
 -- if these prefabs wouldn't have names, then they wouldn't appear on the scanner
 GLOBAL.STRINGS.NAMES.SHADOWHAND = "shadow hand"
 GLOBAL.STRINGS.NAMES.CAVELIGHT = "cave light"
+
+local minimap_name_prefixes = {
+	pond = "frog",
+	pond_mos = "mosquito",
+	pond_cave = "cave",
+}
+
+-- minimap icons transmit less information than when the entities are on screen
+local function get_minimap_icon_name(inst)
+	local display_name = GetDisplayName(inst)
+	local prefix = minimap_name_prefixes[inst.prefab]
+	if prefix then
+		display_name = prefix .. " " .. display_name
+	end
+	if inst:HasTag("tree") then
+		if inst:HasTag("stump") then
+			display_name = display_name .. " stump"
+		elseif inst:HasTag("burnt") then
+			display_name = "burnt " .. display_name
+		end
+	end
+	display_name = describe_boulder(inst, display_name)
+	return display_name
+end
 
 do -- report controller target
 	local last_controller_target_line = nil
