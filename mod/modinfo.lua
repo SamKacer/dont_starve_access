@@ -1,7 +1,7 @@
 name = "Don't Starve Access"
 description = "Accessibility for blind and low vision players"
 author = "Sam Kacer"
-version = "0.2.1"
+version = "0.3.0"
 forumthread = ""
 
 api_version = 6
