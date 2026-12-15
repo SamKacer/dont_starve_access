@@ -14,6 +14,8 @@ banks:
           file: ../../Downloads/kenney_interface-sounds/Audio/select_005.ogg
         error:
           file: ../../Downloads/kenney_interface-sounds/Audio/error_006.ogg
+        bonk:
+          file: ../../Music/kenney-impact-sounds/Audio/impactPunch_heavy_001.ogg
 
 event_groups:
   scanner:
@@ -40,3 +42,9 @@ event_groups:
       sound: hostile
       bank: dont_starve_access
       category: HUD
+
+  player:
+    bonk:
+      sound: bonk
+      bank: dont_starve_access
+      category: player

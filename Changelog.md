@@ -1,6 +1,7 @@
 ### v0.3.0
 - Announce container name when moving inventory cursor
 - Alert about more hostile creatures: tallbirds, guard pigs, and many more
+- Play bonk sound when player character is stuck while moving
 
 ### v0.2.1
 - Report thermal stone temperature when in innventory as well

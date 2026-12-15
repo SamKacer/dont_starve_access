@@ -3566,3 +3566,21 @@ do -- reset to DSA defaults
 		end)
 	end)
 end
+
+do -- stuck moving alert
+	AddPlayerPostInit(function(player)
+		local last_position = player:GetPosition()
+		local was_moving = false
+		local THRESHOLD_DIST_SQ = 1
+		player:DoPeriodicTask(1, function()
+			local current_position = player:GetPosition()
+			local currently_moving = player.sg:HasStateTag("moving")
+			local dist_sq = current_position:DistSq(last_position)
+			if was_moving and currently_moving and dist_sq <= THRESHOLD_DIST_SQ then
+				player.SoundEmitter:PlaySound("dont_starve_access/player/bonk")
+			end
+			was_moving = currently_moving
+			last_position = current_position
+		end)
+	end)
+end
