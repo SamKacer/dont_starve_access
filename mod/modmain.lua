@@ -2469,6 +2469,13 @@ end
 
 -- scanner
 do
+	local function is_world_map_open()
+		local world = GLOBAL.GetWorld()
+		if not world then
+			return false
+		end
+		return world.minimap.MiniMap:IsVisible() and all_map_entities
+	end
 	local selected_ent -- the ent that the player cycled to with their scanner cursor
 	local mineral_prefabs = {
 		rocks = true,
@@ -2656,7 +2663,8 @@ do
 		elseif is_unexplored_category_selected() then
 			display_name = selected_ent.node.type
 		else
-			display_name = get_descriptive_name(selected_ent)
+			display_name = is_world_map_open() and get_minimap_icon_name(selected_ent)
+				or get_descriptive_name(selected_ent)
 		end
 		return display_name .. ", " .. distance_str
 	end
@@ -2731,15 +2739,10 @@ do
 			end
 		else
 			local category = scanner_categories[selected_category_index]
-			local world = GLOBAL.GetWorld()
-			if not world then
-				return
-			end
-
 			local function common_checks_pass(ent)
 				return (not category.filter or category.filter(ent)) and GetDisplayName(ent) ~= "MISSING NAME"
 			end
-			if world.minimap.MiniMap:IsVisible() and all_map_entities then
+			if is_world_map_open() then
 				-- world map scanner
 				nearby_ents = all_map_entities
 				local filtered_ents = {}
