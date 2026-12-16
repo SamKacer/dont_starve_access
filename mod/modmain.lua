@@ -1708,6 +1708,11 @@ end
 local GetAccessibilityPlacementCursorPosition = nil
 local GetScannerCursorPosition = nil
 
+local map_screen_open = false
+local function is_world_map_open()
+	return map_screen_open
+end
+
 do -- placement mode
 	-- The cursor position belongs to the placement session, not to an individual
 	-- placer entity. Keep it in world coordinates so it is independent of the player.
@@ -1908,6 +1913,9 @@ do -- placement mode
 
 	-- Home: return the placement cursor to the player's current world position.
 	AddHotkeyHandler(GLOBAL.KEY_HOME, function()
+		if is_world_map_open() then
+			return
+		end
 		if not placement_mode_active then
 			Speak("placement mode is not active")
 			return
@@ -1926,6 +1934,9 @@ do -- placement mode
 
 	-- End: move the placement cursor to the scanner's current target.
 	AddHotkeyHandler(GLOBAL.KEY_END, function()
+		if is_world_map_open() then
+			return
+		end
 		if not placement_mode_active then
 			Speak("placement mode is not active")
 			return
@@ -2462,11 +2473,6 @@ end
 
 -- scanner
 do
-	local map_screen_open = false
-	local function is_world_map_open()
-		return map_screen_open
-	end
-
 	local mineral_prefabs = {
 		rocks = true,
 		flint = true,
