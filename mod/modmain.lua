@@ -2620,14 +2620,14 @@ do
 			and (
 				is_bookmarks_category_selected()
 				or is_unexplored_category_selected()
-				or CanPlayerSeeTarget(selected_ent) and not selected_ent:HasTag("INLIMBO")
+				or (is_world_map_open() or CanPlayerSeeTarget(selected_ent)) and not selected_ent:HasTag("INLIMBO")
 			)
 	end
 
 	-- Read-only interface for placement mode. Return nil when there is no
 	-- selected scanner target or when its target has no world coordinates.
 	GetScannerCursorPosition = function()
-		if not is_scanner_cursor_valid() then
+		if not is_scanner_cursor_valid() or is_world_map_open() then
 			return nil
 		end
 		return get_cursor_coords()
@@ -2970,7 +2970,7 @@ do
 
 		-- use item on scanner cursor
 		if IsCtrlDown() then
-			if is_bookmarks_category_selected() or is_unexplored_category_selected() then
+			if is_bookmarks_category_selected() or is_unexplored_category_selected() or is_world_map_open() then
 				return
 			end
 			local pc = GLOBAL.GetPlayer().components.playercontroller
@@ -2997,7 +2997,7 @@ do
 
 	-- hotkey to interact with scanner cursor (left mouse click)
 	AddHotkeyHandler(GLOBAL.KEY_O, function()
-		if not is_scanner_cursor_valid() then
+		if not is_scanner_cursor_valid() or is_world_map_open() then
 			return
 		end
 
