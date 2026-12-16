@@ -2550,6 +2550,10 @@ do
 
 	local world_scanner_categories = {
 		everything_category,
+		{
+			name = "trees",
+			must_have_one_of_tags = { "tree" },
+		},
 		structures_category,
 		trapping_category,
 		minerals_category,
