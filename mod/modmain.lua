@@ -2573,8 +2573,8 @@ do
 			-- this is the category selected by the main scanner key
 			navigated_category_index = 1,
 		}
+		Speak("opening world map")
 		compute_visible_world_map_entities()
-		Speak("world map open")
 
 		-- swap back scanner state when map screen is popped
 		local OnDestroy = self.OnDestroy
@@ -2585,7 +2585,6 @@ do
 			quarantined(function()
 				map_screen_open = false
 				scanner_state = saved_local_scanner_state
-				Speak("world map closed")
 			end)
 		end
 	end)
