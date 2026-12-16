@@ -2476,7 +2476,7 @@ do
 		end
 		return world.minimap.MiniMap:IsVisible() and all_map_entities
 	end
-	local selected_ent -- the ent that the player cycled to with their scanner cursor
+
 	local mineral_prefabs = {
 		rocks = true,
 		flint = true,
@@ -2506,7 +2506,7 @@ do
 		stalagmite = true,
 	}
 
-	local scanner_categories = {
+	local local_scanner_categories = {
 		{ name = "everything" },
 		{
 			name = "pickable",
@@ -2553,21 +2553,24 @@ do
 			end,
 		},
 	}
-	local selected_category_index = 1
-	-- this is the category selected by the main scanner key
-	local navigated_category_index = 1
+	local scanner_state = {
+		categories = local_scanner_categories,
+		selected_category_index = 1,
+		-- this is the category selected by the main scanner key
+		navigated_category_index = 1,
+	}
 
 	-- bookmarks and unexplored are the last categories and don't contain game entities
 	local NUM_SPECIAL_CATEGORIES = 2
 	local function is_bookmarks_category_selected()
-		return selected_category_index == #scanner_categories + 1
+		return scanner_state.selected_category_index == #scanner_state.categories + 1
 	end
 	local function is_unexplored_category_selected()
-		return selected_category_index == #scanner_categories + 2
+		return scanner_state.selected_category_index == #scanner_state.categories + 2
 	end
 
 	local function get_cursor_coords(ent)
-		local ent = ent or selected_ent
+		local ent = ent or scanner_state.selected_ent
 		if is_bookmarks_category_selected() then
 			return ent.x, ent.y, ent.z
 		elseif is_unexplored_category_selected() then
@@ -2579,6 +2582,7 @@ do
 	end
 
 	local function is_scanner_cursor_valid()
+		local selected_ent = scanner_state.selected_ent
 		return selected_ent
 			and (
 				is_bookmarks_category_selected()
@@ -2652,6 +2656,7 @@ do
 	end
 
 	local function format_selected_ent_string(distsq)
+		local selected_ent = scanner_state.selected_ent
 		local distance = math.floor(math.sqrt(distsq))
 		local distance_str = distance == 0 and "here"
 			or get_direction_from_reference_to_selected_ent()
@@ -2680,6 +2685,7 @@ do
 		sound_entity.entity:SetCanSleep(false)
 
 		PlayScannerPing = function()
+			local selected_ent = scanner_state.selected_ent
 			if not selected_ent then
 				return
 			end
@@ -2694,7 +2700,7 @@ do
 		elseif is_unexplored_category_selected() then
 			Speak("unexplored")
 		else
-			Speak(tostring(scanner_categories[selected_category_index].name))
+			Speak(tostring(scanner_state.categories[scanner_state.selected_category_index].name))
 		end
 	end
 	local function cycle_scanner_cursor(interrupt_speech)
@@ -2738,6 +2744,8 @@ do
 				end
 			end
 		else
+			local scanner_categories = scanner_state.categories
+			local selected_category_index = scanner_state.selected_category_index
 			local category = scanner_categories[selected_category_index]
 			local function common_checks_pass(ent)
 				return (not category.filter or category.filter(ent)) and GetDisplayName(ent) ~= "MISSING NAME"
@@ -2805,17 +2813,17 @@ do
 		-- compute next selected ent
 		-- for now, no wrapping around
 		local idx
-		if not selected_ent then
+		if not scanner_state.selected_ent then
 			idx = 1
 		else
 			for i, ent_table in ipairs(nearby_ents) do
 				local ent = ent_table.ent
 				if
-					is_bookmarks_category_selected() and ent.id == selected_ent.id
-					or is_unexplored_category_selected() and ent.idx == selected_ent.idx
+					is_bookmarks_category_selected() and ent.id == scanner_state.selected_ent.id
+					or is_unexplored_category_selected() and ent.idx == scanner_state.selected_ent.idx
 					or not is_bookmarks_category_selected()
 						and not is_unexplored_category_selected()
-						and ent.GUID == selected_ent.GUID
+						and ent.GUID == scanner_state.selected_ent.GUID
 				then
 					if IsShiftDown() then
 						idx = math.max(i - 1, 1)
@@ -2830,7 +2838,7 @@ do
 			end
 		end
 		if idx and nearby_ents[idx] then
-			selected_ent = nearby_ents[idx].ent
+			scanner_state.selected_ent = nearby_ents[idx].ent
 			Speak(
 				format_selected_ent_string(nearby_ents[idx].distsq)
 					.. ", "
@@ -2853,22 +2861,24 @@ do
 		if IsCtrlDown() then
 			if IsShiftDown() then
 				-- previous category index
-				selected_category_index = (
-					(selected_category_index - 2) % (#scanner_categories + NUM_SPECIAL_CATEGORIES)
+				scanner_state.selected_category_index = (
+					(scanner_state.selected_category_index - 2) % (#scanner_state.categories + NUM_SPECIAL_CATEGORIES)
 				) + 1
 			else
 				-- next category index
-				selected_category_index = (selected_category_index % (#scanner_categories + NUM_SPECIAL_CATEGORIES)) + 1
+				scanner_state.selected_category_index = (
+					scanner_state.selected_category_index % (#scanner_state.categories + NUM_SPECIAL_CATEGORIES)
+				) + 1
 			end
-			navigated_category_index = selected_category_index
-			selected_ent = nil
+			scanner_state.navigated_category_index = scanner_state.selected_category_index
+			scanner_state.selected_ent = nil
 			speak_scanner_category()
 			speaking_category_name = true
 		else
 			-- restore navigated category
-			if selected_category_index ~= navigated_category_index then
-				selected_category_index = navigated_category_index
-				selected_ent = nil
+			if scanner_state.selected_category_index ~= scanner_state.navigated_category_index then
+				scanner_state.selected_category_index = scanner_state.navigated_category_index
+				scanner_state.selected_ent = nil
 				speak_scanner_category()
 				speaking_category_name = true
 			end
@@ -2880,8 +2890,8 @@ do
 	local KEY_SEMICOLON = 59
 	-- shortcuts for some categories
 	for _, spec in ipairs({
-		{ key = GLOBAL.KEY_B, category_index = #scanner_categories + 1 }, -- bookmarks
-		{ key = GLOBAL.KEY_L, category_index = #scanner_categories + 2 }, -- unexplored
+		{ key = GLOBAL.KEY_B, category_index = #scanner_state.categories + 1 }, -- bookmarks
+		{ key = GLOBAL.KEY_L, category_index = #scanner_state.categories + 2 }, -- unexplored
 		{ key = GLOBAL.KEY_P, category_index = 2 }, -- pickable
 		{ key = GLOBAL.KEY_N, category_index = 3 }, -- creatures
 		{ key = KEY_SEMICOLON, category_index = 4 }, -- structures
@@ -2890,9 +2900,9 @@ do
 			if not GLOBAL.InGamePlay() then
 				return
 			end
-			if selected_category_index ~= spec.category_index then
-				selected_category_index = spec.category_index
-				selected_ent = nil
+			if scanner_state.selected_category_index ~= spec.category_index then
+				scanner_state.selected_category_index = spec.category_index
+				scanner_state.selected_ent = nil
 			end
 			cycle_scanner_cursor(true)
 		end)
@@ -2902,6 +2912,8 @@ do
 		if not is_scanner_cursor_valid() then
 			return
 		end
+
+		local selected_ent = scanner_state.selected_ent
 
 		if IsShiftDown() then
 			--  no action bound yet
@@ -2940,6 +2952,8 @@ do
 		if not is_scanner_cursor_valid() then
 			return
 		end
+
+		local selected_ent = scanner_state.selected_ent
 		local player = GLOBAL.GetPlayer()
 		if not player then
 			return
