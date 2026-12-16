@@ -2496,8 +2496,25 @@ do
 		stalagmite = true,
 	}
 
+	local everything_category = { name = "everything" }
+	local minerals_category = {
+		name = "minerals",
+		filter = function(inst)
+			return mineral_prefabs[inst.prefab] ~= nil
+		end,
+	}
+	local structures_category = {
+		name = "structures",
+		must_have_one_of_tags = { "structure" },
+	}
+	local trapping_category = {
+		name = "trapping",
+		filter = function(inst)
+			return inst.prefab == "rabbithole" or inst:HasTag("trap")
+		end,
+	}
 	local local_scanner_categories = {
-		{ name = "everything" },
+		everything_category,
 		{
 			name = "pickable",
 			filter = function(inst)
@@ -2519,22 +2536,9 @@ do
 				"shadowhand",
 			},
 		},
-		{
-			name = "structures",
-			must_have_one_of_tags = { "structure" },
-		},
-		{
-			name = "trapping",
-			filter = function(inst)
-				return inst.prefab == "rabbithole" or inst:HasTag("trap")
-			end,
-		},
-		{
-			name = "minerals",
-			filter = function(inst)
-				return mineral_prefabs[inst.prefab] ~= nil
-			end,
-		},
+		structures_category,
+		trapping_category,
+		minerals_category,
 		{
 			name = "lights",
 			filter = function(inst)
@@ -2542,6 +2546,13 @@ do
 					or inst.components.burnable and inst.components.burnable.burning
 			end,
 		},
+	}
+
+	local world_scanner_categories = {
+		everything_category,
+		structures_category,
+		trapping_category,
+		minerals_category,
 	}
 	local scanner_state = {
 		categories = local_scanner_categories,
@@ -2557,7 +2568,7 @@ do
 		map_screen_open = true
 		saved_local_scanner_state = scanner_state
 		scanner_state = {
-			categories = local_scanner_categories,
+			categories = world_scanner_categories,
 			selected_category_index = 1,
 			-- this is the category selected by the main scanner key
 			navigated_category_index = 1,
