@@ -2923,18 +2923,33 @@ do
 	local KEY_SEMICOLON = 59
 	-- shortcuts for some categories
 	for _, spec in ipairs({
-		{ key = GLOBAL.KEY_B, category_index = #scanner_state.categories + 1 }, -- bookmarks
-		{ key = GLOBAL.KEY_L, category_index = #scanner_state.categories + 2 }, -- unexplored
+		{
+			key = GLOBAL.KEY_B,
+			category_index = #local_scanner_categories + 1,
+			world_scanner_index = #world_scanner_categories + 1,
+		}, -- bookmarks
+		{
+			key = GLOBAL.KEY_L,
+			category_index = #local_scanner_categories + 2,
+			world_scanner_index = #world_scanner_categories + 2,
+		}, -- unexplored
 		{ key = GLOBAL.KEY_P, category_index = 2 }, -- pickable
 		{ key = GLOBAL.KEY_N, category_index = 3 }, -- creatures
-		{ key = KEY_SEMICOLON, category_index = 4 }, -- structures
+		{ key = KEY_SEMICOLON, category_index = 4, world_scanner_index = 3 }, -- structures
 	}) do
 		AddHotkeyHandler(spec.key, function()
 			if not GLOBAL.InGamePlay() then
 				return
 			end
-			if scanner_state.selected_category_index ~= spec.category_index then
-				scanner_state.selected_category_index = spec.category_index
+
+			local category_index = is_world_map_open() and spec.world_scanner_index
+				or not is_world_map_open() and spec.category_index
+			if not category_index then
+				return
+			end
+
+			if scanner_state.selected_category_index ~= category_index then
+				scanner_state.selected_category_index = category_index
 				scanner_state.selected_ent = nil
 			end
 			cycle_scanner_cursor(true)
