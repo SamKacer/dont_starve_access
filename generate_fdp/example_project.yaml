@@ -26,14 +26,17 @@ event_groups:
     click:
       bank: interface
       sound: confirm
+      mode: 2d
       category: HUD
     cancel:
       bank: interface
       sound: cancel
+      mode: 2d
       category: HUD
 
   character:
     footsteps:
       bank: character
       sound: footsteps
+      mode: 3d
       category: movement

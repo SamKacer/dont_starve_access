@@ -66,15 +66,18 @@ event_groups:
     click:
       bank: interface
       sound: confirm
+      mode: 2d
       category: HUD
     footsteps:
       bank: interface
       sound: footsteps
+      mode: 3d
       category: movement
   character:
     hurt:
       bank: character
       sound: grunt
+      mode: 3d
       category: player
 ```
 
@@ -99,6 +102,8 @@ event_groups:
 - Every declared Sound Definition must be used by at least one event.
 - Event names must be unique within their event group. They may be reused in
   other groups.
+- Every event must specify `mode`, exactly `2d` or `3d`. There is no default:
+  `2d` generates an FMOD `x_2d` event and `3d` generates an FMOD `x_3d` event.
 - Each event may optionally specify `category`, using a Lua variable name from
   Don't Starve's `mixes.lua`: `amb`, `cloud`, `music`, `voice`, `movement`,
   `creature`, `player`, `HUD`, `sfx`, `slurp`, `twister`, `mute`, or `shadow`.
@@ -109,7 +114,7 @@ event_groups:
   `player` (`set_sfx/player`).
 - Names cannot contain `/` or `\\`.
 - Duplicate YAML mapping keys are rejected.
-- Unknown YAML fields are rejected, including `volume`, `pitch`, and looping
+- Unknown YAML fields are rejected, including `parameterized`, `volume`, `pitch`, and looping
   fields, which are not part of the current schema.
 
 ## Path handling

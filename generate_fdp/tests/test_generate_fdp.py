@@ -47,13 +47,16 @@ event_groups:
     click_event:
       bank: interface
       sound: click
+      mode: 2d
     tap_event:
       bank: interface
       sound: tap
+      mode: 3d
   ambience:
     other_event:
       bank: world
       sound: other
+      mode: 3d
 """
 
 
@@ -75,6 +78,49 @@ def test_valid_nested_schema_parses_and_resolves_paths(project_dir: Path) -> Non
     assert config["sounds"]["click"]["files"] == [(project_dir / "audio/click.ogg").resolve()]
     assert config["sounds"]["tap"]["play_mode"] == "sequential"
     assert config["build_directory"] == "build"
+
+
+@pytest.mark.parametrize(("event_name", "expected_mode"), [("click_event", "x_2d"), ("tap_event", "x_3d"), ("other_event", "x_3d")])
+def test_event_mode_is_written_to_fdp(project_dir: Path, tmp_path: Path, event_name: str, expected_mode: str) -> None:
+    config = config_for(project_dir)
+    output = tmp_path / "modes.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+    generated = next(
+        item for item in root.findall("eventgroup/simpleevent")
+        if item.findtext("event/name") == event_name
+    )
+    assert generated.findtext("event/mode") == expected_mode
+
+
+@pytest.mark.parametrize(
+    ("bad_mode", "message"),
+    [
+        ("2D", "unsupported value"),
+        ("3D", "unsupported value"),
+        ("3d ", "leading or trailing whitespace"),
+        (" 2d", "leading or trailing whitespace"),
+        ("stereo", "unsupported value"),
+        ("", "expected a non-empty string"),
+        ("2d3d", "unsupported value"),
+    ],
+)
+def test_invalid_event_mode_is_rejected(project_dir: Path, bad_mode: str, message: str) -> None:
+    content = valid_yaml().replace("      mode: 2d", f"      mode: '{bad_mode}'", 1)
+    with pytest.raises(generator.ConfigError, match=re.escape(message)):
+        config_for(project_dir, content)
+
+
+def test_missing_event_mode_is_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("      mode: 2d\n", "", 1)
+    with pytest.raises(generator.ConfigError, match=r"missing required key\(s\): mode"):
+        config_for(project_dir, content)
+
+
+def test_non_string_event_mode_is_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("      mode: 2d", "      mode: true", 1)
+    with pytest.raises(generator.ConfigError, match="expected a non-empty string"):
+        config_for(project_dir, content)
 
 
 def test_single_file_defaults_to_randomnorepeat(project_dir: Path) -> None:
@@ -167,7 +213,7 @@ def test_old_top_level_sounds_field_rejected(project_dir: Path) -> None:
         (lambda s: s.replace("bank: interface", "bank: missing", 1), "undefined bank"),
         (lambda s: s.replace("sound: click", "sound: missing", 1), "undefined sound"),
         (lambda s: s.replace("bank: interface\n      sound: click", "bank: world\n      sound: click", 1), "belongs to bank"),
-        (lambda s: s.replace("      sound: other\n", "      sound: other\n      extra: true\n", 1), "unsupported key"),
+        (lambda s: s.replace("      sound: other\n      mode: 3d\n", "      sound: other\n      mode: 3d\n      extra: true\n", 1), "unsupported key"),
     ],
 )
 def test_event_and_root_validation(project_dir: Path, change, message: str) -> None:
@@ -404,6 +450,19 @@ def test_cli_returns_validation_exit_code(project_dir: Path) -> None:
     )
     assert result.returncode == 2
     assert "unsupported value" in result.stderr
+    assert not (project_dir / "test_project.fdp").exists()
+
+
+def test_cli_missing_mode_does_not_create_output(project_dir: Path) -> None:
+    yaml_path = write_yaml(project_dir, valid_yaml().replace("      mode: 2d\n", "", 1))
+    result = subprocess.run(
+        [sys.executable, str(PROJECT_ROOT / "generate_fdp.py"), str(yaml_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert "missing required key(s): mode" in result.stderr
     assert not (project_dir / "test_project.fdp").exists()
 
 

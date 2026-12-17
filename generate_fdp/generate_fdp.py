@@ -35,6 +35,7 @@ except ImportError:
 TEMPLATE_PATH = Path(__file__).with_name("fmod_template.fdp")
 SUPPORTED_EXTENSIONS = {".ogg", ".wav"}
 PLAY_MODES = {"random", "randomnorepeat", "sequential", "shuffle"}
+EVENT_MODES = {"2d": "x_2d", "3d": "x_3d"}
 SOUNDDEF_FOLDER = "__simpleevent_sounddef__"
 
 # Lua variable names from Don't Starve's mixes.lua mapped to their FMOD
@@ -259,7 +260,18 @@ def load_and_validate(yaml_path: Path) -> dict:
             event_name = check_name(raw_event_name, f"{group_where} event key")
             event_where = f"{group_where}.{event_name}"
             event = require_mapping(raw_event, event_where)
-            require_exact_keys(event, {"bank", "sound", "category"}, {"bank", "sound"}, event_where)
+            require_exact_keys(
+                event,
+                {"bank", "sound", "category", "mode"},
+                {"bank", "sound", "mode"},
+                event_where,
+            )
+            mode = require_string(event["mode"], f"{event_where}.mode")
+            if mode not in EVENT_MODES:
+                fail(
+                    f"{event_where}.mode",
+                    f"unsupported value {mode!r}; choose exactly `2d` or `3d`",
+                )
             bank_name = require_string(event["bank"], f"{event_where}.bank")
             sound_name = require_string(event["sound"], f"{event_where}.sound")
             if bank_name not in banks:
@@ -284,6 +296,7 @@ def load_and_validate(yaml_path: Path) -> dict:
                 "bank": bank_name,
                 "sound": sound_name,
                 "category": category,
+                "mode": mode,
             })
         event_groups[group_name] = events
 
@@ -441,6 +454,7 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
                 raise RuntimeError("FMOD simple event template lost its event element")
             set_text(event, "name", event_data["name"])
             set_text(event, "category", SOUND_CATEGORIES[event_data["category"]])
+            set_text(event, "mode", EVENT_MODES[event_data["mode"]])
             sound = event.find("layer/sound")
             if sound is None:
                 raise RuntimeError("FMOD event template lost its sound layer")

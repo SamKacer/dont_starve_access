@@ -23,28 +23,34 @@ event_groups:
       bank: dont_starve_access
       sound: ping
       category: HUD
+      mode: 3d
   interface:
     pause:
       bank: dont_starve_access
       sound: pause
       category: HUD
+      mode: 2d
     unpause:
       bank: dont_starve_access
       sound: unpause
       category: HUD
+      mode: 2d
     error:
       bank: dont_starve_access
       sound: error
       category: HUD
+      mode: 2d
 
   alerts:
     hostile:
       sound: hostile
       bank: dont_starve_access
       category: HUD
+      mode: 2d
 
   player:
     bonk:
       sound: bonk
       bank: dont_starve_access
       category: player
+      mode: 2d
