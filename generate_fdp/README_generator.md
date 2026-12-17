@@ -67,7 +67,7 @@ event_groups:
       bank: interface
       sound: confirm
       mode: 2d
-      parameterized: true  # optional; adds a pan parameter to 2D events
+      parameterized: true  # optional; adds pan (2D) and pitch parameters
       category: HUD
     footsteps:
       bank: interface
@@ -106,13 +106,26 @@ event_groups:
 - Every event must specify `mode`, exactly `2d` or `3d`. There is no default:
   `2d` generates an FMOD `x_2d` event and `3d` generates an FMOD `x_3d` event.
 - Each event may optionally specify `parameterized`, a YAML boolean that defaults
-  to `false`. When `true` on a 2D event, the generator adds a `pan` event
-  parameter with range -1 to +1 (0 = centre) and a Pan property-automation
-  envelope. The envelope output is inverted to compensate for the reversed
-  direction observed in the user's DST/FMOD runtime test: -1 maps left and
-  +1 maps right. A parameterized 3D event does not get a manual pan parameter because
-  its panning is positional. The `parameterized` flag is reserved for adding
-  further event parameters in subsequent implementation phases.
+  to `false`. When `true`, the generator adds a `pitch` parameter with range
+  -12 to +12 semitones (0 = neutral) and a Pitch Shifter DSP automation envelope.
+  Parameterized 2D events also get a `pan` parameter with range -1 to +1
+  (0 = centre) and a Pan property-automation envelope. Parameterized 3D events
+  do not get a manual pan parameter because their panning is positional.
+- Pitch Shifter XML is experimental until the generated project has been opened,
+  saved, reopened and built in FMOD Designer 4.44.7. The generator automates
+  the Pitch Shifter's Pitch property (DSP parameter index 0); FFT size and
+  Max Channels are left at the DSP defaults to avoid relying on unverified
+  parameter-index serialization.
+- The `pitch` parameter is mapped to the Pitch Shifter ratio using
+  `2^(semitones / 12)`. The generated envelope contains one point per semitone
+  from -12 through +12. Its output is normalized across the DSP ratio range
+  0.5 to 2.0. The sample duration should therefore remain approximately
+  unchanged, subject to confirming the effect is correctly serialized and built.
+- FMOD event parameters initialize to their minimum when no value is supplied
+  (observed with the `pan` parameter). Therefore, explicitly set `pitch: 0`
+  when starting a parameterized sound. For 2D sounds, also set `pan: 0` if
+  centred playback is desired. Use DST `PlaySoundWithParams` to supply these
+  values at playback start; use `SetParameter` for subsequent changes.
 - Each event may optionally specify `category`, using a Lua variable name from
   Don't Starve's `mixes.lua`: `amb`, `cloud`, `music`, `voice`, `movement`,
   `creature`, `player`, `HUD`, `sfx`, `slurp`, `twister`, `mute`, or `shadow`.
@@ -125,6 +138,27 @@ event_groups:
 - Duplicate YAML mapping keys are rejected.
 - Unknown YAML fields are rejected, including `volume`, `pitch`, and looping
   fields, which are not part of the current schema.
+
+## Runtime parameter example
+
+A parameterized 2D event exposes `pan` and `pitch`; a parameterized 3D event
+exposes `pitch` only. Pitch values are semitones, not ratios:
+
+```lua
+-- Start centred at the original pitch.
+inst.SoundEmitter:PlaySoundWithParams(
+    "my_mod/sfx/loop",
+    { pan = 0, pitch = 0 }
+)
+
+-- Alternatively, use a named instance for later parameter changes.
+inst.SoundEmitter:PlaySound("my_mod/sfx/loop", "loop")
+inst.SoundEmitter:SetParameter("loop", "pitch", 4) -- +4 semitones
+```
+
+Supply `pitch = 0` at playback start when neutral pitch is required. If the
+parameter is omitted, FMOD initializes it to its minimum (-12). For a 2D event,
+the same applies to `pan`; supply `pan = 0` for centre.
 
 ## Path handling
 

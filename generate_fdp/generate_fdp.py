@@ -361,13 +361,19 @@ def format_xml(root: ET.Element) -> bytes:
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def make_parameter(name: str, minimum: str, maximum: str, spacing: str = "0.1") -> ET.Element:
+def make_parameter(
+    name: str,
+    minimum: str,
+    maximum: str,
+    spacing: str = "0.1",
+    primary: str = "1",
+) -> ET.Element:
     """Build a Designer event parameter using the GOF2 parameter schema."""
     parameter = ET.Element("parameter")
     fields = (
         ("name", name),
         ("guid", guid()),
-        ("primary", "1"),
+        ("primary", primary),
         ("loopmode", "0"),
         ("rangeunits", None),
         ("rangemin", minimum),
@@ -426,6 +432,88 @@ def make_pan_envelope(layer: ET.Element) -> ET.Element:
     return envelope
 
 
+def make_pitch_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
+    """Build an experimental Pitch Shifter envelope controlled in semitones."""
+    envelope = ET.Element("envelope")
+    fields = (
+        ("name", envelope_name),
+        ("dsp_name", "FMOD Pitch Shifter"),
+        ("dsp_paramindex", "0"),
+        ("colour", "#ff00ff"),
+    )
+    for tag, value in fields:
+        ET.SubElement(envelope, tag).text = value
+
+    # Semitone s maps to ratio 2^(s/12). The Pitch Shifter DSP's ratio range
+    # [0.5, 2.0] is normalized to [0, 1] for the Designer automation envelope.
+    # One point per semitone approximates the exponential curve with <0.05%
+    # maximum relative error between adjacent points.
+    for semitone in range(-12, 13):
+        position = (semitone + 12) / 24
+        ratio = 2 ** (semitone / 12)
+        normalized_ratio = (ratio - 0.5) / 1.5
+        ET.SubElement(
+            envelope, "point"
+        ).text = f"{position:.6f},{normalized_ratio:.9f},0,1"
+
+    ET.SubElement(envelope, "parametername").text = "pitch"
+    ET.SubElement(envelope, "controlparameter").text = "pitch"
+
+    for platform_node in layer:
+        if platform_node.tag.startswith("_") and platform_node.tag.endswith("_enable"):
+            ET.SubElement(envelope, platform_node.tag).text = platform_node.text or "1"
+
+    for tag, value in (
+        ("mute", "0"),
+        ("visible", "1"),
+        ("hidden", "0"),
+        ("fromtemplate", "No"),
+        ("mappingmethod", "0"),
+        ("flags", "0"),
+        ("exflags", "0"),
+    ):
+        ET.SubElement(envelope, tag).text = value
+    return envelope
+
+
+def insert_event_parameter(event: ET.Element, parameter: ET.Element) -> None:
+    """Insert a parameter after the event's layers and existing parameters."""
+    candidates = event.findall("layer") + event.findall("parameter")
+    if not candidates:
+        raise RuntimeError("FMOD event template has no layer for event parameters")
+    insert_at = max(list(event).index(item) for item in candidates) + 1
+    event.insert(insert_at, parameter)
+
+
+def insert_layer_envelope(layer: ET.Element, envelope: ET.Element) -> None:
+    """Insert an automation envelope after the sound and existing envelopes."""
+    sound = layer.find("sound")
+    if sound is None:
+        raise RuntimeError("FMOD event layer has no sound element")
+    existing = layer.findall("envelope")
+    anchor = existing[-1] if existing else sound
+    layer.insert(list(layer).index(anchor) + 1, envelope)
+
+
+def add_pitch_parameter(event: ET.Element) -> None:
+    """Add the semitone pitch parameter and its Pitch Shifter automation."""
+    layer = event.find("layer")
+    if layer is None:
+        raise RuntimeError("FMOD event template has no layer for Pitch Shifter automation")
+
+    has_pan = any(p.findtext("name") == "pan" for p in event.findall("parameter"))
+    parameter = make_parameter(
+        "pitch", "-12", "12", spacing="1", primary="0" if has_pan else "1"
+    )
+    insert_event_parameter(event, parameter)
+    set_text(event, "parameter_nextid", str(len(event.findall("parameter"))))
+
+    envelope_count = len(layer.findall("envelope"))
+    envelope = make_pitch_envelope(layer, f"env{envelope_count:03d}")
+    insert_layer_envelope(layer, envelope)
+    set_text(layer, "envelope_nextid", str(envelope_count + 1))
+
+
 def add_pan_parameter(event: ET.Element) -> None:
     """Add the pan parameter and its layer-level Pan automation."""
     layer = event.find("layer")
@@ -433,19 +521,14 @@ def add_pan_parameter(event: ET.Element) -> None:
         raise RuntimeError("FMOD event template has no layer for Pan automation")
 
     parameter = make_parameter("pan", "-1", "1")
-    layers = event.findall("layer")
-    event_children = list(event)
-    insert_at = max(event_children.index(item) for item in layers) + 1
-    event.insert(insert_at, parameter)
-    set_text(event, "parameter_nextid", "1")
+    insert_event_parameter(event, parameter)
+    set_text(event, "parameter_nextid", str(len(event.findall("parameter"))))
 
-    set_text(layer, "envelope_nextid", "1")
+    envelope_count = len(layer.findall("envelope"))
     envelope = make_pan_envelope(layer)
-    sound = layer.find("sound")
-    if sound is None:
-        raise RuntimeError("FMOD event layer has no sound element")
-    layer_children = list(layer)
-    layer.insert(layer_children.index(sound) + 1, envelope)
+    set_text(envelope, "name", f"env{envelope_count:03d}")
+    insert_layer_envelope(layer, envelope)
+    set_text(layer, "envelope_nextid", str(envelope_count + 1))
 
 
 def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
@@ -549,8 +632,10 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
             set_text(event, "name", event_data["name"])
             set_text(event, "category", SOUND_CATEGORIES[event_data["category"]])
             set_text(event, "mode", EVENT_MODES[event_data["mode"]])
-            if event_data["parameterized"] and event_data["mode"] == "2d":
-                add_pan_parameter(event)
+            if event_data["parameterized"]:
+                if event_data["mode"] == "2d":
+                    add_pan_parameter(event)
+                add_pitch_parameter(event)
             sound = event.find("layer/sound")
             if sound is None:
                 raise RuntimeError("FMOD event template lost its sound layer")
