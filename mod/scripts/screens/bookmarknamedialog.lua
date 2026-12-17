@@ -77,7 +77,7 @@ function BookmarkNameDialog:OnControl(control, down)
 	end
 
 	if control == CONTROL_CANCEL then
-		if down then
+		if not down then
 			self:Cancel()
 		end
 		return true

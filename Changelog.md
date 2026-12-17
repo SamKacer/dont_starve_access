@@ -1,5 +1,6 @@
 ### v0.4.0
 - Add world map scanner (check readme for details)
+- Fix pressing Esc on bookmarks manager opening pause menu
 
 ### v0.3.0
 - Announce container name when moving inventory cursor

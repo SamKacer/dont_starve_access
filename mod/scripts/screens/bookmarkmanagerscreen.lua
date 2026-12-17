@@ -380,7 +380,7 @@ function BookmarkManager:OnControl(control, down)
 		return true
 	end
 
-	if down and control == CONTROL_CANCEL then
+	if not down and control == CONTROL_CANCEL then
 		if self.name_dialog ~= nil then
 			self:CloseNameDialog()
 		elseif self.delete_dialog ~= nil then
