@@ -27,6 +27,7 @@ event_groups:
       bank: interface
       sound: confirm
       mode: 2d
+      parameterized: true
       category: HUD
     cancel:
       bank: interface

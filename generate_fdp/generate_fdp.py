@@ -262,7 +262,7 @@ def load_and_validate(yaml_path: Path) -> dict:
             event = require_mapping(raw_event, event_where)
             require_exact_keys(
                 event,
-                {"bank", "sound", "category", "mode"},
+                {"bank", "sound", "category", "mode", "parameterized"},
                 {"bank", "sound", "mode"},
                 event_where,
             )
@@ -271,6 +271,12 @@ def load_and_validate(yaml_path: Path) -> dict:
                 fail(
                     f"{event_where}.mode",
                     f"unsupported value {mode!r}; choose exactly `2d` or `3d`",
+                )
+            parameterized = event.get("parameterized", False)
+            if type(parameterized) is not bool:
+                fail(
+                    f"{event_where}.parameterized",
+                    "expected a boolean (`true` or `false`)",
                 )
             bank_name = require_string(event["bank"], f"{event_where}.bank")
             sound_name = require_string(event["sound"], f"{event_where}.sound")
@@ -297,6 +303,7 @@ def load_and_validate(yaml_path: Path) -> dict:
                 "sound": sound_name,
                 "category": category,
                 "mode": mode,
+                "parameterized": parameterized,
             })
         event_groups[group_name] = events
 
@@ -352,6 +359,93 @@ def format_xml(root: ET.Element) -> bytes:
     tree = ET.ElementTree(root)
     ET.indent(tree, space="  ")
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+
+def make_parameter(name: str, minimum: str, maximum: str, spacing: str = "0.1") -> ET.Element:
+    """Build a Designer event parameter using the GOF2 parameter schema."""
+    parameter = ET.Element("parameter")
+    fields = (
+        ("name", name),
+        ("guid", guid()),
+        ("primary", "1"),
+        ("loopmode", "0"),
+        ("rangeunits", None),
+        ("rangemin", minimum),
+        ("rangemax", maximum),
+        ("rangespacing", spacing),
+        ("keyoffonsilence", "0"),
+        ("velocity", "0"),
+        ("seekspeed", "0"),
+    )
+    for tag, value in fields:
+        node = ET.SubElement(parameter, tag)
+        if value is not None:
+            node.text = value
+    return parameter
+
+
+def make_pan_envelope(layer: ET.Element) -> ET.Element:
+    """Build a centred, linear Pan property-automation envelope."""
+    envelope = ET.Element("envelope")
+    fields = (
+        ("name", "env000"),
+        ("dsp_name", "Pan"),
+        ("dsp_paramindex", "0"),
+        ("colour", "#0000ff"),
+    )
+    for tag, value in fields:
+        ET.SubElement(envelope, tag).text = value
+
+    # The first coordinate is the normalized parameter position (0..1),
+    # corresponding to the declared pan parameter range -1..+1.
+    # The second coordinate is the normalized Pan property value (0..1).
+    # DST's tested playback path renders the Pan property in the opposite
+    # direction to the conventional left/right mapping, so invert only the
+    # output values: parameter -1 -> output 1, 0 -> 0.5, +1 -> 0.
+    # The point tuple follows Designer's position,value,curve,shape format.
+    for point in ("0,1,0,1", "0.5,0.5,0,1", "1,0,0,1"):
+        ET.SubElement(envelope, "point").text = point
+    ET.SubElement(envelope, "parametername").text = "pan"
+    ET.SubElement(envelope, "controlparameter").text = "pan"
+
+    # Use the platform enable fields from the active 4.44.7 layer template.
+    for platform_node in layer:
+        if platform_node.tag.startswith("_") and platform_node.tag.endswith("_enable"):
+            ET.SubElement(envelope, platform_node.tag).text = platform_node.text or "1"
+
+    for tag, value in (
+        ("mute", "0"),
+        ("visible", "1"),
+        ("hidden", "0"),
+        ("fromtemplate", "No"),
+        ("mappingmethod", "0"),
+        ("flags", "0"),
+        ("exflags", "0"),
+    ):
+        ET.SubElement(envelope, tag).text = value
+    return envelope
+
+
+def add_pan_parameter(event: ET.Element) -> None:
+    """Add the pan parameter and its layer-level Pan automation."""
+    layer = event.find("layer")
+    if layer is None:
+        raise RuntimeError("FMOD event template has no layer for Pan automation")
+
+    parameter = make_parameter("pan", "-1", "1")
+    layers = event.findall("layer")
+    event_children = list(event)
+    insert_at = max(event_children.index(item) for item in layers) + 1
+    event.insert(insert_at, parameter)
+    set_text(event, "parameter_nextid", "1")
+
+    set_text(layer, "envelope_nextid", "1")
+    envelope = make_pan_envelope(layer)
+    sound = layer.find("sound")
+    if sound is None:
+        raise RuntimeError("FMOD event layer has no sound element")
+    layer_children = list(layer)
+    layer.insert(layer_children.index(sound) + 1, envelope)
 
 
 def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
@@ -455,6 +549,8 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
             set_text(event, "name", event_data["name"])
             set_text(event, "category", SOUND_CATEGORIES[event_data["category"]])
             set_text(event, "mode", EVENT_MODES[event_data["mode"]])
+            if event_data["parameterized"] and event_data["mode"] == "2d":
+                add_pan_parameter(event)
             sound = event.find("layer/sound")
             if sound is None:
                 raise RuntimeError("FMOD event template lost its sound layer")

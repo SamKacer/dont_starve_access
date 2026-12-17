@@ -67,6 +67,7 @@ event_groups:
       bank: interface
       sound: confirm
       mode: 2d
+      parameterized: true  # optional; adds a pan parameter to 2D events
       category: HUD
     footsteps:
       bank: interface
@@ -104,6 +105,14 @@ event_groups:
   other groups.
 - Every event must specify `mode`, exactly `2d` or `3d`. There is no default:
   `2d` generates an FMOD `x_2d` event and `3d` generates an FMOD `x_3d` event.
+- Each event may optionally specify `parameterized`, a YAML boolean that defaults
+  to `false`. When `true` on a 2D event, the generator adds a `pan` event
+  parameter with range -1 to +1 (0 = centre) and a Pan property-automation
+  envelope. The envelope output is inverted to compensate for the reversed
+  direction observed in the user's DST/FMOD runtime test: -1 maps left and
+  +1 maps right. A parameterized 3D event does not get a manual pan parameter because
+  its panning is positional. The `parameterized` flag is reserved for adding
+  further event parameters in subsequent implementation phases.
 - Each event may optionally specify `category`, using a Lua variable name from
   Don't Starve's `mixes.lua`: `amb`, `cloud`, `music`, `voice`, `movement`,
   `creature`, `player`, `HUD`, `sfx`, `slurp`, `twister`, `mute`, or `shadow`.
@@ -114,7 +123,7 @@ event_groups:
   `player` (`set_sfx/player`).
 - Names cannot contain `/` or `\\`.
 - Duplicate YAML mapping keys are rejected.
-- Unknown YAML fields are rejected, including `parameterized`, `volume`, `pitch`, and looping
+- Unknown YAML fields are rejected, including `volume`, `pitch`, and looping
   fields, which are not part of the current schema.
 
 ## Path handling

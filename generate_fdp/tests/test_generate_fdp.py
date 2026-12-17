@@ -484,3 +484,135 @@ def test_template_is_valid_xml() -> None:
 
 def test_loader_uses_safe_yaml_semantics() -> None:
     assert issubclass(generator.UniqueKeyLoader, yaml.SafeLoader)
+
+
+def _generated_event(config: dict, output: Path, event_name: str) -> ET.Element:
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+    return next(
+        item.find("event")
+        for item in root.findall("eventgroup/simpleevent")
+        if item.findtext("event/name") == event_name
+    )
+
+
+def test_parameterized_defaults_to_false(project_dir: Path) -> None:
+    config = config_for(project_dir)
+    assert all(
+        event["parameterized"] is False
+        for events in config["event_groups"].values()
+        for event in events
+    )
+
+
+def test_parameterized_false_preserves_simple_event_structure(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    event = _generated_event(config, tmp_path / "simple.fdp", "click_event")
+    assert event.findtext("parameter_nextid") == "0"
+    assert event.findall("parameter") == []
+    assert event.findall("layer/envelope") == []
+    assert event.findtext("layer/envelope_nextid") == "0"
+
+
+def test_parameterized_2d_adds_pan_parameter_and_envelope(project_dir: Path, tmp_path: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "pan.fdp", "click_event")
+
+    assert event.findtext("parameter_nextid") == "1"
+    parameters = event.findall("parameter")
+    assert len(parameters) == 1
+    parameter = parameters[0]
+    assert parameter.findtext("name") == "pan"
+    assert parameter.findtext("primary") == "1"
+    assert parameter.findtext("rangemin") == "-1"
+    assert parameter.findtext("rangemax") == "1"
+    assert parameter.findtext("rangespacing") == "0.1"
+    assert parameter.find("guid") is not None
+    assert GUID_RE.fullmatch(parameter.findtext("guid"))
+
+    assert event.findtext("layer/envelope_nextid") == "1"
+    envelopes = event.findall("layer/envelope")
+    assert len(envelopes) == 1
+    envelope = envelopes[0]
+    assert envelope.findtext("name") == "env000"
+    assert envelope.findtext("dsp_name") == "Pan"
+    assert envelope.findtext("dsp_paramindex") == "0"
+    assert envelope.findtext("parametername") == "pan"
+    assert envelope.findtext("controlparameter") == "pan"
+    # Parameter positions remain normalized 0..1, while Pan output values
+    # are inverted to compensate for the direction observed in DST playback.
+    assert [point.text for point in envelope.findall("point")] == [
+        "0,1,0,1", "0.5,0.5,0,1", "1,0,0,1"
+    ]
+    assert envelope.findtext("visible") == "1"
+
+
+def test_parameterized_3d_does_not_add_manual_pan(project_dir: Path, tmp_path: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 3d\n", "      mode: 3d\n      parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "parameterized_3d.fdp", "tap_event")
+    assert event.findtext("mode") == "x_3d"
+    assert event.findtext("parameter_nextid") == "0"
+    assert event.findall("parameter") == []
+    assert event.findall("layer/envelope") == []
+
+
+def test_parameterized_false_is_explicitly_supported(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      parameterized: false\n", 1
+    )
+    config = config_for(project_dir, content)
+    assert config["event_groups"]["ui"][0]["parameterized"] is False
+
+
+@pytest.mark.parametrize("bad_value", ["'true'", "'false'", "'yes'", "1", "0", "null", "[]", "{}"])
+def test_parameterized_rejects_non_boolean_yaml_values(project_dir: Path, bad_value: str) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", f"      mode: 2d\n      parameterized: {bad_value}\n", 1
+    )
+    with pytest.raises(generator.ConfigError, match="expected a boolean"):
+        config_for(project_dir, content)
+
+
+def test_parameterized_rejects_unknown_event_fields(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      parameterized_extra: true\n", 1
+    )
+    with pytest.raises(generator.ConfigError, match="unsupported key"):
+        config_for(project_dir, content)
+
+
+def test_parameter_guid_is_unique_across_generated_events(project_dir: Path, tmp_path: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      parameterized: true\n", 1
+    ).replace(
+        "      mode: 3d\n", "      mode: 2d\n      parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    output = tmp_path / "guid_test.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+    parameter_guids = [node.text for node in root.findall(".//parameter/guid")]
+    assert len(parameter_guids) == 2
+    assert len(parameter_guids) == len(set(parameter_guids))
+
+
+def test_cli_rejects_non_boolean_parameterized(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      parameterized: 'true'\n", 1
+    )
+    yaml_path = write_yaml(project_dir, content)
+    result = subprocess.run(
+        [sys.executable, str(PROJECT_ROOT / "generate_fdp.py"), str(yaml_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 2
+    assert "expected a boolean" in result.stderr
+    assert not (project_dir / "test_project.fdp").exists()
