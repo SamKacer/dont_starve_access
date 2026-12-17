@@ -136,6 +136,31 @@ There are also various categories that have dedicated hotkeys. The corresponding
 |Bookmarks | B |
 | Unexplored | L |
 
+### World Map Scanner
+
+The game also has a world map. More of it becomes revealed as you explore the world. While you have it open, the scanner can be used to review the objects that appear as icons on the map. Map icons transmit less information than seeing the object on screen, so the scanner also gives less information. Not all game objects have map icons, so not all appear in the scanner while the world map is open.
+
+You can also move your point of reference to the currently selected scanner object (End) and reset it back to the player (Home). Doing so calculates distances from the reference point and sorts scanner objects accordingly.
+
+| Action | Default Key |
+| --- | -- |
+| Open/Close World Map | Tab |
+| Next Scanner Item | U |
+| Previous Scanner Item | Shift + U |
+| Next Scanner Category | Ctrl + U |
+| Previous Scanner Category | Shift + Ctrl + U |
+| Speak current scanner Cursor | I |
+| Reset reference point | Home |
+| Set reference point to current scanner cursor | End |
+
+The world map scanner has a different set of categories from the normal scanner. It shares some, lacks others, and has some additional ones. As such, it also has different category hotkeys:
+
+| Category | Key |
+| --- | -- |
+| Structures | ; |
+|Bookmarks | B |
+| Unexplored | L |
+
 ### Placement
 Certain crafting recipes, like campfire or deployable inventory items like pinecone require the player to select placement. You are alerted to when placement mode is entered/exitted. In placement mode, there is a placement cursor that moves independently of the player character.
 
