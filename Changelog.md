@@ -1,3 +1,6 @@
+### v0.4.0
+- Add world map scanner (check readme for details)
+
 ### v0.3.0
 - Announce container name when moving inventory cursor
 - Alert about more hostile creatures: tallbirds, guard pigs, and many more
