@@ -2640,7 +2640,12 @@ do
 	end
 
 	-- Scanner distances use the placement cursor when active, otherwise player.
+	-- while world map is open, the user can change the reference point arbitrarily and it is stored in scanner_state
 	local function GetScannerReferencePosition()
+		if is_world_map_open() and scanner_state.reference_point then
+			return GLOBAL.unpack(scanner_state.reference_point)
+		end
+
 		local x, y, z = GetAccessibilityPlacementCursorPosition()
 		if x ~= nil then
 			return x, y, z
@@ -3060,6 +3065,34 @@ do
 		elseif lmb then
 			pc:DoAction(lmb)
 		end
+	end)
+	-- move world scanner reference point back to player
+	AddHotkeyHandler(GLOBAL.KEY_HOME, function()
+		if not is_world_map_open() then
+			return
+		end
+		scanner_state.reference_point = nil
+		Speak("map reference point reset")
+	end)
+	-- move world scanner reference point to scanner cursor
+	AddHotkeyHandler(GLOBAL.KEY_END, function()
+		if not is_world_map_open() then
+			return
+		end
+		local pos = { get_cursor_coords() }
+		if not pos[1] then
+			Speak("nothing selected by scanner")
+			return
+		end
+		scanner_state.reference_point = pos
+		Speak(
+			"set map reference point to "
+				.. (
+					is_bookmarks_category_selected() and scanner_state.selected_ent.name
+					or is_unexplored_category_selected() and scanner_state.selected_ent.node.type
+					or get_minimap_icon_name(scanner_state.selected_ent)
+				)
+		)
 	end)
 end
 
