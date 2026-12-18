@@ -5,7 +5,7 @@ banks:
   dont_starve_access:
     sounds:
         ping:
-          file: ../../Downloads/kenney_interface-sounds/Audio\confirmation_004.ogg
+          file: ../../Downloads/kenney_interface-sounds/Audio\drop_003.ogg
         unpause:
           file: ../../Downloads/kenney_interface-sounds/Audio\maximize_003.ogg
         pause:
@@ -13,7 +13,7 @@ banks:
         hostile:
           file: ../../Downloads/kenney_interface-sounds/Audio/select_005.ogg
         error:
-          file: ../../Downloads/kenney_interface-sounds/Audio/error_006.ogg
+          file: ../../Downloads/kenney_interface-sounds/Audio/error_008.ogg
         bonk:
           file: ../../Music/kenney-impact-sounds/Audio/impactPunch_heavy_001.ogg
 
