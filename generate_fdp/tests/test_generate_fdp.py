@@ -529,9 +529,9 @@ def test_parameterized_2d_adds_pan_and_pitch_parameters_and_envelopes(project_di
     assert parameters["pan"].findtext("rangemax") == "1"
     assert parameters["pan"].findtext("rangespacing") == "0.1"
     assert parameters["pitch"].findtext("primary") == "0"
-    assert parameters["pitch"].findtext("rangemin") == "-12"
-    assert parameters["pitch"].findtext("rangemax") == "12"
-    assert parameters["pitch"].findtext("rangespacing") == "1"
+    assert parameters["pitch"].findtext("rangemin") == "0.5"
+    assert parameters["pitch"].findtext("rangemax") == "2"
+    assert parameters["pitch"].findtext("rangespacing") == "0.01"
     assert all(GUID_RE.fullmatch(p.findtext("guid")) for p in parameters.values())
 
     assert event.findtext("layer/envelope_nextid") == "2"
@@ -553,19 +553,7 @@ def test_parameterized_2d_adds_pan_and_pitch_parameters_and_envelopes(project_di
     assert pitch.findtext("parametername") == "pitch"
     assert pitch.findtext("controlparameter") == "pitch"
     points = [tuple(map(float, p.text.split(","))) for p in pitch.findall("point")]
-    assert len(points) == 25
-    assert points[0][0] == pytest.approx(0)
-    assert points[0][1] == pytest.approx(0)  # ratio 0.5 at -12 semitones
-    assert points[12][0] == pytest.approx(0.5)
-    assert points[12][1] == pytest.approx(1 / 3)  # ratio 1.0 at 0 semitones
-    assert points[-1][0] == pytest.approx(1)
-    assert points[-1][1] == pytest.approx(1)  # ratio 2.0 at +12 semitones
-    for semitone, (position, normalized_ratio, _curve, _shape) in zip(range(-12, 13), points):
-        expected_position = (semitone + 12) / 24
-        expected_ratio = 2 ** (semitone / 12)
-        expected_normalized = (expected_ratio - 0.5) / 1.5
-        assert position == pytest.approx(expected_position, abs=1e-6)
-        assert normalized_ratio == pytest.approx(expected_normalized)
+    assert points == [(0, 0, 0, 1), (1, 1, 0, 1)]
     assert pitch.findtext("visible") == "1"
 
 
@@ -580,8 +568,9 @@ def test_parameterized_3d_adds_pitch_but_no_manual_pan(project_dir: Path, tmp_pa
     parameters = event.findall("parameter")
     assert len(parameters) == 1
     assert parameters[0].findtext("name") == "pitch"
-    assert parameters[0].findtext("rangemin") == "-12"
-    assert parameters[0].findtext("rangemax") == "12"
+    assert parameters[0].findtext("rangemin") == "0.5"
+    assert parameters[0].findtext("rangemax") == "2"
+    assert parameters[0].findtext("rangespacing") == "0.01"
     assert [e.findtext("dsp_name") for e in event.findall("layer/envelope")] == [
         "FMOD Pitch Shifter"
     ]

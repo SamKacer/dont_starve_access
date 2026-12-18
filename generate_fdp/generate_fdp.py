@@ -433,7 +433,7 @@ def make_pan_envelope(layer: ET.Element) -> ET.Element:
 
 
 def make_pitch_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
-    """Build an experimental Pitch Shifter envelope controlled in semitones."""
+    """Build a linear Pitch Shifter envelope controlled in native ratio units."""
     envelope = ET.Element("envelope")
     fields = (
         ("name", envelope_name),
@@ -444,17 +444,11 @@ def make_pitch_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
     for tag, value in fields:
         ET.SubElement(envelope, tag).text = value
 
-    # Semitone s maps to ratio 2^(s/12). The Pitch Shifter DSP's ratio range
-    # [0.5, 2.0] is normalized to [0, 1] for the Designer automation envelope.
-    # One point per semitone approximates the exponential curve with <0.05%
-    # maximum relative error between adjacent points.
-    for semitone in range(-12, 13):
-        position = (semitone + 12) / 24
-        ratio = 2 ** (semitone / 12)
-        normalized_ratio = (ratio - 0.5) / 1.5
-        ET.SubElement(
-            envelope, "point"
-        ).text = f"{position:.6f},{normalized_ratio:.9f},0,1"
+    # Both the event parameter and Pitch Shifter DSP use the ratio range
+    # 0.5..2.0. A straight diagonal therefore passes the parameter through
+    # unchanged; semitone conversion is performed by the game's Lua code.
+    for point in ("0,0,0,1", "1,1,0,1"):
+        ET.SubElement(envelope, "point").text = point
 
     ET.SubElement(envelope, "parametername").text = "pitch"
     ET.SubElement(envelope, "controlparameter").text = "pitch"
@@ -496,14 +490,14 @@ def insert_layer_envelope(layer: ET.Element, envelope: ET.Element) -> None:
 
 
 def add_pitch_parameter(event: ET.Element) -> None:
-    """Add the semitone pitch parameter and its Pitch Shifter automation."""
+    """Add a native-ratio pitch parameter and its linear Pitch Shifter automation."""
     layer = event.find("layer")
     if layer is None:
         raise RuntimeError("FMOD event template has no layer for Pitch Shifter automation")
 
     has_pan = any(p.findtext("name") == "pan" for p in event.findall("parameter"))
     parameter = make_parameter(
-        "pitch", "-12", "12", spacing="1", primary="0" if has_pan else "1"
+        "pitch", "0.5", "2", spacing="0.01", primary="0" if has_pan else "1"
     )
     insert_event_parameter(event, parameter)
     set_text(event, "parameter_nextid", str(len(event.findall("parameter"))))
