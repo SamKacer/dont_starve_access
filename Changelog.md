@@ -1,6 +1,8 @@
 ### v0.4.0
 - Add world map scanner (check readme for details)
 - Fix pressing Esc on bookmarks manager opening pause menu
+- Modulate pitch for scanner ping based on vertical position
+- Change sound for scanner ping and error
 
 ### v0.3.0
 - Announce container name when moving inventory cursor
