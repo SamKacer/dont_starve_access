@@ -2738,6 +2738,9 @@ do
 		sound_entity.entity:SetCanSleep(false)
 
 		PlayScannerPing = function()
+			if is_world_map_open() then
+				return
+			end
 			local selected_ent = scanner_state.selected_ent
 			local player = GLOBAL.GetPlayer()
 			if not selected_ent or not player then
