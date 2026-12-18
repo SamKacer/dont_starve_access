@@ -57,6 +57,15 @@ local function print_traceback(message)
 	play_error_sound()
 end
 
+-- for modulating fmod sound pitch parameter
+-- semitones can be interpolated linearly, unlike frequency ratio
+local function SemitonesToPitchRatio(semitones)
+	-- Clamp to the supported range: -12 to +12 semitones.
+	semitones = math.max(-12, math.min(12, semitones))
+
+	return 2 ^ (semitones / 12)
+end
+
 local function AddHotkeyHandler(key, handler)
 	GLOBAL.TheInput:AddKeyDownHandler(key, function()
 		quarantined(function()
@@ -2730,12 +2739,22 @@ do
 
 		PlayScannerPing = function()
 			local selected_ent = scanner_state.selected_ent
-			if not selected_ent then
+			local player = GLOBAL.GetPlayer()
+			if not selected_ent or not player then
 				return
 			end
 			local x, y, z = get_cursor_coords()
 			sound_entity.Transform:SetPosition(x, y, z)
-			sound_entity.SoundEmitter:PlaySound("dont_starve_access/scanner/ping")
+			-- calculate vertical position to compute pitch
+			local px, _, _ = player.Transform:GetWorldPosition()
+			-- +x is south, so we flip it so -dx is lower pitch and +dx is higher pitch
+			local dx = px - x
+			local SEMITONE_SCALING = 8
+			local semitone = (dx / VISIBLE_RANGE) * SEMITONE_SCALING
+			sound_entity.SoundEmitter:PlaySoundWithParams(
+				"dont_starve_access/scanner/ping",
+				{ pitch = SemitonesToPitchRatio(semitone) }
+			)
 		end
 	end)
 	local function speak_scanner_category()

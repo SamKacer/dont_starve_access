@@ -24,6 +24,7 @@ event_groups:
       sound: ping
       category: HUD
       mode: 3d
+      parameterized: true
   interface:
     pause:
       bank: dont_starve_access
