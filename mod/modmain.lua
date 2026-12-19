@@ -2763,12 +2763,18 @@ do
 			end
 			local x, y, z = get_cursor_coords()
 			sound_entity.Transform:SetPosition(x, y, z)
-			-- calculate vertical position to compute pitch
-			local px, _, _ = player.Transform:GetWorldPosition()
-			-- +x is south, so we flip it so -dx is lower pitch and +dx is higher pitch
+
+			local px, _, pz = player.Transform:GetWorldPosition()
+
+			-- Direction from player to object, with north positive.
 			local dx = px - x
-			local SEMITONE_SCALING = 4
-			local semitone = (dx / VISIBLE_RANGE) * SEMITONE_SCALING
+			local dz = pz - z
+
+			local SEMITONES_SCALING = 2.5
+
+			-- North = +scaling, South = -scaling, East/West = 0.
+			local angle = math.atan2(dx, math.abs(dz))
+			local semitone = (angle / (math.pi / 2)) * SEMITONES_SCALING
 			sound_entity.SoundEmitter:PlaySoundWithParams("dont_starve_access/scanner/ping", { pitch = semitone })
 		end
 	end)
