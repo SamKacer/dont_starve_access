@@ -547,7 +547,7 @@ do -- mods screen accessibility: announce custom mod-list rows
 			-- if spinner is focused, rerun its OnGainFocus so it is read with the label
 			-- note: it would be better to make the UI speech system more robust than to do tricks like this
 			local focus = self:GetDeepestFocus()
-			if focus:is_a(Spinner) then
+			if focus and focus:is_a(Spinner) then
 				ui_speech_stack = {}
 				focus:OnGainFocus()
 			end
@@ -3834,9 +3834,9 @@ do -- panning status sounds
 			PlaySound = do_nothing,
 		}
 		for _, stat in ipairs({
-			{ delta_method = "HealthDelta", sound = "health", down_pitch = -0.4 },
-			{ delta_method = "SanityDelta", sound = "sanity", down_pitch = -0.4 },
-			{ delta_method = "HungerDelta", sound = "hunger", up_pitch = -0.9, down_pitch = -1.2 },
+			{ delta_method = "HealthDelta", name = "health", down_pitch = -0.4 },
+			{ delta_method = "SanityDelta", name = "sanity", down_pitch = -0.4 },
+			{ delta_method = "HungerDelta", name = "hunger", up_pitch = -0.9, down_pitch = -1.2 },
 		}) do
 			local up_pitch = stat.up_pitch or 0
 			local down_pitch = stat.down_pitch or 0
@@ -3852,18 +3852,18 @@ do -- panning status sounds
 				quarantined(function()
 					if not data.overtime then
 						Speak(
-							stat.sound .. " " .. (data.newpercent == 1 and "full" or math.floor(data.newpercent * 100)),
+							stat.name .. " " .. (data.newpercent == 1 and "full" or math.floor(data.newpercent * 100)),
 							false
 						)
 						local pan = data.newpercent * 2 - 1
 						if data.newpercent > data.oldpercent then
 							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
-								"dont_starve_access/player/" .. stat.sound .. "_up",
+								"dont_starve_access/player/" .. stat.name .. "_up",
 								{ pitch = up_pitch, pan = pan }
 							)
 						elseif data.newpercent < data.oldpercent then
 							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
-								"dont_starve_access/player/" .. stat.sound .. "_down",
+								"dont_starve_access/player/" .. stat.name .. "_down",
 								{ pitch = down_pitch, pan = pan }
 							)
 						end
