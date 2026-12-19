@@ -3850,18 +3850,27 @@ do -- panning status sounds
 				GLOBAL.TheFrontEnd.GetSound = original_GetSound
 
 				quarantined(function()
-					if not data.overtime then
-						Speak(
+					local should_report = not data.overtime
+					-- check if periodic change should be reported
+					if not should_report and GetModConfigData("report_" .. stat.name .. "_periodic") then
+						local interval = GetModConfigData("report_" .. stat.name .. "_periodic_interval")
+						local new_p = math.floor(data.newpercent * 100)
+						local old_p = math.floor(data.oldpercent * 100)
+						should_report = new_p ~= old_p and new_p % interval == 0
+					end
+					if should_report then
+						local message =
 							stat.name .. " " .. (data.newpercent == 1 and "full" or math.floor(data.newpercent * 100)),
 							false
-						)
 						local pan = data.newpercent * 2 - 1
 						if data.newpercent > data.oldpercent then
+							Speak(message)
 							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
 								"dont_starve_access/player/" .. stat.name .. "_up",
 								{ pitch = up_pitch, pan = pan }
 							)
 						elseif data.newpercent < data.oldpercent then
+							Speak(message)
 							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
 								"dont_starve_access/player/" .. stat.name .. "_down",
 								{ pitch = down_pitch, pan = pan }
