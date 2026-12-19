@@ -16,6 +16,18 @@ banks:
           file: ../../Downloads/kenney_interface-sounds/Audio/error_008.ogg
         bonk:
           file: ../../Music/kenney-impact-sounds/Audio/impactPunch_heavy_001.ogg
+        health_down:
+          file: ../../Music/DS_wavs/health_down.wav
+        health_up:
+          file: ../../Music/DS_wavs/health_up.wav
+        sanity_down:
+          file: ../../Music/DS_wavs/sanity_down.wav
+        sanity_up:
+          file: ../../Music/DS_wavs/sanity_up.wav
+        hunger_down:
+          file: ../../Music/DS_wavs/hunger_down.wav
+        hunger_up:
+          file: ../../Music/DS_wavs/hunger_up.wav
 
 event_groups:
   scanner:
@@ -55,3 +67,39 @@ event_groups:
       bank: dont_starve_access
       category: player
       mode: 2d
+    health_down:
+      sound: health_down
+      bank: dont_starve_access
+      category: player
+      mode: 2d
+      parameterized: true
+    health_up:
+      sound: health_up
+      bank: dont_starve_access
+      category: player
+      mode: 2d
+      parameterized: true
+    sanity_down:
+      sound: sanity_down
+      bank: dont_starve_access
+      category: player
+      mode: 2d
+      parameterized: true
+    sanity_up:
+      sound: sanity_up
+      bank: dont_starve_access
+      category: player
+      mode: 2d
+      parameterized: true
+    hunger_down:
+      sound: hunger_down
+      bank: dont_starve_access
+      category: player
+      mode: 2d
+      parameterized: true
+    hunger_up:
+      sound: hunger_up
+      bank: dont_starve_access
+      category: player
+      mode: 2d
+      parameterized: true
