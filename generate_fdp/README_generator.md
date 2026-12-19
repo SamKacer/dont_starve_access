@@ -106,23 +106,17 @@ event_groups:
 - Every event must specify `mode`, exactly `2d` or `3d`. There is no default:
   `2d` generates an FMOD `x_2d` event and `3d` generates an FMOD `x_3d` event.
 - Each event may optionally specify `parameterized`, a YAML boolean that defaults
-  to `false`. When `true`, the generator adds a `pitch` parameter with range
-  0.5 to 2.0 in Pitch Shifter ratio units (1.0 = neutral) and a Pitch Shifter
-  DSP automation envelope.
+  to `false`. When `true`, the generator adds a native event `Pitch` property
+  automation controlled by a `pitch` parameter in semitones, range -12 to +12,
+  spacing 1, neutral 0. This is playback-rate pitch: it changes sample duration
+  as well as pitch and does not use the Pitch Shifter DSP.
   Parameterized 2D events also get a `pan` parameter with range -1 to +1
   (0 = centre) and a Pan property-automation envelope. Parameterized 3D events
   do not get a manual pan parameter because their panning is positional.
-- Pitch Shifter XML is experimental until the generated project has been opened,
-  saved, reopened and built in FMOD Designer 4.44.7. The generator automates
-  the Pitch Shifter's Pitch property (DSP parameter index 0); FFT size and
-  Max Channels are left at the DSP defaults to avoid relying on unverified
-  parameter-index serialization.
-- The `pitch` event parameter uses the Pitch Shifter's native ratio units,
-  range 0.5 to 2.0, with 1.0 neutral. The DSP envelope is a straight linear
-  pass-through from parameter value to DSP ratio. Convert semitones to ratio
-  in Lua with `2 ^ (semitones / 12)`; this avoids approximating the exponential
-  mapping with a finite set of envelope points. Clamp semitones to -12..+12
-  because that maps to the supported ratio range 0.5..2.0.
+- The pitch parameter and native event Pitch property both use semitone units.
+  The generated envelope is a straight linear pass-through; no Lua conversion
+  or FMOD-side nonlinear mapping is required. The event's `pitch_units` field
+  is set to `Semitones`.
 - FMOD event parameters initialize to their minimum when no value is supplied
   (observed with the `pan` parameter). Therefore, explicitly set `pitch: 0`
   when starting a parameterized sound. For 2D sounds, also set `pan: 0` if
@@ -144,24 +138,16 @@ event_groups:
 ## Runtime parameter example
 
 A parameterized 2D event exposes `pan` and `pitch`; a parameterized 3D event
-exposes `pitch` only. Pitch is a frequency ratio, not semitones: 0.5 is one
-octave down, 1.0 is neutral, and 2.0 is one octave up. Convert a semitone
-offset to the native ratio with this Lua helper:
-
-```lua
-local function SemitonesToPitchRatio(semitones)
-    -- The FMOD event parameter supports -12 to +12 semitones.
-    semitones = math.max(-12, math.min(12, semitones))
-    return 2 ^ (semitones / 12)
-end
-```
+exposes `pitch` only. Pitch is specified directly in semitones: -12 is one
+octave down, 0 is neutral, and +12 is one octave up. No conversion helper is
+needed.
 
 Start a centred 2D event at its original pitch:
 
 ```lua
 inst.SoundEmitter:PlaySoundWithParams(
     "my_mod/sfx/loop",
-    { pan = 0, pitch = SemitonesToPitchRatio(0) }
+    { pan = 0, pitch = 0 }
 )
 ```
 
@@ -169,13 +155,13 @@ Change pitch on a named active instance:
 
 ```lua
 inst.SoundEmitter:PlaySound("my_mod/sfx/loop", "loop")
-inst.SoundEmitter:SetParameter("loop", "pitch", SemitonesToPitchRatio(4))
+inst.SoundEmitter:SetParameter("loop", "pitch", 4)
 ```
 
-The helper returns 0.5 for -12 semitones, 1.0 for 0, and 2.0 for +12.
-Supply `pitch = 1` at playback start when neutral pitch is required. If the
-parameter is omitted, FMOD initializes it to its minimum (0.5). For a 2D event,
-also supply `pan = 0` for centre.
+The native event Pitch property changes playback rate, so pitch shifts also
+change the sample's duration. Explicitly supply `pitch = 0` at playback start
+because omitted FMOD event parameters initialize to their minimum (-12).
+For a 2D event, also supply `pan = 0` for centre.
 
 ## Path handling
 

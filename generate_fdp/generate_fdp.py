@@ -432,21 +432,21 @@ def make_pan_envelope(layer: ET.Element) -> ET.Element:
     return envelope
 
 
-def make_pitch_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
-    """Build a linear Pitch Shifter envelope controlled in native ratio units."""
+def make_native_pitch_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
+    """Build a linear native event-Pitch property envelope in semitone units."""
     envelope = ET.Element("envelope")
     fields = (
         ("name", envelope_name),
-        ("dsp_name", "FMOD Pitch Shifter"),
+        ("dsp_name", "Pitch"),
         ("dsp_paramindex", "0"),
         ("colour", "#ff00ff"),
     )
     for tag, value in fields:
         ET.SubElement(envelope, tag).text = value
 
-    # Both the event parameter and Pitch Shifter DSP use the ratio range
-    # 0.5..2.0. A straight diagonal therefore passes the parameter through
-    # unchanged; semitone conversion is performed by the game's Lua code.
+    # Native event Pitch uses semitones. The event parameter and property
+    # therefore share the same -12..+12 range; the normalized diagonal passes
+    # the parameter value through without a ratio conversion or DSP.
     for point in ("0,0,0,1", "1,1,0,1"):
         ET.SubElement(envelope, "point").text = point
 
@@ -469,7 +469,6 @@ def make_pitch_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
         ET.SubElement(envelope, tag).text = value
     return envelope
 
-
 def insert_event_parameter(event: ET.Element, parameter: ET.Element) -> None:
     """Insert a parameter after the event's layers and existing parameters."""
     candidates = event.findall("layer") + event.findall("parameter")
@@ -490,23 +489,26 @@ def insert_layer_envelope(layer: ET.Element, envelope: ET.Element) -> None:
 
 
 def add_pitch_parameter(event: ET.Element) -> None:
-    """Add a native-ratio pitch parameter and its linear Pitch Shifter automation."""
+    """Add a native semitone pitch parameter and event-Pitch automation."""
     layer = event.find("layer")
     if layer is None:
-        raise RuntimeError("FMOD event template has no layer for Pitch Shifter automation")
+        raise RuntimeError("FMOD event template has no layer for Pitch automation")
 
     has_pan = any(p.findtext("name") == "pan" for p in event.findall("parameter"))
     parameter = make_parameter(
-        "pitch", "0.5", "2", spacing="0.01", primary="0" if has_pan else "1"
+        "pitch", "-12", "12", spacing="1", primary="0" if has_pan else "1"
     )
+    parameter.find("rangeunits").text = "semitones"
     insert_event_parameter(event, parameter)
     set_text(event, "parameter_nextid", str(len(event.findall("parameter"))))
 
+    # The native event Pitch property must interpret its values as semitones.
+    set_text(event, "pitch_units", "Semitones")
+
     envelope_count = len(layer.findall("envelope"))
-    envelope = make_pitch_envelope(layer, f"env{envelope_count:03d}")
+    envelope = make_native_pitch_envelope(layer, f"env{envelope_count:03d}")
     insert_layer_envelope(layer, envelope)
     set_text(layer, "envelope_nextid", str(envelope_count + 1))
-
 
 def add_pan_parameter(event: ET.Element) -> None:
     """Add the pan parameter and its layer-level Pan automation."""

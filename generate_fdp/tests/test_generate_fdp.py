@@ -529,14 +529,16 @@ def test_parameterized_2d_adds_pan_and_pitch_parameters_and_envelopes(project_di
     assert parameters["pan"].findtext("rangemax") == "1"
     assert parameters["pan"].findtext("rangespacing") == "0.1"
     assert parameters["pitch"].findtext("primary") == "0"
-    assert parameters["pitch"].findtext("rangemin") == "0.5"
-    assert parameters["pitch"].findtext("rangemax") == "2"
-    assert parameters["pitch"].findtext("rangespacing") == "0.01"
+    assert parameters["pitch"].findtext("rangeunits") == "semitones"
+    assert parameters["pitch"].findtext("rangemin") == "-12"
+    assert parameters["pitch"].findtext("rangemax") == "12"
+    assert parameters["pitch"].findtext("rangespacing") == "1"
+    assert event.findtext("pitch_units") == "Semitones"
     assert all(GUID_RE.fullmatch(p.findtext("guid")) for p in parameters.values())
 
     assert event.findtext("layer/envelope_nextid") == "2"
     envelopes = {e.findtext("dsp_name"): e for e in event.findall("layer/envelope")}
-    assert set(envelopes) == {"Pan", "FMOD Pitch Shifter"}
+    assert set(envelopes) == {"Pan", "Pitch"}
 
     pan = envelopes["Pan"]
     assert pan.findtext("name") == "env000"
@@ -547,7 +549,7 @@ def test_parameterized_2d_adds_pan_and_pitch_parameters_and_envelopes(project_di
         "0,1,0,1", "0.5,0.5,0,1", "1,0,0,1"
     ]
 
-    pitch = envelopes["FMOD Pitch Shifter"]
+    pitch = envelopes["Pitch"]
     assert pitch.findtext("name") == "env001"
     assert pitch.findtext("dsp_paramindex") == "0"
     assert pitch.findtext("parametername") == "pitch"
@@ -568,11 +570,13 @@ def test_parameterized_3d_adds_pitch_but_no_manual_pan(project_dir: Path, tmp_pa
     parameters = event.findall("parameter")
     assert len(parameters) == 1
     assert parameters[0].findtext("name") == "pitch"
-    assert parameters[0].findtext("rangemin") == "0.5"
-    assert parameters[0].findtext("rangemax") == "2"
-    assert parameters[0].findtext("rangespacing") == "0.01"
+    assert parameters[0].findtext("rangeunits") == "semitones"
+    assert parameters[0].findtext("rangemin") == "-12"
+    assert parameters[0].findtext("rangemax") == "12"
+    assert parameters[0].findtext("rangespacing") == "1"
+    assert event.findtext("pitch_units") == "Semitones"
     assert [e.findtext("dsp_name") for e in event.findall("layer/envelope")] == [
-        "FMOD Pitch Shifter"
+        "Pitch"
     ]
     assert event.findtext("layer/envelope_nextid") == "1"
 
