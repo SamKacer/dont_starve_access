@@ -3849,3 +3849,46 @@ do -- stuck moving alert
 		end)
 	end)
 end
+
+do -- panning status sounds
+	AddClassPostConstruct("widgets/statusdisplays", function(self)
+		local do_nothing = function() end
+		local dummy_sound_emitter = {
+			PlaySound = do_nothing,
+		}
+		for _, stat in ipairs({
+			{ delta_method = "HealthDelta", sound = "health", down_pitch = -0.4 },
+			{ delta_method = "SanityDelta", sound = "sanity", down_pitch = -0.4 },
+			{ delta_method = "HungerDelta", sound = "hunger", up_pitch = -0.9, down_pitch = -1.2 },
+		}) do
+			local up_pitch = stat.up_pitch or 0
+			local down_pitch = stat.down_pitch or 0
+			local Delta = self[stat.delta_method]
+			self[stat.delta_method] = function(self, data)
+				local original_GetSound = GLOBAL.TheFrontEnd.GetSound
+				GLOBAL.TheFrontEnd.GetSound = function()
+					return dummy_sound_emitter
+				end
+				Delta(self, data)
+				GLOBAL.TheFrontEnd.GetSound = original_GetSound
+
+				quarantined(function()
+					if not data.overtime then
+						local pan = data.newpercent * 2 - 1
+						if data.newpercent > data.oldpercent then
+							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
+								"dont_starve_access/player/" .. stat.sound .. "_up",
+								{ pitch = up_pitch, pan = pan }
+							)
+						elseif data.newpercent < data.oldpercent then
+							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
+								"dont_starve_access/player/" .. stat.sound .. "_down",
+								{ pitch = down_pitch, pan = pan }
+							)
+						end
+					end
+				end)
+			end
+		end
+	end)
+end
