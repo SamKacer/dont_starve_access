@@ -2267,30 +2267,7 @@ AddPlayerPostInit(function(inst)
 
 	inst:ListenForEvent("oneat", function(inst, data)
 		local food = data.food
-		local edible = food.components.edible
-		-- report stats if they change by more than 2
-		local healthvalue = edible:GetHealth(inst)
-		local sanityvalue = edible:GetSanity(inst)
-		local hungervalue = edible:GetHunger(inst)
-		local message_parts = { "Ate " .. GetDisplayName(food) }
-		local threshhold = 2
-		for _, stat in ipairs({
-			{ name = "health", current = "currenthealth", max = "maxhealth", foodvalue = healthvalue },
-			{ name = "sanity", current = "current", max = "max", foodvalue = sanityvalue },
-			{ name = "hunger", current = "current", max = "max", foodvalue = hungervalue },
-		}) do
-			if stat.foodvalue > threshhold then
-				local comp = inst.components[stat.name]
-				table.insert(
-					message_parts,
-					stat.name
-						.. " "
-						.. (comp[stat.current] == comp[stat.max] and "full" or tostring(math.floor(comp[stat.current])))
-				)
-			end
-		end
-
-		Speak(table.concat(message_parts, ", "), false)
+		Speak("Ate " .. GetDisplayName(food), false)
 	end)
 	inst:ListenForEvent("saddle", function(inst, data)
 		Speak("Riding " .. GetDisplayName(data.target), false)
@@ -3874,6 +3851,10 @@ do -- panning status sounds
 
 				quarantined(function()
 					if not data.overtime then
+						Speak(
+							stat.sound .. " " .. (data.newpercent == 1 and "full" or math.floor(data.newpercent * 100)),
+							false
+						)
 						local pan = data.newpercent * 2 - 1
 						if data.newpercent > data.oldpercent then
 							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
