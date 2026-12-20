@@ -12,6 +12,8 @@ banks:
           file: ../../Downloads/kenney_interface-sounds/Audio\minimize_003.ogg
         hostile:
           file: ../../Downloads/kenney_interface-sounds/Audio/select_005.ogg
+        hostile_sonar:
+          file: ../../Music/800-game-sound-effects/01_ui_interface/misc_menu_48kHz_16bit_0.26s_01_s18.wav
         error:
           file: ../../Downloads/kenney_interface-sounds/Audio/error_008.ogg
         bonk:
@@ -60,6 +62,12 @@ event_groups:
       bank: dont_starve_access
       category: HUD
       mode: 2d
+    hostile_sonar:
+      sound: hostile_sonar
+      bank: dont_starve_access
+      category: creature
+      mode: 3d
+      parameterized: true
 
   player:
     bonk:
