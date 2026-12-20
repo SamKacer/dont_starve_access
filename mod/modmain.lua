@@ -3320,6 +3320,7 @@ do
 		local slot = find_next_item_slot(inv_category.filter)
 		if slot then
 			if inv_category.mode == SELECT_MODE then
+				GLOBAL.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
 				GetInventory():SelectSlot(slot)
 			end
 		end
