@@ -3129,6 +3129,11 @@ do
 		return nil
 	end
 
+	local function GetItemSelfAction(item)
+		local pc = GLOBAL.GetPlayer().components.playercontroller
+		return pc:GetItemSelfAction(item)
+	end
+
 	local function GetInventoryListName(inv, list)
 		if list == inv.inv then
 			return "Inventory"
@@ -3218,6 +3223,121 @@ do
 	-- report needs to be suppressed
 	AddClassPostConstruct("widgets/inventorybar", function(self)
 		self.dont_starve_access_skip_next_focus_announcement = true
+	end)
+
+	-- inventory smart hotkeys
+	local last_item = nil
+	local function find_next_item_slot(filter)
+		local invbar = GetInventory()
+		local slots = {}
+		for _, slot in ipairs(invbar.inv) do
+			if slot.tile and slot.tile.item and filter(slot.tile.item) then
+				table.insert(slots, slot)
+			end
+		end
+		for _, slot in ipairs(invbar.backpackinvinv or {}) do
+			if slot.item and filter(slot.item) then
+				table.insert(slots, slot)
+			end
+		end
+		local chosen_slot = slots[1]
+		for i = 1, #slots - 1 do
+			if slots[i].tile.item == last_item then
+				chosen_slot = slots[i + 1]
+				break
+			end
+		end
+		last_item = chosen_slot and chosen_slot.tile.item
+		return chosen_slot
+	end
+	local SELECT_MODE = 0
+	local USE_MODE = 1
+	local inv_categories = {
+		{ -- edible
+			mode = SELECT_MODE,
+			filter = function(item)
+				local item_action = GetItemSelfAction(item)
+				return item_action and item_action.action == GLOBAL.ACTIONS.EAT
+			end,
+		},
+		{ -- murderables
+			mode = SELECT_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- fuel
+			mode = SELECT_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- light sources
+			mode = USE_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- sleeping items
+			mode = SELECT_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- misc equipable
+			mode = SELECT_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- weapons
+			mode = USE_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- armor
+			mode = USE_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- tools
+			mode = USE_MODE,
+			filter = function()
+				return false
+			end,
+		},
+		{ -- magic items
+			mode = USE_MODE,
+			filter = function()
+				return false
+			end,
+		},
+	}
+	local function DoInvSmartKey(i)
+		local inv_category = inv_categories[i]
+		local slot = find_next_item_slot(inv_category.filter)
+		if slot then
+			if inv_category.mode == SELECT_MODE then
+				GetInventory():SelectSlot(slot)
+			end
+		end
+	end
+	AddClassPostConstruct("screens/playerhud", function(self)
+		local OnControl = self.OnControl
+		self.OnControl = function(self, control, down)
+			if control >= GLOBAL.CONTROL_INV_1 and control <= GLOBAL.CONTROL_INV_10 then
+				quarantined(function()
+					if not down then
+						local num = (control - GLOBAL.CONTROL_INV_1) + 1
+						DoInvSmartKey(num)
+					end
+				end)
+			else
+				OnControl(self, control, down)
+			end
+		end
 	end)
 end
 
