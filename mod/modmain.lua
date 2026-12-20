@@ -3690,12 +3690,14 @@ do -- scan for hostiles
 					-- maybe entity was removed
 					-- or has become not visible due to darkness or tentacle retracting
 					hostiles_in_range[guid] = nil
+					hostile:RemoveComponent("sonar")
 				elseif not fresh_hostiles[guid] then
 					-- check if outside of debounce range
 					local xx, yy, zz = hostile.Transform:GetWorldPosition()
 					local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
 					if distsq > DEBOUNCE_RANGE_SQ then
 						hostiles_in_range[guid] = nil
+						hostile:RemoveComponent("sonar")
 					end
 				end
 			end
