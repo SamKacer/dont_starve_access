@@ -3,6 +3,9 @@
 - Fix pressing Esc on bookmarks manager opening pause menu
 - Modulate pitch for scanner ping based on vertical position
 - Change sound for scanner ping and error
+- Play scanner ping for distance command (I)
+- Pan the game's sounds for health up/down, hunger up/down, and sanity up/down as well as speak the stat percentage when it changes due to a non-periodic event, such as eating food, using healing item, getting hit by an attack, etc.
+- Report periodic stat changes at configured percentage interval (By default enabled with interval of 10%)
 
 ### v0.3.0
 - Announce container name when moving inventory cursor
