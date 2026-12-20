@@ -3325,10 +3325,10 @@ do
 		local slot, list = find_next_item_slot(inv_category.filter)
 		if slot and list then
 			if true or inv_category.mode == SELECT_MODE then
-				GLOBAL.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
 				local inv = GetInventory()
 				inv.current_list = list
 				inv:SelectSlot(slot)
+				GLOBAL.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
 			end
 		end
 	end
