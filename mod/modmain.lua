@@ -3021,6 +3021,7 @@ do
 		local xx, yy, zz = get_cursor_coords()
 		local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
 		Speak(format_selected_ent_string(distsq))
+		PlayScannerPing()
 	end)
 
 	-- hotkey to interact with scanner cursor (left mouse click)
