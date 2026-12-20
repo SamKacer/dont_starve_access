@@ -3295,25 +3295,25 @@ do
 			end,
 		},
 		{ -- weapons
-			mode = USE_MODE,
+			mode = SELECT_MODE,
 			filter = function(item)
 				return item.components.weapon and not item.components.tool
 			end,
 		},
 		{ -- armor
-			mode = USE_MODE,
+			mode = SELECT_MODE,
 			filter = function(item)
 				return item.components.armor
 			end,
 		},
 		{ -- tools
-			mode = USE_MODE,
+			mode = SELECT_MODE,
 			filter = function(item)
 				return item.components.tool
 			end,
 		},
 		{ -- ranged weapons
-			mode = USE_MODE,
+			mode = SELECT_MODE,
 			filter = function(item)
 				local weapon = item.components.weapon
 				return weapon and weapon.attackrange
