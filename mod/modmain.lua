@@ -3297,7 +3297,17 @@ do
 		{ -- weapons
 			mode = SELECT_MODE,
 			filter = function(item)
-				return item.components.weapon and not item.components.tool
+				return item.components.weapon
+					and not (
+						item.components.tool
+						or item.components.brush
+						or item.components.fishingrod
+						or item.prefab == "cane"
+						or item.components.terraformer
+						or item.components.unsaddler
+						or item:HasTag("telebrella")
+						or item:HasTag("umbrella")
+					)
 			end,
 		},
 		{ -- armor
