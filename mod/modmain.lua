@@ -3305,10 +3305,11 @@ do
 				return false
 			end,
 		},
-		{ -- weapons
+		{ -- melee weapons
 			mode = SELECT_MODE,
 			filter = function(item)
 				return item.components.weapon
+					and not item.components.weapon.attackrange
 					and not (is_tool(item) or is_light(item) or item.prefab == "cane" or item:HasTag("telebrella"))
 			end,
 		},
