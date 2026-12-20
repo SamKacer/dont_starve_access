@@ -3230,25 +3230,27 @@ do
 	local function find_next_item_slot(filter)
 		local invbar = GetInventory()
 		local slots = {}
-		for _, slot in ipairs(invbar.inv) do
-			if slot.tile and slot.tile.item and filter(slot.tile.item) then
-				table.insert(slots, slot)
+		local function look_through(list)
+			for _, slot in ipairs(list) do
+				if slot.tile and slot.tile.item and filter(slot.tile.item) then
+					table.insert(slots, { slot, list })
+				end
 			end
 		end
-		for _, slot in ipairs(invbar.backpackinv) do
-			if slot.item and filter(slot.item) then
-				table.insert(slots, slot)
-			end
-		end
+		look_through(invbar.inv)
+		look_through(invbar.backpackinv)
+
 		local chosen_slot = slots[1]
 		for i = 1, #slots - 1 do
-			if slots[i].tile.item == last_item then
+			if slots[i][1].tile.item == last_item then
 				chosen_slot = slots[i + 1]
 				break
 			end
 		end
-		last_item = chosen_slot and chosen_slot.tile.item
-		return chosen_slot
+		last_item = chosen_slot and chosen_slot[1] and chosen_slot[1].tile.item
+		if chosen_slot then
+			return GLOBAL.unpack(chosen_slot)
+		end
 	end
 	local SELECT_MODE = 0
 	local USE_MODE = 1
@@ -3320,11 +3322,13 @@ do
 	}
 	local function DoInvSmartKey(i)
 		local inv_category = inv_categories[i]
-		local slot = find_next_item_slot(inv_category.filter)
-		if slot then
+		local slot, list = find_next_item_slot(inv_category.filter)
+		if slot and list then
 			if true or inv_category.mode == SELECT_MODE then
 				GLOBAL.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
-				GetInventory():SelectSlot(slot)
+				local inv = GetInventory()
+				inv.current_list = list
+				inv:SelectSlot(slot)
 			end
 		end
 	end
