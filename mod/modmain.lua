@@ -180,7 +180,7 @@ end
 		table.insert(lines, string.format("%s = %s (control code = %d)", control_name, binding, kbc))
 	end
 	print(table.concat(lines, "\n"))
-end)--]]
+	end)--]]
 
 local function get_flow_directions(widget)
 	-- when a move focus key is pressed, a corresponding focus flow is searched starting from the deepest children
@@ -624,7 +624,7 @@ end)
 			end,
 		},
 	}))
-end)--]]
+	end)--]]
 
 AddSpeakOnGainFocus("screens/dlccompatibilityprompt", function(self)
 	if not self.title.focus and not self.text_1.focus and not self.text_2.focus then
@@ -782,7 +782,7 @@ end
 	local capped = false
 	GLOBAL.SetPause(true)
 	GLOBAL.TheFrontEnd:PushScreen(DeathScreen(days_survived, start_xp, escaped, capped))
-end)--]]
+	end)--]]
 
 AddClassPostConstruct("screens/morguescreen", function(self)
 	self.default_focus = self.DAYS_LIVED
@@ -3235,7 +3235,7 @@ do
 				table.insert(slots, slot)
 			end
 		end
-		for _, slot in ipairs(invbar.backpackinvinv or {}) do
+		for _, slot in ipairs(invbar.backpackinv) do
 			if slot.item and filter(slot.item) then
 				table.insert(slots, slot)
 			end
@@ -3262,56 +3262,59 @@ do
 		},
 		{ -- murderables
 			mode = SELECT_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				local item_action = GetItemSelfAction(item)
+				return item_action and item_action.action == GLOBAL.ACTIONS.MURDER
 			end,
 		},
 		{ -- fuel
 			mode = SELECT_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				local fuel = item.components.fuel
+				return fuel and fuel.fueltype == "BURNABLE"
 			end,
 		},
 		{ -- light sources
 			mode = USE_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				return item.prefab == "torch" or item.prefab == "lantern" or item.prefab == "willowfire"
 			end,
 		},
 		{ -- sleeping items
 			mode = SELECT_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				return item.components.sleepingbag
 			end,
 		},
 		{ -- misc equipable
 			mode = SELECT_MODE,
-			filter = function()
+			filter = function(item)
 				return false
 			end,
 		},
 		{ -- weapons
 			mode = USE_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				return item.components.weapon and not item.components.tool
 			end,
 		},
 		{ -- armor
 			mode = USE_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				return item.components.armor
 			end,
 		},
 		{ -- tools
 			mode = USE_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				return item.components.tool
 			end,
 		},
-		{ -- magic items
+		{ -- ranged weapons
 			mode = USE_MODE,
-			filter = function()
-				return false
+			filter = function(item)
+				local weapon = item.components.weapon
+				return weapon and weapon.attackrange
 			end,
 		},
 	}
@@ -3319,7 +3322,7 @@ do
 		local inv_category = inv_categories[i]
 		local slot = find_next_item_slot(inv_category.filter)
 		if slot then
-			if inv_category.mode == SELECT_MODE then
+			if true or inv_category.mode == SELECT_MODE then
 				GLOBAL.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
 				GetInventory():SelectSlot(slot)
 			end
@@ -3515,7 +3518,7 @@ end
 		print(table.concat(story_lines, "\n"))
 		Speak("node stats printed")
 	end)
-end)--]]
+	end)--]]
 
 -- Map and MiniMap debug
 --[[AddSimPostInit(function()
@@ -3542,7 +3545,7 @@ end)--]]
 	debug_userdata_members(GLOBAL.GetPlayer().entity, "player entity")
 	local bush = GLOBAL.GetClosestInstWithTag("bush", GLOBAL.GetPlayer(), 100)
 	debug_userdata_members(bush.MiniMapEntity, "bush.MiniMapEntity")
-end)--]]
+	end)--]]
 
 -- pause/unpause announcements
 local Widget = require("widgets/widget")
@@ -3854,7 +3857,7 @@ end)
 	Speak(guid and "save controls successful" or "save controls failed")
 	GLOBAL.TheInputProxy:StopMappingControls()
 	Speak("stopped mapping")
-end)--]]
+	end)--]]
 
 do -- reset to DSA defaults
 	local controls_guid = 3980785667
@@ -4020,11 +4023,11 @@ end
 -- debug combat
 --[[AddPlayerPostInit(function(player)
 	player.components.health:SetInvincible(true)
-end)
-AddHotkeyHandler(GLOBAL.KEY_R, function()
+	end)
+	AddHotkeyHandler(GLOBAL.KEY_R, function()
 	local world = GLOBAL.GetWorld()
 	if not world then
 		return
 	end
 	world.components.hounded:ReleaseHound()
-end)--]]
+	end)--]]
