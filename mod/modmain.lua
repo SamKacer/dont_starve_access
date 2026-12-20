@@ -4036,13 +4036,13 @@ do -- panning status sounds
 							false
 						local pan = data.newpercent * 2 - 1
 						if data.newpercent > data.oldpercent then
-							Speak(message)
+							Speak(message, false)
 							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
 								"dont_starve_access/player/" .. stat.name .. "_up",
 								{ pitch = up_pitch, pan = pan }
 							)
 						elseif data.newpercent < data.oldpercent then
-							Speak(message)
+							Speak(message, false)
 							GLOBAL.TheFrontEnd:GetSound():PlaySoundWithParams(
 								"dont_starve_access/player/" .. stat.name .. "_down",
 								{ pitch = down_pitch, pan = pan }
