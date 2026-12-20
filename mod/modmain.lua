@@ -3322,13 +3322,22 @@ do
 	}
 	local function DoInvSmartKey(i)
 		local inv_category = inv_categories[i]
+		local player = GLOBAL.GetPlayer()
+		if inv_category.mode == USE_MODE and player.sg:HasStateTag("busy") then
+			return
+		end
 		local slot, list = find_next_item_slot(inv_category.filter)
 		if slot and list then
-			if true or inv_category.mode == SELECT_MODE then
+			if inv_category.mode == SELECT_MODE then
 				local inv = GetInventory()
 				inv.current_list = list
 				inv:SelectSlot(slot)
 				GLOBAL.TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/click_move")
+			elseif inv_category.mode == USE_MODE then
+				player.components.locomotor:PushAction(
+					player.components.playercontroller:GetItemSelfAction(slot.tile.item),
+					true
+				)
 			end
 		end
 	end
