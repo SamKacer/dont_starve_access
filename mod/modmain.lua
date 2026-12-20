@@ -3330,6 +3330,17 @@ do
 			end,
 		},
 	}
+	-- set misc equipable to be negative of tools, weapons, armor, light sources, and ranged weapons
+	inv_categories[6].filter = function(item)
+		return item.components.equipable
+			and not (
+				is_tool(item)
+				or is_light(item)
+				or inv_categories[7].filter(item)
+				or inv_categories[8].filter(item)
+				or inv_categories[10].filter(item)
+			)
+	end
 	local function DoInvSmartKey(i)
 		local inv_category = inv_categories[i]
 		local player = GLOBAL.GetPlayer()
