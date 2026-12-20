@@ -3897,7 +3897,7 @@ do -- panning status sounds
 end
 
 -- debug combat
-AddPlayerPostInit(function(player)
+--[[AddPlayerPostInit(function(player)
 	player.components.health:SetInvincible(true)
 end)
 AddHotkeyHandler(GLOBAL.KEY_R, function()
@@ -3906,4 +3906,4 @@ AddHotkeyHandler(GLOBAL.KEY_R, function()
 		return
 	end
 	world.components.hounded:ReleaseHound()
-end)
+end)--]]
