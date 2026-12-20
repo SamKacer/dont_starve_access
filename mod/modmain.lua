@@ -2420,6 +2420,21 @@ local function CanPlayerSeeTarget(inst)
 		and (not inst.sg or not inst.sg:HasStateTag("invisible"))
 end
 
+local function compute_pitch(x, z)
+	local player = GLOBAL.GetPlayer()
+	local px, _, pz = player.Transform:GetWorldPosition()
+
+	-- Direction from player to object, with north positive.
+	local dx = px - x
+	local dz = pz - z
+
+	local SEMITONES_SCALING = 2.5
+
+	-- North = +scaling, South = -scaling, East/West = 0.
+	local angle = math.atan2(dx, math.abs(dz))
+	return (angle / (math.pi / 2)) * SEMITONES_SCALING
+end
+
 -- cache of minimap visible entities
 -- DS doesn't seem to provide any way to check if a given entity is revealed on the map
 -- so I am approximating by using my visited nodes feature
@@ -2741,17 +2756,7 @@ do
 			local x, y, z = get_cursor_coords()
 			sound_entity.Transform:SetPosition(x, y, z)
 
-			local px, _, pz = player.Transform:GetWorldPosition()
-
-			-- Direction from player to object, with north positive.
-			local dx = px - x
-			local dz = pz - z
-
-			local SEMITONES_SCALING = 2.5
-
-			-- North = +scaling, South = -scaling, East/West = 0.
-			local angle = math.atan2(dx, math.abs(dz))
-			local semitone = (angle / (math.pi / 2)) * SEMITONES_SCALING
+			local semitone = compute_pitch(x, z)
 			sound_entity.SoundEmitter:PlaySoundWithParams("dont_starve_access/scanner/ping", { pitch = semitone })
 		end
 	end)
@@ -3675,6 +3680,7 @@ do -- scan for hostiles
 					-- add sonar component if it already doesn't have it
 					if not hostile.components.sonar then
 						hostile:AddComponent("sonar")
+						hostile.components.sonar:SetPitchFn(compute_pitch)
 					end
 				end
 			end

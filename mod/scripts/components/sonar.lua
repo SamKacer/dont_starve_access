@@ -31,7 +31,13 @@ function Sonar:OnUpdate(dt)
 end
 
 function Sonar:PlaySound()
-	self.inst.SoundEmitter:PlaySoundWithParams("dont_starve_access/alerts/hostile_sonar", { pitch = 0 })
+	local x, _, z = self.inst.Transform:GetWorldPosition()
+	local pitch = self.pitchfn and self.pitchfn(x, z) or 0
+	self.inst.SoundEmitter:PlaySoundWithParams("dont_starve_access/alerts/hostile_sonar", { pitch = pitch })
+end
+
+function Sonar:SetPitchFn(pitchfn)
+	self.pitchfn = pitchfn
 end
 
 return Sonar
