@@ -193,3 +193,7 @@ It should be very self explanatory. There are two columns. One is a vertical lis
 
 Your bookmarks appear in their own scanner category. Understandably, you can't interact with them like game objects, but you can still issue the walk to command (Shift + O) or snap the placement cursor to them (End).
 
+## Configuration
+
+You can configure the mod via the mods screen. Open it via the main menu and select Don't Starve Access. Then open "configure mod". you can change the values of the option spinners with [ and ] by default.
+
