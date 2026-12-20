@@ -3672,6 +3672,10 @@ do -- scan for hostiles
 
 				if beefalo_check_passed and hive_check_passed and CanPlayerSeeTarget(player, hostile) then
 					fresh_hostiles[hostile.GUID] = hostile
+					-- add sonar component if it already doesn't have it
+					if not hostile.components.sonar then
+						hostile:AddComponent("sonar")
+					end
 				end
 			end
 			-- check if any currently tracked hostile is out of debounce range
@@ -3883,3 +3887,15 @@ do -- panning status sounds
 		end
 	end)
 end
+
+-- debug combat
+AddPlayerPostInit(function(player)
+	player.components.health:SetInvincible(true)
+end)
+AddHotkeyHandler(GLOBAL.KEY_R, function()
+	local world = GLOBAL.GetWorld()
+	if not world then
+		return
+	end
+	world.components.hounded:ReleaseHound()
+end)
