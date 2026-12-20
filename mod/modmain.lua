@@ -3254,6 +3254,19 @@ do
 	end
 	local SELECT_MODE = 0
 	local USE_MODE = 1
+	local function is_light(item)
+		return item.prefab == "torch" or item.prefab == "lantern" or item.prefab == "willowfire"
+	end
+	local function is_tool(item)
+		return item.components.tool
+			or item.components.brush
+			or item.components.fishingrod
+			or item.components.terraformer
+			or item.components.saddler
+			or item.components.unsaddler
+			or item.components.shaver
+			or item:HasTag("umbrella")
+	end
 	local inv_categories = {
 		{ -- edible
 			mode = SELECT_MODE,
@@ -3278,9 +3291,7 @@ do
 		},
 		{ -- light sources
 			mode = USE_MODE,
-			filter = function(item)
-				return item.prefab == "torch" or item.prefab == "lantern" or item.prefab == "willowfire"
-			end,
+			filter = is_light,
 		},
 		{ -- sleeping items
 			mode = SELECT_MODE,
@@ -3298,16 +3309,7 @@ do
 			mode = SELECT_MODE,
 			filter = function(item)
 				return item.components.weapon
-					and not (
-						item.components.tool
-						or item.components.brush
-						or item.components.fishingrod
-						or item.prefab == "cane"
-						or item.components.terraformer
-						or item.components.unsaddler
-						or item:HasTag("telebrella")
-						or item:HasTag("umbrella")
-					)
+					and not (is_tool(item) or is_light(item) or item.prefab == "cane" or item:HasTag("telebrella"))
 			end,
 		},
 		{ -- armor
@@ -3318,9 +3320,7 @@ do
 		},
 		{ -- tools
 			mode = SELECT_MODE,
-			filter = function(item)
-				return item.components.tool
-			end,
+			filter = is_tool,
 		},
 		{ -- ranged weapons
 			mode = SELECT_MODE,
