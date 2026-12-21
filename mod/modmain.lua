@@ -1615,6 +1615,7 @@ end
 -- if these prefabs wouldn't have names, then they wouldn't appear on the scanner
 GLOBAL.STRINGS.NAMES.SHADOWHAND = "shadow hand"
 GLOBAL.STRINGS.NAMES.CAVELIGHT = "cave light"
+GLOBAL.STRINGS.NAMES.PENGUIN_ICE = "Pengull Breeding Ground"
 
 local minimap_name_prefixes = {
 	pond = "frog",
