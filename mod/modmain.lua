@@ -2579,6 +2579,13 @@ do
 		structures_category,
 		trapping_category,
 		minerals_category,
+		{
+			name = "backpacks",
+			filter = function(inst)
+				local container = inst.components.container
+				return container and container.type == "pack"
+			end,
+		},
 	}
 	local scanner_state = {
 		categories = local_scanner_categories,
