@@ -3393,8 +3393,9 @@ do
 						DoInvSmartKey(num)
 					end
 				end)
+				return true
 			else
-				OnControl(self, control, down)
+				return OnControl(self, control, down)
 			end
 		end
 	end)
