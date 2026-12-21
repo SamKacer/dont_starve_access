@@ -72,7 +72,6 @@ The attack target is also based on proximity and is seperate from the action tar
 | Inspect Item | Ctrl + Up Arrow |
 | Pick up/Put down Item | Enter |
 | Expand/Collapse Inventory | V |
-| Quick Use Items 1-10 |1 - 0 |
 
 The inventory cursor represents the currently selected inventory item. This determines which item a given action operates on. Moving the cursor left and right typically moves it within the same container and up/down is typically used for moving the cursor between containers, although some have a grid layout like the 3 x 3 storage chest. When you start a new game, until you have a container, you won't have anything to move up/down to and all your items will be left to right.
 
@@ -87,6 +86,31 @@ Drop (Delete) is more or less self-explanatory.
 Expanding/Collapsing the inventory (V) has no effect on inventory cursor navigation. Its main effect is visual, however it does pause the game in single player, so can be utilized to go through your inventory in peace. All of the item use actions don't work while the game is paused except for dropping, so you will have to collapse the inventory back down before using the selected item on yourself, the scene, or to examine it.
 
 You can rearrange items by picking up the currently selected item with Enter, moving the inventory cursor to another selected slot, and dropping it  by pressing Enter again. If there is an item already in the destination slot, then the two items are swapped. If it is a stackable item and it is dropped onto an item of the same type, the stacks are combined.
+
+### Inventory Quick Keys
+
+If you want a specific type of item in your inventory, you can navigate faster using the inventory quick keys, by default bound to the number row (1-0).
+
+| Number | Action |
+| -- | ----- |
+| 1 | Select next edible |
+| 2 | Select next murderable* |
+| 3 | Select next burnable |
+| 4 | Equip next light source** |
+| 5 | Select next sleeping bag |
+| 6 | Select next misc. equipable*** |
+| 7 | Select next melee weapon |
+| 8 | Select next armor |
+| 9 | Select next tool |
+| 0 | Select next ranged weapon |
+
+*Murderable are any creatures that you trapped, like rabbits.
+
+**Light source is equipped instead of just selected so you can get out of the dark ASAP.
+
+***Misc. equipable here means any equipable item that isn't covered by the other quick keys, i.e. tools, weapons, armor, light sources, and generally covers clothes.
+
+*Note*: originally, in the game the number row is for quickly using an item in the corresponding inventory slot. However, with equipping, unequipping, stacks merging, and so on, it is never predictable what is in a given inventory slot, so this is generally much more useful.
 
 ### Crafting
 
