@@ -2592,6 +2592,12 @@ do
 				return inst.components.fishable
 			end,
 		},
+		{
+			name = "doors",
+			filter = function(inst)
+				return inst.prefab == "cave_entrance" or inst.components.teleporter or inst.prefab == "adventure_portal"
+			end,
+		},
 	}
 	local scanner_state = {
 		categories = local_scanner_categories,
