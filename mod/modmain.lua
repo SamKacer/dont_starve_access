@@ -2586,6 +2586,12 @@ do
 				return container and container.type == "pack"
 			end,
 		},
+		{
+			name = "fishing",
+			filter = function(inst)
+				return inst.components.fishable
+			end,
+		},
 	}
 	local scanner_state = {
 		categories = local_scanner_categories,
