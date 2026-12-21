@@ -3854,7 +3854,16 @@ do -- scan for hostiles
 					or hostile:HasTag("spiderden")
 					or hostile.prefab == "wasphive"
 
-				if beefalo_check_passed and hive_check_passed and CanPlayerSeeTarget(player, hostile) then
+				-- shadow creatures first appear as harmless hallucinations
+				local shadow_creature_check_passed = not hostile.components.transparentonsanity
+					or (hostile.components.combat and hostile.components.combat:CanBeAttacked(player))
+
+				if
+					beefalo_check_passed
+					and hive_check_passed
+					and shadow_creature_check_passed
+					and CanPlayerSeeTarget(player, hostile)
+				then
 					fresh_hostiles[hostile.GUID] = hostile
 					-- add sonar component if it already doesn't have it
 					if not hostile.components.sonar then
