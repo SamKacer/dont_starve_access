@@ -3013,6 +3013,17 @@ do
 			cycle_scanner_cursor(true)
 		end)
 	end
+
+	local function speak_scanner_cursor()
+		local x, y, z = GetScannerReferencePosition()
+		if x == nil then
+			return
+		end
+		local xx, yy, zz = get_cursor_coords()
+		local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
+		Speak(format_selected_ent_string(distsq))
+		PlayScannerPing()
+	end
 	-- I reports distance from the active scanner reference.
 	AddHotkeyHandler(GLOBAL.KEY_I, function()
 		if not is_scanner_cursor_valid() then
@@ -3049,14 +3060,7 @@ do
 			return
 		end
 
-		local x, y, z = GetScannerReferencePosition()
-		if x == nil then
-			return
-		end
-		local xx, yy, zz = get_cursor_coords()
-		local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
-		Speak(format_selected_ent_string(distsq))
-		PlayScannerPing()
+		speak_scanner_cursor()
 	end)
 
 	-- hotkey to interact with scanner cursor (left mouse click)
@@ -3180,7 +3184,7 @@ do
 			if temp_bookmark then
 				scanner_state.selected_ent = temp_bookmark
 				scanner_state.selected_category_index = -1
-				-- to do: speak scanner cursor
+				speak_scanner_cursor()
 			end
 		end)
 	end
