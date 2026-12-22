@@ -3188,11 +3188,14 @@ do
 
 			-- select quickmark
 			local quickmark = quickmarks[i]
-			if quickmark then
-				scanner_state.selected_ent = quickmark
-				scanner_state.selected_category_index = -1
-				speak_scanner_cursor()
+			if not quickmark then
+				Speak("quickmark " .. tostring(i) .. " not set")
+				return
 			end
+
+			scanner_state.selected_ent = quickmark
+			scanner_state.selected_category_index = -1
+			speak_scanner_cursor()
 		end)
 	end
 end
