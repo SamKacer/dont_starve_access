@@ -32,6 +32,16 @@ banks:
           file: ../../Music/DS_wavs/hunger_down.wav
         hunger_up:
           file: ../../Music/DS_wavs/hunger_up.wav
+        leaves_rustle:
+          file: ../../Music/800-game-sound-effects/02_footsteps/leaves_48kHz_16bit_0.39s_01_s31.wav
+        wood_knock:
+          file: ../../Music/800-game-sound-effects/02_footsteps/wood03_48kHz_16bit_0.32s_01_s31.wav
+        stick_snap:
+          file: ../../Music/sfxmint-wood-snap-06.wav
+        stone_small:
+          file: ../../Music/800-game-sound-effects/10_impacts_materials/stone_48kHz_16bit_0.54s_02_s56.wav
+        stone_sharp
+          file: ../../Music/800-game-sound-effects/10_impacts_materials/bfh1_rock_falling_09_48kHz_16bit_0.59s_01_s63.wav
 
 event_groups:
   scanner:
