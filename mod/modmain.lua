@@ -2643,14 +2643,14 @@ do
 	local function is_unexplored_category_selected()
 		return scanner_state.selected_category_index == #scanner_state.categories + 2
 	end
-	-- temporary bookmarks are their own special category that isn't navigated to when switching scanner categories
-	local function is_temporary_bookmark()
+	-- quickmarks are their own special category that isn't navigated to when switching scanner categories
+	local function is_quickmark_selected()
 		return scanner_state.selected_category_index == -1
 	end
 
 	local function get_cursor_coords(ent)
 		local ent = ent or scanner_state.selected_ent
-		if is_bookmarks_category_selected() or is_temporary_bookmark() then
+		if is_bookmarks_category_selected() or is_quickmark_selected() then
 			return ent.x, ent.y, ent.z
 		elseif is_unexplored_category_selected() then
 			local cent = ent.node.cent
@@ -2665,7 +2665,7 @@ do
 		return selected_ent
 			and (
 				is_bookmarks_category_selected()
-				or is_temporary_bookmark()
+				or is_quickmark_selected()
 				or is_unexplored_category_selected()
 				or (is_world_map_open() or CanPlayerSeeTarget(selected_ent)) and not selected_ent:HasTag("INLIMBO")
 			)
@@ -2748,7 +2748,7 @@ do
 				.. tostring(distance)
 				.. (distance == 1 and " metre" or " metres")
 		local display_name
-		if is_bookmarks_category_selected() or is_temporary_bookmark() then
+		if is_bookmarks_category_selected() or is_quickmark_selected() then
 			display_name = selected_ent.name
 		elseif is_unexplored_category_selected() then
 			display_name = selected_ent.node.type
@@ -3041,7 +3041,7 @@ do
 		if IsCtrlDown() then
 			if
 				is_bookmarks_category_selected()
-				or is_temporary_bookmark()
+				or is_quickmark_selected()
 				or is_unexplored_category_selected()
 				or is_world_map_open()
 			then
@@ -3081,7 +3081,7 @@ do
 
 		if IsShiftDown() and not IsCtrlDown() then
 			local walk_to_action
-			if is_bookmarks_category_selected() or is_temporary_bookmark() or is_unexplored_category_selected() then
+			if is_bookmarks_category_selected() or is_quickmark_selected() or is_unexplored_category_selected() then
 				local pos = GLOBAL.Vector3(get_cursor_coords())
 				walk_to_action = GLOBAL.BufferedAction(player, nil, GLOBAL.ACTIONS.WALKTO, nil, pos)
 			else
@@ -3091,7 +3091,7 @@ do
 			Speak(
 				"Walking to "
 					.. (
-						(is_bookmarks_category_selected() or is_temporary_bookmark()) and selected_ent.name
+						(is_bookmarks_category_selected() or is_quickmark_selected()) and selected_ent.name
 						or is_unexplored_category_selected() and selected_ent.node.type
 						or GetDisplayName(selected_ent)
 					)
@@ -3099,7 +3099,7 @@ do
 			return
 		end
 
-		if is_bookmarks_category_selected() or is_temporary_bookmark() or is_unexplored_category_selected() then
+		if is_bookmarks_category_selected() or is_quickmark_selected() or is_unexplored_category_selected() then
 			-- other interactions don't make sense for non game entities
 			return
 		end
@@ -3145,7 +3145,7 @@ do
 		Speak(
 			"set map reference point to "
 				.. (
-					(is_bookmarks_category_selected() or is_temporary_bookmark())
+					(is_bookmarks_category_selected() or is_quickmark_selected())
 						and scanner_state.selected_ent.name
 					or is_unexplored_category_selected() and scanner_state.selected_ent.node.type
 					or get_minimap_icon_name(scanner_state.selected_ent)
@@ -3156,22 +3156,28 @@ do
 	-- temporary bookmarks
 	-- press ctrl + F9-F12 to save current scanner cursor
 	-- press F9-F12 to select the saved cursor again
-	local temp_bookmarks = {}
+
+	AddPersistedPerMapState("dsa_quickmarks", {})
 	for i, key in ipairs({ GLOBAL.KEY_F9, GLOBAL.KEY_F10, GLOBAL.KEY_F11, GLOBAL.KEY_F12 }) do
 		AddHotkeyHandler(key, function()
+			local world = GLOBAL.GetWorld()
+			if not world then
+				return
+			end
+			local quickmarks = world.dsa_quickmarks
 			if IsCtrlDown() then
-				-- save current scanner cursor
-				if not scanner_state.selected_ent or is_temporary_bookmark() then
+				-- save current scanner cursor as quickmark
+				if not scanner_state.selected_ent or is_quickmark_selected() then
 					return
 				end
 				local x, y, z = get_cursor_coords()
-				temp_bookmarks[i] = {
+				quickmarks[i] = {
 					name = (
 						is_bookmarks_category_selected() and scanner_state.selected_ent.name
 						or is_unexplored_category_selected() and scanner_state.selected_ent.node.type
 						or is_world_map_open() and get_minimap_icon_name(scanner_state.selected_ent)
 						or get_descriptive_name(scanner_state.selected_ent)
-					) .. " marker",
+					) .. " quickmark",
 					x = x,
 					y = y,
 					z = z,
@@ -3179,10 +3185,10 @@ do
 				return
 			end
 
-			-- select temp bookmark
-			local temp_bookmark = temp_bookmarks[i]
-			if temp_bookmark then
-				scanner_state.selected_ent = temp_bookmark
+			-- select quickmark
+			local quickmark = quickmarks[i]
+			if quickmark then
+				scanner_state.selected_ent = quickmark
 				scanner_state.selected_category_index = -1
 				speak_scanner_cursor()
 			end
