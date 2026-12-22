@@ -3182,6 +3182,7 @@ do
 					y = y,
 					z = z,
 				}
+				Speak("set quickmark " .. tostring(i))
 				return
 			end
 
