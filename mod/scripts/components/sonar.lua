@@ -23,7 +23,7 @@ function Sonar:OnUpdate(dt)
 	else
 		self.cooldown = self.cooldown - dt
 	end
-	if not should_ping then
+	if not should_ping and self.inst.components.locomotor then
 		-- should ping if moved at least one game tile (4 metres) since last ping
 		local current_position = self.inst:GetPosition()
 		local distsq = distsq(self.last_ping_position, current_position)
