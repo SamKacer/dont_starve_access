@@ -3,7 +3,8 @@ local PING_COOLDOWN = 2
 local Sonar = Class(function(self, inst)
 	self.inst = inst
 	self.sound = "dont_starve_access/alerts/hostile_sonar"
-	self.cooldown = 0
+	-- add a random ping offset so that sonars added in the same frame don't all play simultaneously
+	self.cooldown = math.random() * 0.5
 	self.last_ping_position = self.inst:GetPosition()
 	self.inst:StartUpdatingComponent(self)
 	if not inst.SoundEmitter then
