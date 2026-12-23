@@ -1,3 +1,6 @@
+### v0.5.0
+- Add quickmarks feature (check readme)
+
 ### v0.4.0
 - Add world map scanner (check readme for details)
 - Fix pressing Esc on bookmarks manager opening pause menu

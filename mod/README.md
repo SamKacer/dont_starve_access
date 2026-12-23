@@ -185,6 +185,14 @@ The world map scanner has a different set of categories from the normal scanner.
 |Bookmarks | B |
 | Unexplored | L |
 
+### Quickmarks
+
+You can save the location of your current scanner cursr as a quickmark for easy reference. You have 4 slots that are mapped to F9-12. Pressing Ctrl + a quickmark key saves the current scanner cursr to that slot. Pressing a quickmark key on its own selects that quickmark with the scanner.
+
+*Note*: A quickmark is not the same as the scanner cursor item that it was created from. It is a special bookmark (see below) created at the location of the scanner cursor. For example, say you set a quickmark for a sapling. When you select that quickmark, you can't use the scanner interact key (O) to pick that sapling. Same as other bookmarks, quickmarks  only support the walk to action (Shift + O).
+
+Common use cases include saving the location of your base. Say you save it to quickmark 1 (F9), you can press F9 and Shift + O to walk to your base from anywhere in the world. Another use is saving a far away location you want to go, e.g. bookmark or unexplored area, then as you walk there you can freely use the scanner to check what is around you and quickly reselect your destination with the quickmark. Finally, quickmarks are very useful for walking to something far away on the world map. Let's say you use the world map to check the nearest gold bearing boulder, you can save its location to a quickmark, close the world map, and issue a walk to command (Shift + O).
+
 ### Placement
 Certain crafting recipes, like campfire or deployable inventory items like pinecone require the player to select placement. You are alerted to when placement mode is entered/exitted. In placement mode, there is a placement cursor that moves independently of the player character.
 
