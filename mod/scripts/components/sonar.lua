@@ -2,6 +2,7 @@ local PING_COOLDOWN = 2
 
 local Sonar = Class(function(self, inst)
 	self.inst = inst
+	self.sound = "dont_starve_access/alerts/hostile_sonar"
 	self.cooldown = 0
 	self.last_ping_position = self.inst:GetPosition()
 	self.inst:StartUpdatingComponent(self)
@@ -39,11 +40,15 @@ end
 function Sonar:PlaySound()
 	local x, _, z = self.inst.Transform:GetWorldPosition()
 	local pitch = self.pitchfn and self.pitchfn(x, z) or 0
-	self.inst.SoundEmitter:PlaySoundWithParams("dont_starve_access/alerts/hostile_sonar", { pitch = pitch })
+	self.inst.SoundEmitter:PlaySoundWithParams(self.sound, { pitch = pitch })
 end
 
 function Sonar:SetPitchFn(pitchfn)
 	self.pitchfn = pitchfn
+end
+
+function Sonar:SetSound(sound)
+	self.sound = sound
 end
 
 return Sonar
