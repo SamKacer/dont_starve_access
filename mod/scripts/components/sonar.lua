@@ -6,7 +6,7 @@ local Sonar = Class(function(self, inst)
 	self.last_ping_position = self.inst:GetPosition()
 	self.inst:StartUpdatingComponent(self)
 	if not inst.SoundEmitter then
-		inst:AddSoundEmitter()
+		inst.entity:AddSoundEmitter()
 	end
 end)
 
