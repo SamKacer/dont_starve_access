@@ -2387,6 +2387,20 @@ AddHotkeyHandler(GLOBAL.KEY_T, function()
 		end
 	end
 
+	-- report number of empty inventory slots
+	local inv = controls.inv
+	local num_empty = 0
+	local function count(slots)
+		for _, slot in ipairs(slots) do
+			if not (slot.tile and slot.tile.item) then
+				num_empty = num_empty + 1
+			end
+		end
+	end
+	count(inv.inv)
+	count(inv.backpackinv)
+	message = message .. ", " .. num_empty .. " empty inventory slots"
+
 	Speak(message)
 end)
 
