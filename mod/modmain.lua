@@ -3899,10 +3899,10 @@ AddGamePostInit(function()
 	GLOBAL.TheFrontEnd:StartUpdatingWidget(alert_sound_play_loop)
 end)
 
-do -- scan for hostiles
-	local HOSTILE_CHECK_FREQUENCY = 0.4
-	local FOV_RANGE = VISIBLE_RANGE
-	local DEBOUNCE_RANGE = FOV_RANGE + 8
+do -- scan for sonar entities
+	local SONAR_CHECK_FREQUENCY = 0.4
+	local HOSTILE_RANGE = VISIBLE_RANGE
+	local DEBOUNCE_RANGE = HOSTILE_RANGE + 8
 	local DEBOUNCE_RANGE_SQ = DEBOUNCE_RANGE * DEBOUNCE_RANGE
 	-- set of current hostiles within range (GUID -> hostile)
 	local hostiles_in_range = {}
@@ -3930,15 +3930,59 @@ do -- scan for hostiles
 		"walrus",
 		"werepig",
 	}
-	function check_hostiles(player)
+	local sonar_sounds = {
+		grass = "dont_starve_access/sonar/grass",
+		sapling = "dont_starve_access/sonar/sapling",
+		evergreen = "dont_starve_access/sonar/evergreen",
+	}
+	local function check_generic(
+		player,
+		entities_in_range,
+		range,
+		must_have_one_of_tags,
+		ignore_tags,
+		extra_filter,
+		on_appear
+	)
 		local x, y, z = player.Transform:GetWorldPosition()
-		local fresh_hostile_list =
-			GLOBAL.TheSim:FindEntities(x, y, z, FOV_RANGE, nil, { "FX", "INLIMBO" }, HOSTILE_TAGS)
+		local fresh_entity_list = GLOBAL.TheSim:FindEntities(x, y, z, range, nil, ignore_tags, must_have_one_of_tags)
 		-- create a set for faster traversal when checking which hostiles became out of debounce range
 		local fresh_hostiles = {}
-		for _, hostile in ipairs(fresh_hostile_list) do
+		for _, hostile in ipairs(fresh_entity_list) do
 			-- filter out hostiles that are not visible
-			-- and beefalos not in heat
+			-- and that do not pass extra filter
+			if (not extra_filter or extra_filter(hostile)) and CanPlayerSeeTarget(player, hostile) then
+				fresh_hostiles[hostile.GUID] = hostile
+			end
+		end
+		-- check if any currently tracked entity is out of debounce range
+		for guid, hostile in pairs(entities_in_range) do
+			if not hostile:IsValid() or not CanPlayerSeeTarget(player, hostile) then
+				-- maybe entity was removed
+				-- or has become not visible due to darkness or tentacle retracting
+				entities_in_range[guid] = nil
+				hostile:RemoveComponent("sonar")
+			elseif not fresh_hostiles[guid] then
+				-- check if outside of debounce range
+				local xx, yy, zz = hostile.Transform:GetWorldPosition()
+				local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
+				if distsq > DEBOUNCE_RANGE_SQ then
+					entities_in_range[guid] = nil
+					hostile:RemoveComponent("sonar")
+				end
+			end
+		end
+		for guid, hostile in pairs(fresh_hostiles) do
+			if not entities_in_range[guid] then
+				entities_in_range[guid] = hostile
+				if on_appear then
+					on_appear(hostile)
+				end
+			end
+		end
+	end
+	local function check_hostiles(player)
+		check_generic(player, hostiles_in_range, HOSTILE_RANGE, HOSTILE_TAGS, nil, function(hostile)
 			local beefalo_check_passed = true
 			if hostile:HasTag("beefalo") then
 				local mood = hostile.components.mood
@@ -3947,6 +3991,7 @@ do -- scan for hostiles
 				local herd_mood = herd and herd.components.mood
 				beefalo_check_passed = mood and mood:IsInMood() or herd_mood and herd_mood:IsInMood()
 			end
+
 			-- hive tag also includes non-hostile entities like normal bee hives
 			local hive_check_passed = not hostile:HasTag("hive")
 				or hostile:HasTag("spiderden")
@@ -3955,51 +4000,40 @@ do -- scan for hostiles
 			-- shadow creatures first appear as harmless hallucinations
 			local shadow_creature_check_passed = not hostile.components.transparentonsanity
 				or (hostile.components.combat and hostile.components.combat:CanBeAttacked(player))
-
-			if
-				beefalo_check_passed
-				and hive_check_passed
-				and shadow_creature_check_passed
-				and CanPlayerSeeTarget(player, hostile)
-			then
-				fresh_hostiles[hostile.GUID] = hostile
-				-- add sonar component if it already doesn't have it
-				if not hostile.components.sonar then
-					hostile:AddComponent("sonar")
-					hostile.components.sonar:SetPitchFn(compute_pitch)
-				end
-			end
-		end
-		-- check if any currently tracked hostile is out of debounce range
-		for guid, hostile in pairs(hostiles_in_range) do
-			if not hostile:IsValid() or not CanPlayerSeeTarget(player, hostile) then
-				-- maybe entity was removed
-				-- or has become not visible due to darkness or tentacle retracting
-				hostiles_in_range[guid] = nil
-				hostile:RemoveComponent("sonar")
-			elseif not fresh_hostiles[guid] then
-				-- check if outside of debounce range
-				local xx, yy, zz = hostile.Transform:GetWorldPosition()
-				local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
-				if distsq > DEBOUNCE_RANGE_SQ then
-					hostiles_in_range[guid] = nil
-					hostile:RemoveComponent("sonar")
-				end
-			end
-		end
-		for guid, hostile in pairs(fresh_hostiles) do
-			if not hostiles_in_range[guid] then
-				hostiles_in_range[guid] = hostile
-				PushSoundAlert("hostile", hostile)
-			end
-		end
+			return beefalo_check_passed and hive_check_passed and shadow_creature_check_passed
+		end, function(hostile)
+			hostile:AddComponent("sonar")
+			hostile.components.sonar:SetPitchFn(compute_pitch)
+			PushSoundAlert("hostile", hostile)
+		end)
 	end
 	AddPrefabPostInit("slurper", function(self)
 		self:AddTag("dsa_hostile")
 	end)
+
+	local SONAR_RANGE = VISIBLE_RANGE - 8
+	local IGNORE_TAGS_OTHER = { "FX", "INLIMBO" }
+	for _, tag in ipairs(HOSTILE_TAGS) do
+		table.insert(IGNORE_TAGS_OTHER, tag)
+	end
+	local other_in_range = {}
+	local function check_other(player)
+		check_generic(player, other_in_range, SONAR_RANGE, nil, IGNORE_TAGS_OTHER, function(inst)
+			return sonar_sounds[inst.prefab]
+		end, function(inst)
+			local sound = sonar_sounds[inst.prefab]
+			if sound then
+				inst:AddComponent("sonar")
+				inst.components.sonar:SetSound(sound)
+			end
+		end)
+	end
 	AddPlayerPostInit(function(player)
-		player:DoPeriodicTask(HOSTILE_CHECK_FREQUENCY, function()
-			check_hostiles(player)
+		player:DoPeriodicTask(SONAR_CHECK_FREQUENCY, function()
+			quarantined(function()
+				check_hostiles(player)
+				check_other(player)
+			end)
 		end)
 	end)
 end
@@ -4189,11 +4223,11 @@ end
 -- debug combat
 --[[AddPlayerPostInit(function(player)
 	player.components.health:SetInvincible(true)
-	end)
-	AddHotkeyHandler(GLOBAL.KEY_R, function()
+end)
+AddHotkeyHandler(GLOBAL.KEY_R, function()
 	local world = GLOBAL.GetWorld()
 	if not world then
 		return
 	end
 	world.components.hounded:ReleaseHound()
-	end)--]]
+end)--]]
