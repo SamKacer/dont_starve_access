@@ -1,5 +1,6 @@
 ### v0.5.0
 - Add quickmarks feature (check readme)
+- Turn off sonar for dead creatures
 
 ### v0.4.0
 - Add world map scanner (check readme for details)

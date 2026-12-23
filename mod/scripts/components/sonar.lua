@@ -11,6 +11,12 @@ local Sonar = Class(function(self, inst)
 end)
 
 function Sonar:OnUpdate(dt)
+	local health = self.inst.components.health
+	if health and health:IsDead() then
+		self.inst:StopUpdatingComponent(self)
+		return
+	end
+
 	local should_ping = false
 	if self.cooldown <= 0 then
 		should_ping = true
