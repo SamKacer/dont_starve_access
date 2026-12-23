@@ -40,7 +40,7 @@ banks:
           file: ../../Music/sfxmint-wood-snap-06.wav
         stone_small:
           file: ../../Music/800-game-sound-effects/10_impacts_materials/stone_48kHz_16bit_0.54s_02_s56.wav
-        stone_sharp
+        stone_sharp:
           file: ../../Music/800-game-sound-effects/10_impacts_materials/bfh1_rock_falling_09_48kHz_16bit_0.59s_01_s63.wav
 
 event_groups:
@@ -79,6 +79,33 @@ event_groups:
       category: creature
       mode: 3d
       parameterized: true
+
+  sonar:
+    grass:
+      sound: leaves_rustle
+      bank: dont_starve_access
+      category: creature
+      mode: 3d
+    sapling:
+      sound: stick_snap
+      bank: dont_starve_access
+      category: creature
+      mode: 3d
+    evergreen:
+      sound: wood_knock
+      bank: dont_starve_access
+      category: creature
+      mode: 3d
+    flint:
+      sound: stone_sharp
+      bank: dont_starve_access
+      category: creature
+      mode: 3d
+    rocks:
+      sound: stone_small
+      bank: dont_starve_access
+      category: creature
+      mode: 3d
 
   player:
     bank: dont_starve_access
