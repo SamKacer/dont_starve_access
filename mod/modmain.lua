@@ -3934,6 +3934,8 @@ do -- scan for sonar entities
 		grass = "dont_starve_access/sonar/grass",
 		sapling = "dont_starve_access/sonar/sapling",
 		evergreen = "dont_starve_access/sonar/evergreen",
+		flint = "dont_starve_access/sonar/flint",
+		rocks = "dont_starve_access/sonar/rocks",
 	}
 	local function check_generic(
 		player,
