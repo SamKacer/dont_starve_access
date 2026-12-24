@@ -2,6 +2,7 @@
 - Add quickmarks feature (check readme)
 - Turn off sonar for dead creatures
 - Report number of empty inventory slots in Report Time command (T)
+- Make script error screen accessible (covers various error popups)
 
 ### v0.4.0
 - Add world map scanner (check readme for details)
