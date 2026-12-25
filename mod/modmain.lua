@@ -1681,6 +1681,16 @@ local function create_3d_sound_player()
 end
 
 do -- report controller target
+	local sound_player = create_3d_sound_player()
+	local function PingControllerTarget(inst)
+		if not inst then
+			return
+		end
+
+		local x, y, z = inst.Transform:GetWorldPosition()
+		sound_player.Play3DSound("dont_starve_access/scanner/ping_target", x, y, z)
+	end
+
 	local last_controller_target_line = nil
 	local last_controller_target_inst = nil
 	local original_UpdateControllerInteractionTarget = PlayerController.UpdateControllerInteractionTarget
@@ -1738,7 +1748,7 @@ do -- report controller target
 				last_speech_was_controller_target = true
 			end
 			if target_changed then
-				-- to do: play ping sound at inst
+				PingControllerTarget(self.controller_target)
 			end
 		end)
 	end
