@@ -3980,10 +3980,14 @@ do -- scan for sonar entities
 				entities_in_range[guid] = nil
 				hostile:RemoveComponent("sonar")
 			elseif not fresh_hostiles[guid] then
-				-- check if outside of debounce range
-				local xx, yy, zz = hostile.Transform:GetWorldPosition()
-				local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
-				if distsq > DEBOUNCE_RANGE_SQ then
+				local should_remove = hostile:HasTag("INLIMBO") -- entered container
+				if not should_remove then
+					-- check if outside of debounce range
+					local xx, yy, zz = hostile.Transform:GetWorldPosition()
+					local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
+					should_remove = distsq > DEBOUNCE_RANGE_SQ
+				end
+				if should_remove then
 					entities_in_range[guid] = nil
 					hostile:RemoveComponent("sonar")
 				end
