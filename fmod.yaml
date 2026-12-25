@@ -6,6 +6,8 @@ banks:
     sounds:
         ping:
           file: ../../Downloads/kenney_interface-sounds/Audio\drop_003.ogg
+        ping_soft:
+          file: ../../Downloads/kenney_interface-sounds/Audio\drop_004.ogg
         unpause:
           file: ../../Downloads/kenney_interface-sounds/Audio\maximize_003.ogg
         pause:
@@ -39,6 +41,13 @@ event_groups:
       category: HUD
       mode: 3d
       parameterized: true
+    ping_target:
+      bank: dont_starve_access
+      sound: ping_soft
+      category: HUD
+      mode: 3d
+      parameterized: true
+
   interface:
     pause:
       bank: dont_starve_access
