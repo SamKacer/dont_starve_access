@@ -22,8 +22,8 @@ end)
 
 function Sonar:OnUpdate(dt)
 	local health = self.inst.components.health
-	if health and health:IsDead() then
-		self.inst:StopUpdatingComponent(self)
+	if health and health:IsDead() or self.inst:HasTag("INLIMBO") then
+		self.inst:RemoveComponent("sonar")
 		return
 	end
 
