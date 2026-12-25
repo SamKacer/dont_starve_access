@@ -4047,6 +4047,7 @@ do -- scan for sonar entities
 			local sound = sonar_sounds[inst.prefab]
 			if sound then
 				inst:AddComponent("sonar")
+				inst.components.sonar:SetPitchFn(compute_pitch)
 				inst.components.sonar:SetSound(sound)
 			end
 		end)
