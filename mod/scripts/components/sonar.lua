@@ -16,7 +16,22 @@ local Sonar = Class(function(self, inst)
 	if not inst.SoundEmitter then
 		inst.entity:AddSoundEmitter()
 	end
+	self.removers = {}
+	if self.inst.components.pickable then
+		local remove_self = function()
+			self.inst:RemoveComponent("sonar")
+		end
+		self.inst:ListenForEvent("picked", remove_self)
+		self.removers.picked = remove_self
+	end
 end)
+
+-- clean up remover callbacks so that this can be garbage collected
+function Sonar:OnRemoveFromEntity()
+	for event, remove_fn in pairs(self.removers) do
+		self.inst:RemoveEventCallback(event, remove_fn)
+	end
+end
 
 local MIN_RADAR_PING_COOLDOWN = 0.14
 local MAX_RADAR_PING_COOLDOWN = 0.8

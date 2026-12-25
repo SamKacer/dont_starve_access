@@ -4042,7 +4042,12 @@ do -- scan for sonar entities
 	local other_in_range = {}
 	local function check_other(player)
 		check_generic(player, other_in_range, SONAR_RANGE, nil, IGNORE_TAGS_OTHER, function(inst)
-			return sonar_sounds[inst.prefab]
+			local sound = sonar_sounds[inst.prefab]
+			if not sound then
+				return false
+			end
+			local pickable = inst.components.pickable
+			return not pickable or pickable:CanBePicked() and pickable.caninteractwith
 		end, function(inst)
 			local sound = sonar_sounds[inst.prefab]
 			if sound then
