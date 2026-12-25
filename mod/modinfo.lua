@@ -70,4 +70,5 @@ configuration_options = {
 		id = "hunger",
 		label = "Interval of Periodic Hunger Change Announcements",
 	}),
+	toggle_option({ name = "ping_controller_target", label = "Play ping sound for action button target" }),
 }

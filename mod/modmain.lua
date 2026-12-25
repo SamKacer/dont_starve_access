@@ -1747,7 +1747,7 @@ do -- report controller target
 				Speak(new_controller_target_line, last_speech_was_controller_target)
 				last_speech_was_controller_target = true
 			end
-			if target_changed then
+			if target_changed and GetModConfigData("ping_controller_target") then
 				PingControllerTarget(self.controller_target)
 			end
 		end)
