@@ -1,6 +1,8 @@
 local PING_COOLDOWN = 2
 local MAX_PING_COOLDOWN = 25
 local FREQUENCY_DECAY_RATE = 1.7
+local MIN_RADAR_PING_FREQUENCY = 0.25
+local MAX_RADAR_PING_FREQUENCY = 2.5
 
 local Sonar = Class(function(self, inst)
 	self.inst = inst
@@ -10,6 +12,7 @@ local Sonar = Class(function(self, inst)
 	-- whether should be pinged less frequently as entity remains in range
 	self.decay_frequency = true
 	self.ping_count = 0
+	self.on_radar = false
 	self.last_ping_position = self.inst:GetPosition()
 	self.inst:StartUpdatingComponent(self)
 	if not inst.SoundEmitter then
@@ -38,12 +41,19 @@ function Sonar:OnUpdate(dt)
 	end
 	if should_ping then
 		self:PlaySound()
-		if self.decay_frequency then
-			self.cooldown = PING_COOLDOWN * FREQUENCY_DECAY_RATE ^ self.ping_count
-			self.cooldown = math.min(self.cooldown, MAX_PING_COOLDOWN)
-			self.ping_count = self.ping_count + 1
+		if self.on_radar then
+			-- ping frequency is function of distance from player
+			local distance = math.sqrt(distsq(GetPlayer():GetPosition(), self.inst:GetPosition()))
+			self.cooldown = math.min(MAX_RADAR_PING_FREQUENCY, math.max(MIN_RADAR_PING_FREQUENCY, distance / 10))
 		else
-			self.cooldown = PING_COOLDOWN
+			-- ping frequency is constant for hostiles and decays over time for others
+			if self.decay_frequency then
+				self.cooldown = PING_COOLDOWN * FREQUENCY_DECAY_RATE ^ self.ping_count
+				self.cooldown = math.min(self.cooldown, MAX_PING_COOLDOWN)
+				self.ping_count = self.ping_count + 1
+			else
+				self.cooldown = PING_COOLDOWN
+			end
 		end
 		self.last_ping_position = self.inst:GetPosition()
 	end
@@ -61,6 +71,11 @@ end
 
 function Sonar:SetSound(sound)
 	self.sound = sound
+end
+
+function Sonar:ToggleOnRadar()
+	self.on_radar = not self.on_radar
+	self.cooldown = math.min(MIN_RADAR_PING_FREQUENCY, self.cooldown)
 end
 
 return Sonar

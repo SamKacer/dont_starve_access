@@ -3234,6 +3234,21 @@ do
 			speak_scanner_cursor()
 		end)
 	end
+
+	-- toggle radar on current scanner cursor
+	AddHotkeyHandler(GLOBAL.KEY_R, function()
+		if
+			is_world_map_open()
+			or not scanner_state.selected_ent
+			or is_bookmarks_category_selected()
+			or is_unexplored_category_selected()
+			or is_quickmark_selected()
+			or not scanner_state.selected_ent.components.sonar
+		then
+			return
+		end
+		scanner_state.selected_ent.components.sonar:ToggleOnRadar()
+	end)
 end
 
 -- inventory handling
