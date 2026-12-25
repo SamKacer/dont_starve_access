@@ -1641,16 +1641,6 @@ local function get_minimap_icon_name(inst)
 	return display_name
 end
 
-local function create_sound_entity()
-	local sound_entity = GLOBAL.CreateEntity()
-	sound_entity:AddTag("FX")
-	sound_entity.entity:AddTransform()
-	sound_entity.entity:AddSoundEmitter()
-	sound_entity.persists = false
-	sound_entity.entity:SetCanSleep(false)
-	return sound_entity
-end
-
 local function compute_pitch(x, z)
 	local player = GLOBAL.GetPlayer()
 	local px, _, pz = player.Transform:GetWorldPosition()
@@ -1664,6 +1654,30 @@ local function compute_pitch(x, z)
 	-- North = +scaling, South = -scaling, East/West = 0.
 	local angle = math.atan2(dx, math.abs(dz))
 	return (angle / (math.pi / 2)) * SEMITONES_SCALING
+end
+
+-- returns table with pitch modulated function that accepts sound and x, y,  and z
+-- should only be called after game is loaded
+local function create_3d_sound_player()
+	local sound_player = {
+		Play3DSound = function() end,
+	}
+	-- entity for playing scanner pings
+	AddSimPostInit(function()
+		local sound_entity = GLOBAL.CreateEntity()
+		sound_entity:AddTag("FX")
+		sound_entity.entity:AddTransform()
+		sound_entity.entity:AddSoundEmitter()
+		sound_entity.persists = false
+		sound_entity.entity:SetCanSleep(false)
+
+		sound_player.Play3DSound = function(sound, x, y, z)
+			sound_entity.Transform:SetPosition(x, y, z)
+			local semitone = compute_pitch(x, z)
+			sound_entity.SoundEmitter:PlaySoundWithParams(sound, { pitch = semitone })
+		end
+	end)
+	return sound_player
 end
 
 do -- report controller target
@@ -2783,27 +2797,20 @@ do
 		return display_name .. ", " .. distance_str
 	end
 
-	local PlayScannerPing
-	-- entity for playing scanner pings
-	AddSimPostInit(function()
-		local sound_entity = create_sound_entity()
-
-		PlayScannerPing = function()
-			if is_world_map_open() then
-				return
-			end
-			local selected_ent = scanner_state.selected_ent
-			local player = GLOBAL.GetPlayer()
-			if not selected_ent or not player then
-				return
-			end
-			local x, y, z = get_cursor_coords()
-			sound_entity.Transform:SetPosition(x, y, z)
-
-			local semitone = compute_pitch(x, z)
-			sound_entity.SoundEmitter:PlaySoundWithParams("dont_starve_access/scanner/ping", { pitch = semitone })
+	local sound_player = create_3d_sound_player()
+	local function PlayScannerPing()
+		if is_world_map_open() then
+			return
 		end
-	end)
+		local selected_ent = scanner_state.selected_ent
+		local player = GLOBAL.GetPlayer()
+		if not selected_ent or not player then
+			return
+		end
+		local x, y, z = get_cursor_coords()
+		sound_player.Play3DSound("dont_starve_access/scanner/ping", x, y, z)
+	end
+
 	local function speak_scanner_category()
 		if is_bookmarks_category_selected() then
 			Speak("bookmarks")
