@@ -28,6 +28,7 @@ event_groups:
       sound: confirm
       mode: 2d
       parameterized: true
+      volume_db: -3  # optional; event volume in decibels, defaults to 0
       category: HUD
     cancel:
       bank: interface

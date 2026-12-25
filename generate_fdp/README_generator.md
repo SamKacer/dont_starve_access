@@ -68,6 +68,7 @@ event_groups:
       sound: confirm
       mode: 2d
       parameterized: true  # optional; adds pan (2D) and pitch parameters
+      volume_db: -3  # optional; event volume in decibels, defaults to 0
       category: HUD
     footsteps:
       bank: interface
@@ -122,6 +123,11 @@ event_groups:
   when starting a parameterized sound. For 2D sounds, also set `pan: 0` if
   centred playback is desired. Use DST `PlaySoundWithParams` to supply these
   values at playback start; use `SetParameter` for subsequent changes.
+- Each event may optionally specify `volume_db`, a finite YAML number written
+  directly to the FMOD event's `volume_db` property. It defaults to `0` dB.
+  Positive and negative values, including decimals, are accepted. This is an
+  event-level setting, so events that share a Sound Definition can have
+  different volume levels.
 - Each event may optionally specify `category`, using a Lua variable name from
   Don't Starve's `mixes.lua`: `amb`, `cloud`, `music`, `voice`, `movement`,
   `creature`, `player`, `HUD`, `sfx`, `slurp`, `twister`, `mute`, or `shadow`.
@@ -133,7 +139,8 @@ event_groups:
 - Names cannot contain `/` or `\\`.
 - Duplicate YAML mapping keys are rejected.
 - Unknown YAML fields are rejected, including `volume`, `pitch`, and looping
-  fields, which are not part of the current schema.
+  fields, which are not part of the current schema. `volume_db` is supported
+  specifically as an event-level property.
 
 ## Runtime parameter example
 

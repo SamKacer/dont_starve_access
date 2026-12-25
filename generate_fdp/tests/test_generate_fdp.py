@@ -111,6 +111,58 @@ def test_invalid_event_mode_is_rejected(project_dir: Path, bad_mode: str, messag
         config_for(project_dir, content)
 
 
+@pytest.mark.parametrize(
+    ("yaml_value", "expected"),
+    [
+        ("-6", "-6"),
+        ("3.25", "3.25"),
+        ("0", "0"),
+    ],
+)
+def test_event_volume_db_is_written_to_event_property(
+    project_dir: Path, tmp_path: Path, yaml_value: str, expected: str
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", f"      mode: 2d\n      volume_db: {yaml_value}\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "volume_db.fdp", "click_event")
+    assert event.findtext("volume_db") == expected
+
+
+def test_event_volume_db_defaults_to_zero(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    event = _generated_event(config, tmp_path / "volume_db_default.fdp", "click_event")
+    assert event.findtext("volume_db") == "0"
+
+
+def test_event_volume_db_is_independent_between_events(project_dir: Path, tmp_path: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      volume_db: -4.5\n", 1
+    )
+    config = config_for(project_dir, content)
+    generator.generate_fdp(config, TEMPLATE, tmp_path / "volume_db_independent.fdp")
+    root = ET.parse(tmp_path / "volume_db_independent.fdp").getroot()
+    events = {
+        item.findtext("event/name"): item.findtext("event/volume_db")
+        for item in root.findall("eventgroup/simpleevent")
+    }
+    assert events["click_event"] == "-4.5"
+    assert events["tap_event"] == "0"
+    assert events["other_event"] == "0"
+
+
+@pytest.mark.parametrize("bad_value", ["'0'", "true", "false", "null", "[]", "{}", ".nan", ".inf", "-.inf"])
+def test_event_volume_db_rejects_non_finite_or_non_numeric_values(
+    project_dir: Path, bad_value: str
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", f"      mode: 2d\n      volume_db: {bad_value}\n", 1
+    )
+    with pytest.raises(generator.ConfigError):
+        config_for(project_dir, content)
+
+
 def test_missing_event_mode_is_rejected(project_dir: Path) -> None:
     content = valid_yaml().replace("      mode: 2d\n", "", 1)
     with pytest.raises(generator.ConfigError, match=r"missing required key\(s\): mode"):

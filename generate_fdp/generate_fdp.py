@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import math
 import os
 import re
 import sys
@@ -106,6 +107,19 @@ def require_string(value: Any, where: str) -> str:
     if value != value.strip():
         fail(where, "leading or trailing whitespace is not allowed")
     return value
+
+
+def require_number(value: Any, where: str) -> float | int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        fail(where, "expected a number")
+    if isinstance(value, float) and not math.isfinite(value):
+        fail(where, "expected a finite number")
+    return value
+
+
+def format_number(value: float | int) -> str:
+    """Format numeric YAML values for FMOD XML without losing precision."""
+    return str(value)
 
 
 def check_name(value: Any, where: str) -> str:
@@ -262,7 +276,7 @@ def load_and_validate(yaml_path: Path) -> dict:
             event = require_mapping(raw_event, event_where)
             require_exact_keys(
                 event,
-                {"bank", "sound", "category", "mode", "parameterized"},
+                {"bank", "sound", "category", "mode", "parameterized", "volume_db"},
                 {"bank", "sound", "mode"},
                 event_where,
             )
@@ -278,6 +292,7 @@ def load_and_validate(yaml_path: Path) -> dict:
                     f"{event_where}.parameterized",
                     "expected a boolean (`true` or `false`)",
                 )
+            volume_db = require_number(event.get("volume_db", 0), f"{event_where}.volume_db")
             bank_name = require_string(event["bank"], f"{event_where}.bank")
             sound_name = require_string(event["sound"], f"{event_where}.sound")
             if bank_name not in banks:
@@ -304,6 +319,7 @@ def load_and_validate(yaml_path: Path) -> dict:
                 "category": category,
                 "mode": mode,
                 "parameterized": parameterized,
+                "volume_db": volume_db,
             })
         event_groups[group_name] = events
 
@@ -628,6 +644,7 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
             set_text(event, "name", event_data["name"])
             set_text(event, "category", SOUND_CATEGORIES[event_data["category"]])
             set_text(event, "mode", EVENT_MODES[event_data["mode"]])
+            set_text(event, "volume_db", format_number(event_data["volume_db"]))
             if event_data["parameterized"]:
                 if event_data["mode"] == "2d":
                     add_pan_parameter(event)
