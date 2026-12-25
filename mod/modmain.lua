@@ -1641,6 +1641,16 @@ local function get_minimap_icon_name(inst)
 	return display_name
 end
 
+local function create_sound_entity()
+	local sound_entity = GLOBAL.CreateEntity()
+	sound_entity:AddTag("FX")
+	sound_entity.entity:AddTransform()
+	sound_entity.entity:AddSoundEmitter()
+	sound_entity.persists = false
+	sound_entity.entity:SetCanSleep(false)
+	return sound_entity
+end
+
 local function compute_pitch(x, z)
 	local player = GLOBAL.GetPlayer()
 	local px, _, pz = player.Transform:GetWorldPosition()
@@ -2776,12 +2786,7 @@ do
 	local PlayScannerPing
 	-- entity for playing scanner pings
 	AddSimPostInit(function()
-		local sound_entity = GLOBAL.CreateEntity()
-		sound_entity:AddTag("FX")
-		sound_entity.entity:AddTransform()
-		sound_entity.entity:AddSoundEmitter()
-		sound_entity.persists = false
-		sound_entity.entity:SetCanSleep(false)
+		local sound_entity = create_sound_entity()
 
 		PlayScannerPing = function()
 			if is_world_map_open() then
