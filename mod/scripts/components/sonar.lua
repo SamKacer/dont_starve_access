@@ -1,10 +1,15 @@
 local PING_COOLDOWN = 2
+local MAX_PING_COOLDOWN = 25
+local FREQUENCY_DECAY_RATE = 1.7
 
 local Sonar = Class(function(self, inst)
 	self.inst = inst
 	self.sound = "dont_starve_access/alerts/hostile_sonar"
 	-- add a random ping offset so that sonars added in the same frame don't all play simultaneously
 	self.cooldown = math.random() * 0.5
+	-- whether should be pinged less frequently as entity remains in range
+	self.decay_frequency = true
+	self.ping_count = 0
 	self.last_ping_position = self.inst:GetPosition()
 	self.inst:StartUpdatingComponent(self)
 	if not inst.SoundEmitter then
@@ -33,7 +38,13 @@ function Sonar:OnUpdate(dt)
 	end
 	if should_ping then
 		self:PlaySound()
-		self.cooldown = PING_COOLDOWN
+		if self.decay_frequency then
+			self.cooldown = PING_COOLDOWN * FREQUENCY_DECAY_RATE ^ self.ping_count
+			self.cooldown = math.min(self.cooldown, MAX_PING_COOLDOWN)
+			self.ping_count = self.ping_count + 1
+		else
+			self.cooldown = PING_COOLDOWN
+		end
 		self.last_ping_position = self.inst:GetPosition()
 	end
 end

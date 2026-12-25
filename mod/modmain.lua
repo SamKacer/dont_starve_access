@@ -4006,6 +4006,8 @@ do -- scan for sonar entities
 		end, function(hostile)
 			hostile:AddComponent("sonar")
 			hostile.components.sonar:SetPitchFn(compute_pitch)
+			hostile.components.sonar.decay_frequency = false
+
 			PushSoundAlert("hostile", hostile)
 		end)
 	end
