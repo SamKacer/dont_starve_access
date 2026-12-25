@@ -15,11 +15,11 @@ dst_compatible = false
 all_clients_require_mod = false
 client_only_mod = true
 
-local function report_stat_periodic_option(stat)
-	local id = stat.id
-	local label = stat.label
+local function toggle_option(conf)
+	local name = conf.name
+	local label = conf.label
 	return {
-		name = "report_" .. id .. "_periodic",
+		name = name,
 		label = label,
 		options = {
 			{ description = "Enabled (Default)", data = true },
@@ -27,6 +27,12 @@ local function report_stat_periodic_option(stat)
 		},
 		default = true,
 	}
+end
+
+local function report_stat_periodic_option(stat)
+	local id = stat.id
+	local label = stat.label
+	return toggle_option({ name = "report_" .. id .. "_periodic", label = label })
 end
 
 local function report_stat_periodic_interval_option(stat)
