@@ -1,8 +1,6 @@
 local PING_COOLDOWN = 2
 local MAX_PING_COOLDOWN = 25
 local FREQUENCY_DECAY_RATE = 1.7
-local MIN_RADAR_PING_FREQUENCY = 0.25
-local MAX_RADAR_PING_FREQUENCY = 2.5
 
 local Sonar = Class(function(self, inst)
 	self.inst = inst
@@ -19,6 +17,23 @@ local Sonar = Class(function(self, inst)
 		inst.entity:AddSoundEmitter()
 	end
 end)
+
+local MIN_RADAR_PING_COOLDOWN = 0.14
+local MAX_RADAR_PING_COOLDOWN = 0.8
+local RADAR_DIST_NEAR = 2
+local RADAR_DIST_FAR = 25
+
+-- interpolate logarithmically so thatthe ping frequency changes more the closer you are to it
+-- based on sonar implementation in grimdark
+local function compute_radar_cooldown(dist)
+	-- Clamp distance to the configured range
+	local d = math.max(RADAR_DIST_NEAR, math.min(dist, RADAR_DIST_FAR))
+
+	-- Linear interpolation in logarithmic distance
+	local u = math.log(d / RADAR_DIST_NEAR) / math.log(RADAR_DIST_FAR / RADAR_DIST_NEAR)
+
+	return MIN_RADAR_PING_COOLDOWN + u * (MAX_RADAR_PING_COOLDOWN - MIN_RADAR_PING_COOLDOWN)
+end
 
 function Sonar:OnUpdate(dt)
 	local health = self.inst.components.health
@@ -44,7 +59,7 @@ function Sonar:OnUpdate(dt)
 		if self.on_radar then
 			-- ping frequency is function of distance from player
 			local distance = math.sqrt(distsq(GetPlayer():GetPosition(), self.inst:GetPosition()))
-			self.cooldown = math.min(MAX_RADAR_PING_FREQUENCY, math.max(MIN_RADAR_PING_FREQUENCY, distance / 10))
+			self.cooldown = compute_radar_cooldown(distance)
 		else
 			-- ping frequency is constant for hostiles and decays over time for others
 			if self.decay_frequency then
@@ -75,7 +90,7 @@ end
 
 function Sonar:ToggleOnRadar()
 	self.on_radar = not self.on_radar
-	self.cooldown = math.min(MIN_RADAR_PING_FREQUENCY, self.cooldown)
+	self.cooldown = math.min(MIN_RADAR_PING_COOLDOWN, self.cooldown)
 end
 
 return Sonar
