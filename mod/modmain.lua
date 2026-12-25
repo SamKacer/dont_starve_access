@@ -1641,6 +1641,21 @@ local function get_minimap_icon_name(inst)
 	return display_name
 end
 
+local function compute_pitch(x, z)
+	local player = GLOBAL.GetPlayer()
+	local px, _, pz = player.Transform:GetWorldPosition()
+
+	-- Direction from player to object, with north positive.
+	local dx = px - x
+	local dz = pz - z
+
+	local SEMITONES_SCALING = 2.5
+
+	-- North = +scaling, South = -scaling, East/West = 0.
+	local angle = math.atan2(dx, math.abs(dz))
+	return (angle / (math.pi / 2)) * SEMITONES_SCALING
+end
+
 do -- report controller target
 	local last_controller_target_line = nil
 	local last_controller_target_inst = nil
@@ -2433,21 +2448,6 @@ local function CanPlayerSeeTarget(inst)
 		and GLOBAL.CanEntitySeeTarget(player, inst)
 		and (inst.prefab ~= "fireflies" or inst.lighton)
 		and (not inst.sg or not inst.sg:HasStateTag("invisible"))
-end
-
-local function compute_pitch(x, z)
-	local player = GLOBAL.GetPlayer()
-	local px, _, pz = player.Transform:GetWorldPosition()
-
-	-- Direction from player to object, with north positive.
-	local dx = px - x
-	local dz = pz - z
-
-	local SEMITONES_SCALING = 2.5
-
-	-- North = +scaling, South = -scaling, East/West = 0.
-	local angle = math.atan2(dx, math.abs(dz))
-	return (angle / (math.pi / 2)) * SEMITONES_SCALING
 end
 
 -- cache of minimap visible entities
