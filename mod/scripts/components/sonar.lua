@@ -104,8 +104,14 @@ function Sonar:SetSound(sound)
 end
 
 function Sonar:ToggleOnRadar()
-	self.on_radar = not self.on_radar
-	self.cooldown = math.min(MIN_RADAR_PING_COOLDOWN, self.cooldown)
+	self:SetOnRadar(not self.on_radar)
+end
+
+function Sonar:SetOnRadar(enabled)
+	self.on_radar = enabled
+	if enabled then
+		self.cooldown = math.min(MAX_RADAR_PING_COOLDOWN, self.cooldown)
+	end
 end
 
 return Sonar

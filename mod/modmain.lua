@@ -4057,11 +4057,31 @@ do -- scan for sonar entities
 			end
 		end)
 	end
+	local function toggle_radear_for_nearest(player)
+		-- toggle radar on for nearest for each sound and off for the others
+		local nearest_for = {} -- sound -> distsq
+		local player_pos = GLOBAL.GetPlayer():GetPosition()
+		for _, inst in pairs(other_in_range) do
+			local sound = inst.components.sonar and inst.components.sonar.sound
+			if sound then
+				local distsq = GLOBAL.distsq(player_pos, inst:GetPosition())
+				local current_nearest = nearest_for[sound]
+				if not current_nearest or current_nearest.distsq > distsq then
+					nearest_for[sound] = { distsq = distsq, inst = inst }
+				end
+				inst.components.sonar:SetOnRadar(false)
+			end
+		end
+		for _, nearest in pairs(nearest_for) do
+			nearest.inst.components.sonar:SetOnRadar(true)
+		end
+	end
 	AddPlayerPostInit(function(player)
 		player:DoPeriodicTask(SONAR_CHECK_FREQUENCY, function()
 			quarantined(function()
 				check_hostiles(player)
 				check_other(player)
+				toggle_radear_for_nearest(player)
 			end)
 		end)
 	end)
