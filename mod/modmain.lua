@@ -2619,6 +2619,13 @@ do
 					or inst.components.burnable and inst.components.burnable.burning
 			end,
 		},
+		{
+			name = "radar",
+			filter = function(inst)
+				local sonar = inst.components.sonar
+				return sonar and sonar.on_radar
+			end,
+		},
 	}
 
 	local world_scanner_categories = {
@@ -3032,6 +3039,7 @@ do
 		{ key = GLOBAL.KEY_P, category_index = 2 }, -- pickable
 		{ key = GLOBAL.KEY_N, category_index = 3 }, -- creatures
 		{ key = KEY_SEMICOLON, category_index = 4, world_scanner_index = 3 }, -- structures
+		{ key = GLOBAL.KEY_R, category_index = 8 }, -- radar
 	}) do
 		AddHotkeyHandler(spec.key, function()
 			if not GLOBAL.InGamePlay() then
