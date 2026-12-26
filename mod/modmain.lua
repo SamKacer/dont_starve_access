@@ -1649,7 +1649,7 @@ local function compute_pitch(x, z)
 	local dx = px - x
 	local dz = pz - z
 
-	local SEMITONES_SCALING = 1.0
+	local SEMITONES_SCALING = 1.8
 
 	-- North = +scaling, South = -scaling, East/West = 0.
 	local angle = math.atan2(dx, math.abs(dz))
