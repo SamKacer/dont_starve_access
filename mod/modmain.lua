@@ -2475,6 +2475,8 @@ AddStatReporter(GLOBAL.KEY_H, "health", "currenthealth", "maxhealth")
 AddStatReporter(GLOBAL.KEY_J, "sanity")
 AddStatReporter(GLOBAL.KEY_K, "hunger")
 
+local entities_on_radar = {}
+
 local function CanPlayerSeeTarget(inst)
 	local player = GLOBAL.GetPlayer()
 	return inst:IsValid()
@@ -4057,23 +4059,36 @@ do -- scan for sonar entities
 			end
 		end)
 	end
+	local RADAR_NEAREST_BUFFER = 4
 	local function toggle_radear_for_nearest(player)
 		-- toggle radar on for nearest for each sound and off for the others
 		local nearest_for = {} -- sound -> distsq
 		local player_pos = GLOBAL.GetPlayer():GetPosition()
+		-- current radar entities are considered to be nearest unless a closer one exists that overcomes the distance buffer
+		for sound, inst in pairs(entities_on_radar) do
+			if not inst.components.sonar or not inst.components.sonar.on_radar then
+				entities_on_radar[sound] = nil
+			else
+				local distsq = GLOBAL.distsq(player_pos, inst:GetPosition())
+				entities_on_radar[sound] = { distsq = distsq, inst = inst }
+			end
+		end
+
 		for _, inst in pairs(other_in_range) do
 			local sound = inst.components.sonar and inst.components.sonar.sound
 			if sound then
 				local distsq = GLOBAL.distsq(player_pos, inst:GetPosition())
 				local current_nearest = nearest_for[sound]
-				if not current_nearest or current_nearest.distsq > distsq then
+				-- include small distance buffer to prevent radar entity from flickering
+				if not current_nearest or current_nearest.distsq > (distsq + RADAR_NEAREST_BUFFER) then
 					nearest_for[sound] = { distsq = distsq, inst = inst }
 				end
 				inst.components.sonar:SetOnRadar(false)
 			end
 		end
-		for _, nearest in pairs(nearest_for) do
+		for sound, nearest in pairs(nearest_for) do
 			nearest.inst.components.sonar:SetOnRadar(true)
+			entities_on_radar[sound] = nearest.inst
 		end
 	end
 	AddPlayerPostInit(function(player)
