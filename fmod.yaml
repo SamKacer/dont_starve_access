@@ -33,7 +33,7 @@ banks:
         hunger_up:
           file: ../../Music/DS_wavs/hunger_up.wav
         leaves_rustle:
-          file: ../../Music/800-game-sound-effects/02_footsteps/leaves_48kHz_16bit_0.39s_01_s31.wav
+          file: ../../Music/game_sounds/leaf-rustle.wav
         wood_knock:
           file: ../../Music/800-game-sound-effects/02_footsteps/wood03_48kHz_16bit_0.32s_01_s31.wav
         stick_snap:
