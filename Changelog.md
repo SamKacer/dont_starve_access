@@ -4,6 +4,7 @@
 - Report number of empty inventory slots in Report Time command (T)
 - Make script error screen accessible (covers various error popups)
 - Ping action button target when it changes (enabled by default)
+- Add Ewecus to hostiles
 
 ### v0.4.0
 - Add world map scanner (check readme for details)

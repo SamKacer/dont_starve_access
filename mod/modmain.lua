@@ -3925,6 +3925,7 @@ do -- scan for hostiles
 			"merm",
 			"mosquito",
 			"nightmare",
+			"spat", -- ewecus
 			"spiderden", -- to also cover Spilagmite
 			"tallbird",
 			"walrus",
