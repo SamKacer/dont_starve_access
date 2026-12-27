@@ -95,7 +95,13 @@ event_groups:
 - Multi-file definitions require at least two paths.
 - Supported play modes: `random`, `randomnorepeat`, `sequential`, `shuffle`.
 - Audio paths must be relative to the YAML file's directory.
-- Only `.ogg` and `.wav` files are accepted (case-insensitive).
+- Supported source file extensions documented for the FMOD Designer 2010 /
+  FMOD Ex-era import pipeline are `.wav`, `.ogg`, `.mp3`, `.mp2`, and `.mid`
+  (case-insensitive). The Designer 2010 manual explicitly notes that MIDI
+  files can be added to Sound Definitions; `.mid` is the conventional MIDI
+  filename extension. `.ogg` files must contain Vorbis audio; Opus-in-Ogg is
+  not supported by the legacy FMOD import pipeline. The extension check does
+  not validate the file's internal codec or encoding.
 - Sound Definition names must be globally unique across banks. The current
   generator places them in one shared FMOD folder and event sound references
   identify them by name; bank-scoped duplicate names would therefore be

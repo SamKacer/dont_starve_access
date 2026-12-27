@@ -20,7 +20,12 @@ GUID_RE = re.compile(r"^\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 @pytest.fixture
 def project_dir(tmp_path: Path) -> Path:
     (tmp_path / "audio").mkdir()
-    for name in ("click.ogg", "tap1.ogg", "tap2.ogg", "other.wav", "click.mp3"):
+    for name in (
+        "click.ogg", "tap1.ogg", "tap2.ogg", "other.wav", "click.mp3",
+        "source.wav", "source.ogg", "source.mp3", "source.mp2",
+        "source.mid", "source.aif", "source.aiff", "source.wma",
+        "source.asf", "source.flac", "click.txt",
+    ):
         (tmp_path / "audio" / name).write_bytes(b"test audio placeholder")
     (tmp_path / "audio" / "folder.ogg").mkdir()
     return tmp_path
@@ -180,11 +185,30 @@ def test_single_file_defaults_to_randomnorepeat(project_dir: Path) -> None:
     assert config["sounds"]["click"]["play_mode"] == "randomnorepeat"
 
 
-def test_audio_extensions_are_case_insensitive(project_dir: Path) -> None:
-    (project_dir / "audio" / "UPPER.OGG").write_bytes(b"audio")
-    content = valid_yaml().replace("audio/click.ogg", "audio/UPPER.OGG")
+@pytest.mark.parametrize(
+    "extension",
+    [".wav", ".ogg", ".mp3", ".mp2", ".mid"],
+)
+def test_supported_audio_extensions_are_accepted(project_dir: Path, extension: str) -> None:
+    filename = f"audio/source{extension}"
+    content = valid_yaml().replace("audio/click.ogg", filename)
     config = config_for(project_dir, content)
-    assert config["sounds"]["click"]["files"][0].name == "UPPER.OGG"
+    assert config["sounds"]["click"]["files"][0].name == f"source{extension}"
+
+
+
+@pytest.mark.parametrize("extension", [".aif", ".aiff", ".wma", ".asf", ".flac"])
+def test_unverified_audio_extensions_are_rejected(project_dir: Path, extension: str) -> None:
+    filename = f"audio/source{extension}"
+    content = valid_yaml().replace("audio/click.ogg", filename)
+    with pytest.raises(generator.ConfigError, match="unsupported audio extension"):
+        config_for(project_dir, content)
+
+def test_audio_extensions_are_case_insensitive(project_dir: Path) -> None:
+    (project_dir / "audio" / "UPPER.MP3").write_bytes(b"audio")
+    content = valid_yaml().replace("audio/click.ogg", "audio/UPPER.MP3")
+    config = config_for(project_dir, content)
+    assert config["sounds"]["click"]["files"][0].name == "UPPER.MP3"
 
 
 @pytest.mark.parametrize("mode", ["random", "randomnorepeat", "sequential", "shuffle"])
@@ -202,7 +226,7 @@ def test_all_play_modes_are_accepted(project_dir: Path, mode: str) -> None:
         ("files: [audio/tap1.ogg, audio/tap2.ogg]", "play_mode"),
         ("files: [audio/tap1.ogg, audio/tap2.ogg]\n        play_mode: invalid", "unsupported value"),
         ("file: audio/missing.ogg", "does not exist"),
-        ("file: audio/click.mp3", "unsupported audio extension"),
+        ("file: audio/click.txt", "unsupported audio extension"),
         ("file: ../outside.ogg", "does not exist"),
     ],
 )

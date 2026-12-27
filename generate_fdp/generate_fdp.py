@@ -34,7 +34,16 @@ except ImportError:
 
 
 TEMPLATE_PATH = Path(__file__).with_name("fmod_template.fdp")
-SUPPORTED_EXTENSIONS = {".ogg", ".wav"}
+# Source file extensions documented for the FMOD Designer 2010 / FMOD Ex-era
+# import pipeline. The Designer manual explicitly mentions MIDI files as valid
+# Sound Def sources. OGG means Ogg Vorbis (not Opus).
+SUPPORTED_EXTENSIONS = {
+    ".wav",
+    ".ogg",
+    ".mp3",
+    ".mp2",
+    ".mid",
+}
 PLAY_MODES = {"random", "randomnorepeat", "sequential", "shuffle"}
 EVENT_MODES = {"2d": "x_2d", "3d": "x_3d"}
 SOUNDDEF_FOLDER = "__simpleevent_sounddef__"
@@ -151,7 +160,7 @@ def resolve_audio_file(raw_path: Any, where: str, project_dir: Path) -> Path:
     if not resolved.is_file():
         fail(where, f"audio path is not a file: {resolved}")
     if resolved.suffix.lower() not in SUPPORTED_EXTENSIONS:
-        fail(where, f"unsupported audio extension {resolved.suffix!r}; use .ogg or .wav")
+        fail(where, f"unsupported audio extension {resolved.suffix!r}; supported extensions: {', '.join(sorted(SUPPORTED_EXTENSIONS))}")
     if not os.access(resolved, os.R_OK):
         fail(where, f"audio file is not readable: {resolved}")
     return resolved
