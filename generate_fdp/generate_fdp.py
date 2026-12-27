@@ -263,40 +263,111 @@ def load_and_validate(yaml_path: Path) -> dict:
         fail("project.event_groups", "declare at least one event group")
 
     event_groups: dict[str, list[dict]] = {}
-    for raw_group_name, raw_events in groups_raw.items():
+    group_property_names = {"bank", "category", "mode", "parameterized"}
+    event_property_names = {"bank", "sound", "category", "mode", "parameterized", "volume_db"}
+
+    def validate_mode(value: Any, where: str) -> str:
+        mode_value = require_string(value, where)
+        if mode_value not in EVENT_MODES:
+            fail(
+                where,
+                f"unsupported value {mode_value!r}; choose exactly `2d` or `3d`",
+            )
+        return mode_value
+
+    def validate_parameterized(value: Any, where: str) -> bool:
+        if type(value) is not bool:
+            fail(where, "expected a boolean (`true` or `false`)")
+        return value
+
+    def validate_category(value: Any, where: str) -> str:
+        if not isinstance(value, str) or value not in SOUND_CATEGORIES:
+            choices = ", ".join(SOUND_CATEGORIES)
+            fail(where, f"unsupported category {value!r}; choose one of: {choices}")
+        return value
+
+    for raw_group_name, raw_group in groups_raw.items():
         group_name = check_name(raw_group_name, "project.event_groups key")
         group_where = f"project.event_groups.{group_name}"
-        events_mapping = require_mapping(raw_events, group_where)
-        if not events_mapping:
+        group_mapping = require_mapping(raw_group, group_where)
+
+        # Group defaults are YAML-level inheritance, not FMOD Event Group
+        # properties. Event-level values take precedence when resolving each
+        # event below. Validate declared group values even when overridden.
+        group_properties = {
+            key: group_mapping[key]
+            for key in group_property_names
+            if key in group_mapping
+        }
+        if "bank" in group_properties:
+            group_properties["bank"] = require_string(
+                group_properties["bank"], f"{group_where}.bank"
+            )
+            if group_properties["bank"] not in banks:
+                fail(
+                    f"{group_where}.bank",
+                    f"undefined bank {group_properties['bank']!r}",
+                )
+        if "mode" in group_properties:
+            group_properties["mode"] = validate_mode(
+                group_properties["mode"], f"{group_where}.mode"
+            )
+        if "parameterized" in group_properties:
+            group_properties["parameterized"] = validate_parameterized(
+                group_properties["parameterized"], f"{group_where}.parameterized"
+            )
+        if "category" in group_properties:
+            group_properties["category"] = validate_category(
+                group_properties["category"], f"{group_where}.category"
+            )
+
+        raw_events = {
+            key: value
+            for key, value in group_mapping.items()
+            if key not in group_property_names
+        }
+        if not raw_events:
             fail(group_where, "declare at least one event")
+
         events = []
-        for raw_event_name, raw_event in events_mapping.items():
+        for raw_event_name, raw_event in raw_events.items():
             event_name = check_name(raw_event_name, f"{group_where} event key")
             event_where = f"{group_where}.{event_name}"
             event = require_mapping(raw_event, event_where)
             require_exact_keys(
                 event,
-                {"bank", "sound", "category", "mode", "parameterized", "volume_db"},
-                {"bank", "sound", "mode"},
+                event_property_names,
+                {"sound"},
                 event_where,
             )
-            mode = require_string(event["mode"], f"{event_where}.mode")
-            if mode not in EVENT_MODES:
-                fail(
-                    f"{event_where}.mode",
-                    f"unsupported value {mode!r}; choose exactly `2d` or `3d`",
-                )
-            parameterized = event.get("parameterized", False)
-            if type(parameterized) is not bool:
-                fail(
-                    f"{event_where}.parameterized",
-                    "expected a boolean (`true` or `false`)",
-                )
-            volume_db = require_number(event.get("volume_db", 0), f"{event_where}.volume_db")
-            bank_name = require_string(event["bank"], f"{event_where}.bank")
-            sound_name = require_string(event["sound"], f"{event_where}.sound")
+
+            # Resolve inherited properties with event-level overrides.
+            resolved_bank = event.get("bank", group_properties.get("bank"))
+            if resolved_bank is None:
+                fail(event_where, "missing required property 'bank' (define it on the event or event group)")
+            bank_name = require_string(resolved_bank, f"{event_where}.bank")
             if bank_name not in banks:
                 fail(f"{event_where}.bank", f"undefined bank {bank_name!r}")
+
+            resolved_mode = event.get("mode", group_properties.get("mode"))
+            if resolved_mode is None:
+                fail(event_where, "missing required property 'mode' (define it on the event or event group)")
+            mode = validate_mode(resolved_mode, f"{event_where}.mode")
+
+            resolved_parameterized = event.get(
+                "parameterized", group_properties.get("parameterized", False)
+            )
+            parameterized = validate_parameterized(
+                resolved_parameterized, f"{event_where}.parameterized"
+            )
+
+            resolved_category = event.get(
+                "category", group_properties.get("category", DEFAULT_EVENT_CATEGORY)
+            )
+            category = validate_category(resolved_category, f"{event_where}.category")
+
+            volume_db = require_number(event.get("volume_db", 0), f"{event_where}.volume_db")
+            sound_name = require_string(event["sound"], f"{event_where}.sound")
             if sound_name not in sounds:
                 fail(f"{event_where}.sound", f"undefined sound {sound_name!r}")
             if sound_owner.get(sound_name) != bank_name:
@@ -304,13 +375,6 @@ def load_and_validate(yaml_path: Path) -> dict:
                 fail(
                     event_where,
                     f"sound {sound_name!r} belongs to bank {owner!r}, not {bank_name!r}",
-                )
-            category = event.get("category", DEFAULT_EVENT_CATEGORY)
-            if not isinstance(category, str) or category not in SOUND_CATEGORIES:
-                choices = ", ".join(SOUND_CATEGORIES)
-                fail(
-                    f"{event_where}.category",
-                    f"unsupported category {category!r}; choose one of: {choices}",
                 )
             events.append({
                 "name": event_name,

@@ -165,7 +165,7 @@ def test_event_volume_db_rejects_non_finite_or_non_numeric_values(
 
 def test_missing_event_mode_is_rejected(project_dir: Path) -> None:
     content = valid_yaml().replace("      mode: 2d\n", "", 1)
-    with pytest.raises(generator.ConfigError, match=r"missing required key\(s\): mode"):
+    with pytest.raises(generator.ConfigError, match="missing required property 'mode'"):
         config_for(project_dir, content)
 
 
@@ -514,7 +514,7 @@ def test_cli_missing_mode_does_not_create_output(project_dir: Path) -> None:
         check=False,
     )
     assert result.returncode == 2
-    assert "missing required key(s): mode" in result.stderr
+    assert "missing required property 'mode'" in result.stderr
     assert not (project_dir / "test_project.fdp").exists()
 
 
@@ -687,3 +687,109 @@ def test_cli_rejects_non_boolean_parameterized(project_dir: Path) -> None:
     assert result.returncode == 2
     assert "expected a boolean" in result.stderr
     assert not (project_dir / "test_project.fdp").exists()
+
+
+def test_event_group_defaults_are_inherited(project_dir: Path, tmp_path: Path) -> None:
+    content = valid_yaml().replace(
+        "  ui:\n",
+        "  ui:\n    bank: interface\n    mode: 2d\n    category: HUD\n    parameterized: true\n",
+        1,
+    ).replace(
+        "      bank: interface\n", "", 2
+    ).replace(
+        "      mode: 2d\n", "", 1
+    ).replace(
+        "      mode: 3d\n", "", 1
+    )
+    config = config_for(project_dir, content)
+    ui_events = config["event_groups"]["ui"]
+    assert [(e["bank"], e["mode"], e["category"], e["parameterized"]) for e in ui_events] == [
+        ("interface", "2d", "HUD", True),
+        ("interface", "2d", "HUD", True),
+    ]
+
+    output = tmp_path / "group_defaults.fdp"
+    generator.generate_fdp(config, TEMPLATE, output)
+    root = ET.parse(output).getroot()
+    click = next(
+        item.find("event") for item in root.findall("eventgroup/simpleevent")
+        if item.findtext("event/name") == "click_event"
+    )
+    assert click.findtext("mode") == "x_2d"
+    assert click.findtext("category") == "set_sfx/HUD"
+    assert click.findtext("parameter_nextid") == "2"
+
+
+def test_event_properties_override_group_defaults(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "  ui:\n",
+        "  ui:\n    bank: interface\n    mode: 2d\n    category: HUD\n    parameterized: true\n",
+        1,
+    ).replace(
+        "    click_event:\n      bank: interface\n      sound: click\n      mode: 2d\n",
+        "    click_event:\n      bank: world\n      sound: other\n      mode: 3d\n      category: shadow\n      parameterized: false\n",
+        1,
+    ).replace(
+        "    tap_event:\n      bank: interface\n      sound: tap\n      mode: 3d\n",
+        "    tap_event:\n      sound: click\n",
+        1,
+    ).replace(
+        "  ambience:\n    other_event:",
+        "  ambience:\n    tap_copy:\n      bank: interface\n      sound: tap\n      mode: 3d\n    other_event:",
+        1,
+    )
+    config = config_for(project_dir, content)
+    click, tap = config["event_groups"]["ui"]
+    assert (click["bank"], click["mode"], click["category"], click["parameterized"]) == (
+        "world", "3d", "shadow", False
+    )
+    assert (tap["bank"], tap["mode"], tap["category"], tap["parameterized"]) == (
+        "interface", "2d", "HUD", True
+    )
+
+
+def test_bank_and_mode_can_be_defined_only_on_events(project_dir: Path) -> None:
+    config = config_for(project_dir)
+    assert config["event_groups"]["ui"][0]["bank"] == "interface"
+    assert config["event_groups"]["ui"][0]["mode"] == "2d"
+
+
+def test_missing_bank_on_group_and_event_is_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("      bank: interface\n", "", 2)
+    with pytest.raises(generator.ConfigError, match="missing required property 'bank'"):
+        config_for(project_dir, content)
+
+
+def test_missing_mode_on_group_and_event_is_rejected(project_dir: Path) -> None:
+    content = valid_yaml().replace("      mode: 2d\n", "", 1).replace("      mode: 3d\n", "", 1)
+    with pytest.raises(generator.ConfigError, match="missing required property 'mode'"):
+        config_for(project_dir, content)
+
+
+@pytest.mark.parametrize(
+    ("group_property", "value", "message"),
+    [
+        ("bank", "missing", "undefined bank"),
+        ("mode", "2D", "unsupported value"),
+        ("category", "ambience", "unsupported category"),
+        ("parameterized", "'true'", "expected a boolean"),
+    ],
+)
+def test_invalid_event_group_properties_are_rejected(
+    project_dir: Path, group_property: str, value: str, message: str
+) -> None:
+    content = valid_yaml().replace(
+        "  ui:\n", f"  ui:\n    {group_property}: {value}\n", 1
+    )
+    with pytest.raises(generator.ConfigError, match=re.escape(message)):
+        config_for(project_dir, content)
+
+
+def test_event_group_must_contain_at_least_one_event(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "  ui:\n    click_event:\n      bank: interface\n      sound: click\n      mode: 2d\n    tap_event:\n      bank: interface\n      sound: tap\n      mode: 3d\n",
+        "  ui:\n    bank: interface\n    mode: 2d\n",
+        1,
+    )
+    with pytest.raises(generator.ConfigError, match="declare at least one event"):
+        config_for(project_dir, content)

@@ -63,24 +63,23 @@ banks:
 
 event_groups:
   interface:
+    bank: interface
+    mode: 2d
+    category: HUD
+    parameterized: true  # inherited unless an event overrides it
     click:
-      bank: interface
       sound: confirm
-      mode: 2d
-      parameterized: true  # optional; adds pan (2D) and pitch parameters
       volume_db: -3  # optional; event volume in decibels, defaults to 0
-      category: HUD
     footsteps:
-      bank: interface
       sound: footsteps
-      mode: 3d
-      category: movement
+      mode: 3d  # event-level override
+      parameterized: false  # event-level override
   character:
+    bank: character
+    mode: 3d
+    category: player
     hurt:
-      bank: character
       sound: grunt
-      mode: 3d
-      category: player
 ```
 
 ### Rules
@@ -104,16 +103,32 @@ event_groups:
 - Every declared Sound Definition must be used by at least one event.
 - Event names must be unique within their event group. They may be reused in
   other groups.
-- Every event must specify `mode`, exactly `2d` or `3d`. There is no default:
-  `2d` generates an FMOD `x_2d` event and `3d` generates an FMOD `x_3d` event.
-- Each event may optionally specify `parameterized`, a YAML boolean that defaults
-  to `false`. When `true`, the generator adds a native event `Pitch` property
-  automation controlled by a `pitch` parameter in semitones, range -12 to +12,
-  spacing 1, neutral 0. This is playback-rate pitch: it changes sample duration
-  as well as pitch and does not use the Pitch Shifter DSP.
-  Parameterized 2D events also get a `pan` parameter with range -1 to +1
-  (0 = centre) and a Pan property-automation envelope. Parameterized 3D events
-  do not get a manual pan parameter because their panning is positional.
+- Event groups may define inherited defaults for `bank`, `category`, `mode`,
+  and `parameterized`. These are YAML configuration defaults; the resolved
+  values are written to each generated event. These four keys are reserved
+  within an event group and cannot also be used as event names.
+- An event inherits each of those properties from its group when it does not
+  specify the property itself. An event-level value overrides the group value,
+  including an explicit `parameterized: false`.
+- `bank` and `mode` must be defined either on the group or on each event that
+  does not inherit them. They are required after inheritance is resolved.
+  An event may override the group's bank or mode.
+- `sound` is always required on each event and is never inherited.
+- `category` defaults to `player` (`set_sfx/player`) if neither the group nor
+  the event specifies it. Valid Lua category names from Don't Starve's
+  `mixes.lua` are `amb`, `cloud`, `music`, `voice`, `movement`, `creature`,
+  `player`, `HUD`, `sfx`, `slurp`, `twister`, `mute`, and `shadow`. The
+  generator translates these names to their FMOD category paths. `slurp` and
+  `mute` are aliases for `set_sfx/everything_else_muted`.
+- `parameterized` defaults to `false` if neither the group nor the event
+  specifies it. It must be a YAML boolean. When `true`, the generator adds a
+  native event `Pitch` property automation controlled by a `pitch` parameter
+  in semitones, range -12 to +12, spacing 1, neutral 0. This is playback-rate
+  pitch: it changes sample duration as well as pitch and does not use the
+  Pitch Shifter DSP. Parameterized 2D events also get a `pan` parameter with
+  range -1 to +1 (0 = centre) and a Pan property-automation envelope.
+  Parameterized 3D events do not get a manual pan parameter because their
+  panning is positional.
 - The pitch parameter and native event Pitch property both use semitone units.
   The generated envelope is a straight linear pass-through; no Lua conversion
   or FMOD-side nonlinear mapping is required. The event's `pitch_units` field
@@ -125,18 +140,10 @@ event_groups:
   values at playback start; use `SetParameter` for subsequent changes.
 - Each event may optionally specify `volume_db`, a finite YAML number written
   directly to the FMOD event's `volume_db` property. It defaults to `0` dB.
-  Positive and negative values, including decimals, are accepted. This is an
-  event-level setting, so events that share a Sound Definition can have
-  different volume levels.
-- Each event may optionally specify `category`, using a Lua variable name from
-  Don't Starve's `mixes.lua`: `amb`, `cloud`, `music`, `voice`, `movement`,
-  `creature`, `player`, `HUD`, `sfx`, `slurp`, `twister`, `mute`, or `shadow`.
-  The generator translates that name to the corresponding FMOD category path
-  in the generated FDP. `slurp` and `mute` are aliases for the same FMOD
-  category (`set_sfx/everything_else_muted`).
-- If `category` is omitted, events retain the existing default category
-  `player` (`set_sfx/player`).
-- Names cannot contain `/` or `\\`.
+  Positive and negative values, including decimals, are accepted. This remains
+  an event-level property, so events sharing a Sound Definition or group can
+  have different volume levels.
+- Names cannot contain `/` or `\`.
 - Duplicate YAML mapping keys are rejected.
 - Unknown YAML fields are rejected, including `volume`, `pitch`, and looping
   fields, which are not part of the current schema. `volume_db` is supported

@@ -23,22 +23,20 @@ banks:
 
 event_groups:
   interface:
+    bank: interface
+    mode: 2d
+    category: HUD
+    parameterized: true
     click:
-      bank: interface
       sound: confirm
-      mode: 2d
-      parameterized: true
       volume_db: -3  # optional; event volume in decibels, defaults to 0
-      category: HUD
     cancel:
-      bank: interface
       sound: cancel
-      mode: 2d
-      category: HUD
+      parameterized: false  # overrides the group default
 
   character:
+    bank: character
+    mode: 3d
+    category: movement
     footsteps:
-      bank: character
       sound: footsteps
-      mode: 3d
-      category: movement
