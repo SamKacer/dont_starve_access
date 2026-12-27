@@ -56,6 +56,35 @@ banks:
           file: ../../Music/800-game-sound-effects/02_footsteps/gravel_48kHz_16bit_0.7s_01_s31.wav
         drum:
           file: ../../Music/800-game-sound-effects/10_impacts_materials/link_48kHz_16bit_1.21s_01_s69.wav
+        wooden_object:
+          file: ../../Music/800-game-sound-effects/12_items_inventory/item_wood_48kHz_16bit_0.49s_01_s56.wav
+        cartoon_blinking:
+          file: ../../Music/game_sounds/cartoon-blinking-372481.mp3
+        cartoon_boing:
+          file: ../../Music/game_sounds/TOONBoing_Boing cartoon 6 (ID 2282)_BigSoundBank.com.ogg
+        wood_creak:
+          file: ../../Music/game_sounds/wood-creak-single-v1.wav
+        quack:
+          file: ../../Music/game_sounds/single-quack-from-a-duck-14494.mp3
+        rocks_break1:
+          file: ../../Music/game_sounds/rock-break-01.wav
+        rocks_break2:
+          file: ../../Music/game_sounds/rock-break-03.wav
+        magic_sparkle:
+          file: ../../Music/game_sounds/magic-sparkle-09.wav
+        bamboo_hit:
+          file: ../../Music/game_sounds/Muffled Bamboo Windchime Tap - sfxfree.com.mp3
+        bell_toll:
+          file: ../../Music/game_sounds/ghost-multi-bell-304739.mp3
+        dissonant_piano:
+          file: ../../Music/game_sounds/dissonant-piano-sting-3.mp3
+        creepy_moan:
+          file: ../../Music/game_sounds/creepy-ghost-moan-sfx-482864.mp3
+        bata_drum:
+          file: ../../Music/game_sounds/451230__mrrentapercussionist__bata-low-dry.wav
+        carrot_crunch:
+          file: ../../Music/game_sounds/carrotnom.wav
+
 
 event_groups:
   scanner:
@@ -109,6 +138,8 @@ event_groups:
     sapling:
       sound: stick_snap
     evergreen:
+      sound: wood_creak
+    stump:
       sound: wood_knock
     berrybush:
       sound: bubble_double
@@ -124,6 +155,32 @@ event_groups:
       sound: gravel
     animaltrack:
       sound: drum
+    teleportado_part:
+      sound: wooden_object
+    carrotplanted:
+      sound: carrot_crunch
+    livingtree:
+      sound: creepy_moan
+    tomb:
+      sound: bell_toll
+    eyebone:
+      sound: cartoon_blinking
+    reeds:
+      sound: bamboo_hit
+    boulder:
+      sound: rocks_break1
+    marble:
+      sound: rocks_break2
+    resurrectionstone:
+      sound: bata_drum
+    mushroom:
+      sound: cartoon_boing
+    flower:
+      sound: magic_sparkle
+    evilflower:
+      sound: dissonant_piano
+    pond:
+      sound: quack
 
   player:
     bank: dont_starve_access
