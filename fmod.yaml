@@ -81,36 +81,21 @@ event_groups:
       parameterized: true
 
   sonar:
+    bank: dont_starve_access
+    category: creature
+    mode: 3d
+    parameterized: true
+
     grass:
       sound: leaves_rustle
-      bank: dont_starve_access
-      category: creature
-      mode: 3d
-      parameterized: true
     sapling:
       sound: stick_snap
-      bank: dont_starve_access
-      category: creature
-      mode: 3d
-      parameterized: true
     evergreen:
       sound: wood_knock
-      bank: dont_starve_access
-      category: creature
-      mode: 3d
-      parameterized: true
     flint:
       sound: stone_sharp
-      bank: dont_starve_access
-      category: creature
-      mode: 3d
-      parameterized: true
     rocks:
       sound: stone_small
-      bank: dont_starve_access
-      category: creature
-      mode: 3d
-      parameterized: true
 
   player:
     bank: dont_starve_access
