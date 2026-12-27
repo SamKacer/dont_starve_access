@@ -35,88 +35,59 @@ banks:
 
 event_groups:
   scanner:
+    bank: dont_starve_access
+    category: HUD
+    mode: 3d
+    parameterized: true
+
     ping:
-      bank: dont_starve_access
       sound: ping
-      category: HUD
-      mode: 3d
-      parameterized: true
     ping_target:
-      bank: dont_starve_access
       sound: ping_soft
-      category: HUD
-      mode: 3d
-      parameterized: true
 
   interface:
+    bank: dont_starve_access
+    category: HUD
+    mode: 2d
+
     pause:
-      bank: dont_starve_access
       sound: pause
-      category: HUD
-      mode: 2d
     unpause:
-      bank: dont_starve_access
       sound: unpause
-      category: HUD
-      mode: 2d
     error:
-      bank: dont_starve_access
       sound: error
-      category: HUD
-      mode: 2d
 
   alerts:
+    bank: dont_starve_access
+
     hostile:
       sound: hostile
-      bank: dont_starve_access
       category: HUD
       mode: 2d
     hostile_sonar:
       sound: hostile_sonar
-      bank: dont_starve_access
       category: creature
       mode: 3d
       parameterized: true
 
   player:
+    bank: dont_starve_access
+    category: player
+    mode: 2d
+    parameterized: true
+
     bonk:
       sound: bonk
-      bank: dont_starve_access
-      category: player
-      mode: 2d
+      parameterized: false
     health_down:
       sound: health_down
-      bank: dont_starve_access
-      category: player
-      mode: 2d
-      parameterized: true
     health_up:
       sound: health_up
-      bank: dont_starve_access
-      category: player
-      mode: 2d
-      parameterized: true
     sanity_down:
       sound: sanity_down
-      bank: dont_starve_access
-      category: player
-      mode: 2d
-      parameterized: true
     sanity_up:
       sound: sanity_up
-      bank: dont_starve_access
-      category: player
-      mode: 2d
-      parameterized: true
     hunger_down:
       sound: hunger_down
-      bank: dont_starve_access
-      category: player
-      mode: 2d
-      parameterized: true
     hunger_up:
       sound: hunger_up
-      bank: dont_starve_access
-      category: player
-      mode: 2d
-      parameterized: true
