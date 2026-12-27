@@ -3906,98 +3906,101 @@ do -- scan for hostiles
 	local DEBOUNCE_RANGE_SQ = DEBOUNCE_RANGE * DEBOUNCE_RANGE
 	-- set of current hostiles within range (GUID -> hostile)
 	local hostiles_in_range = {}
-	AddPlayerPostInit(function(player)
-		-- note: tallbirds are always hostile. Small and teen birds are not, but they don't have the tallbird tag
-		-- guards seem to always be hostile. Supposedly guards around a king are not, but haven't been able to verify in code or in game yet
-		-- merms are hostile in single player when you get too close to their houses
-		-- in shipwrecked, there are neutral fisher merms
-		-- in DST merms are neutral/friendly to Wurt or another character wearing a clever disguise
-		-- DST also has the  king of the merms surrounded by neutral merms that can be befriended
-		local HOSTILE_TAGS = {
-			"beefalo",
-			"dsa_hostile",
-			"frog",
-			"guard",
-			"hive",
-			"hostile",
-			"houndmound",
-			"killer",
-			"merm",
-			"mosquito",
-			"nightmare",
-			"spat", -- ewecus
-			"spiderden", -- to also cover Spilagmite
-			"tallbird",
-			"walrus",
-			"werepig",
-		}
-		player:DoPeriodicTask(HOSTILE_CHECK_FREQUENCY, function(inst)
-			local x, y, z = inst.Transform:GetWorldPosition()
-			local fresh_hostile_list =
-				GLOBAL.TheSim:FindEntities(x, y, z, FOV_RANGE, nil, { "FX", "INLIMBO" }, HOSTILE_TAGS)
-			-- create a set for faster traversal when checking which hostiles became out of debounce range
-			local fresh_hostiles = {}
-			for _, hostile in ipairs(fresh_hostile_list) do
-				-- filter out hostiles that are not visible
-				-- and beefalos not in heat
-				local beefalo_check_passed = true
-				if hostile:HasTag("beefalo") then
-					local mood = hostile.components.mood
-					local herdmember = hostile.components.herdmember
-					local herd = herdmember and herdmember:GetHerd()
-					local herd_mood = herd and herd.components.mood
-					beefalo_check_passed = mood and mood:IsInMood() or herd_mood and herd_mood:IsInMood()
-				end
-				-- hive tag also includes non-hostile entities like normal bee hives
-				local hive_check_passed = not hostile:HasTag("hive")
-					or hostile:HasTag("spiderden")
-					or hostile.prefab == "wasphive"
+	-- note: tallbirds are always hostile. Small and teen birds are not, but they don't have the tallbird tag
+	-- guards seem to always be hostile. Supposedly guards around a king are not, but haven't been able to verify in code or in game yet
+	-- merms are hostile in single player when you get too close to their houses
+	-- in shipwrecked, there are neutral fisher merms
+	-- in DST merms are neutral/friendly to Wurt or another character wearing a clever disguise
+	-- DST also has the  king of the merms surrounded by neutral merms that can be befriended
+	local HOSTILE_TAGS = {
+		"beefalo",
+		"dsa_hostile",
+		"frog",
+		"guard",
+		"hive",
+		"hostile",
+		"houndmound",
+		"killer",
+		"merm",
+		"mosquito",
+		"nightmare",
+		"spat", -- ewecus
+		"spiderden", -- to also cover Spilagmite
+		"tallbird",
+		"walrus",
+		"werepig",
+	}
+	function check_hostiles(player)
+		local x, y, z = player.Transform:GetWorldPosition()
+		local fresh_hostile_list =
+			GLOBAL.TheSim:FindEntities(x, y, z, FOV_RANGE, nil, { "FX", "INLIMBO" }, HOSTILE_TAGS)
+		-- create a set for faster traversal when checking which hostiles became out of debounce range
+		local fresh_hostiles = {}
+		for _, hostile in ipairs(fresh_hostile_list) do
+			-- filter out hostiles that are not visible
+			-- and beefalos not in heat
+			local beefalo_check_passed = true
+			if hostile:HasTag("beefalo") then
+				local mood = hostile.components.mood
+				local herdmember = hostile.components.herdmember
+				local herd = herdmember and herdmember:GetHerd()
+				local herd_mood = herd and herd.components.mood
+				beefalo_check_passed = mood and mood:IsInMood() or herd_mood and herd_mood:IsInMood()
+			end
+			-- hive tag also includes non-hostile entities like normal bee hives
+			local hive_check_passed = not hostile:HasTag("hive")
+				or hostile:HasTag("spiderden")
+				or hostile.prefab == "wasphive"
 
-				-- shadow creatures first appear as harmless hallucinations
-				local shadow_creature_check_passed = not hostile.components.transparentonsanity
-					or (hostile.components.combat and hostile.components.combat:CanBeAttacked(player))
+			-- shadow creatures first appear as harmless hallucinations
+			local shadow_creature_check_passed = not hostile.components.transparentonsanity
+				or (hostile.components.combat and hostile.components.combat:CanBeAttacked(player))
 
-				if
-					beefalo_check_passed
-					and hive_check_passed
-					and shadow_creature_check_passed
-					and CanPlayerSeeTarget(player, hostile)
-				then
-					fresh_hostiles[hostile.GUID] = hostile
-					-- add sonar component if it already doesn't have it
-					if not hostile.components.sonar then
-						hostile:AddComponent("sonar")
-						hostile.components.sonar:SetPitchFn(compute_pitch)
-					end
+			if
+				beefalo_check_passed
+				and hive_check_passed
+				and shadow_creature_check_passed
+				and CanPlayerSeeTarget(player, hostile)
+			then
+				fresh_hostiles[hostile.GUID] = hostile
+				-- add sonar component if it already doesn't have it
+				if not hostile.components.sonar then
+					hostile:AddComponent("sonar")
+					hostile.components.sonar:SetPitchFn(compute_pitch)
 				end
 			end
-			-- check if any currently tracked hostile is out of debounce range
-			for guid, hostile in pairs(hostiles_in_range) do
-				if not hostile:IsValid() or not CanPlayerSeeTarget(player, hostile) then
-					-- maybe entity was removed
-					-- or has become not visible due to darkness or tentacle retracting
+		end
+		-- check if any currently tracked hostile is out of debounce range
+		for guid, hostile in pairs(hostiles_in_range) do
+			if not hostile:IsValid() or not CanPlayerSeeTarget(player, hostile) then
+				-- maybe entity was removed
+				-- or has become not visible due to darkness or tentacle retracting
+				hostiles_in_range[guid] = nil
+				hostile:RemoveComponent("sonar")
+			elseif not fresh_hostiles[guid] then
+				-- check if outside of debounce range
+				local xx, yy, zz = hostile.Transform:GetWorldPosition()
+				local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
+				if distsq > DEBOUNCE_RANGE_SQ then
 					hostiles_in_range[guid] = nil
 					hostile:RemoveComponent("sonar")
-				elseif not fresh_hostiles[guid] then
-					-- check if outside of debounce range
-					local xx, yy, zz = hostile.Transform:GetWorldPosition()
-					local distsq = GLOBAL.distsq({ x, y, z }, { xx, yy, zz })
-					if distsq > DEBOUNCE_RANGE_SQ then
-						hostiles_in_range[guid] = nil
-						hostile:RemoveComponent("sonar")
-					end
 				end
 			end
-			for guid, hostile in pairs(fresh_hostiles) do
-				if not hostiles_in_range[guid] then
-					hostiles_in_range[guid] = hostile
-					PushSoundAlert("hostile", hostile)
-				end
+		end
+		for guid, hostile in pairs(fresh_hostiles) do
+			if not hostiles_in_range[guid] then
+				hostiles_in_range[guid] = hostile
+				PushSoundAlert("hostile", hostile)
 			end
-		end)
-	end)
+		end
+	end
 	AddPrefabPostInit("slurper", function(self)
 		self:AddTag("dsa_hostile")
+	end)
+	AddPlayerPostInit(function(player)
+		player:DoPeriodicTask(HOSTILE_CHECK_FREQUENCY, function()
+			check_hostiles(player)
+		end)
 	end)
 end
 
