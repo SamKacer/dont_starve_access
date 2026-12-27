@@ -8,6 +8,8 @@ banks:
           file: ../../Downloads/kenney_interface-sounds/Audio\drop_003.ogg
         ping_soft:
           file: ../../Downloads/kenney_interface-sounds/Audio\drop_004.ogg
+        glass_ping:
+          file: ../../Downloads/kenney_interface-sounds/Audio\glass_006.ogg
         unpause:
           file: ../../Downloads/kenney_interface-sounds/Audio\maximize_003.ogg
         pause:
@@ -42,6 +44,18 @@ banks:
           file: ../../Music/800-game-sound-effects/10_impacts_materials/stone_48kHz_16bit_0.54s_02_s56.wav
         stone_sharp:
           file: ../../Music/800-game-sound-effects/10_impacts_materials/bfh1_rock_falling_09_48kHz_16bit_0.59s_01_s63.wav
+        digital_hop:
+          file: ../../Music/800-game-sound-effects/01_ui_interface/alert_48kHz_16bit_0.3s_02_s29.wav
+        metal_ding:
+          file: ../../Music/Pocket Blips SFX/OGG/ui_click/ui_click_09_metal.ogg
+        bubble_double:
+          file: ../../Music/Pocket Blips SFX/OGG/ui_notify/ui_notify_02_bubble-pop.ogg
+        toggle_tick:
+          file: ../../Music/Pocket Blips SFX/OGG/ui_toggle/ui_toggle_07_tick-tock.ogg
+        gravel:
+          file: ../../Music/800-game-sound-effects/02_footsteps/gravel_48kHz_16bit_0.7s_01_s31.wav
+        drum:
+          file: ../../Music/800-game-sound-effects/10_impacts_materials/link_48kHz_16bit_1.21s_01_s69.wav
 
 event_groups:
   scanner:
@@ -86,16 +100,30 @@ event_groups:
     mode: 3d
     parameterized: true
 
+    loot:
+      sound: glass_ping
+    harvestable:
+      sound: toggle_tick
     grass:
       sound: leaves_rustle
     sapling:
       sound: stick_snap
     evergreen:
       sound: wood_knock
+    berrybush:
+      sound: bubble_double
     flint:
       sound: stone_sharp
     rocks:
       sound: stone_small
+    goldnugget:
+      sound: metal_ding
+    rabbithole:
+      sound: digital_hop
+    seeds:
+      sound: gravel
+    animaltrack:
+      sound: drum
 
   player:
     bank: dont_starve_access
