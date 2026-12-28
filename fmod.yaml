@@ -128,6 +128,7 @@ event_groups:
     category: creature
     mode: 3d
     parameterized: true
+    #volume_db_parameterized: true
 
     loot:
       sound: glass_ping
@@ -135,48 +136,67 @@ event_groups:
       sound: toggle_tick
     grass:
       sound: leaves_rustle
+      volume_db: -4
     sapling:
       sound: stick_snap
+      volume_db: -4
     evergreen:
       sound: wood_creak
+      volume_db: -2
     stump:
       sound: wood_knock
     berrybush:
       sound: bubble_double
+      volume_db: -2
     flint:
       sound: stone_sharp
+      volume_db: -4
     rocks:
       sound: stone_small
+      volume_db: -4
     goldnugget:
       sound: metal_ding
+      volume_db: -4
     rabbit_hole:
       sound: digital_hop
+      volume_db: -6
     seeds:
       sound: gravel
     animaltrack:
       sound: drum
     teleportado_part:
       sound: wooden_object
+      volume_db: -6
     carrot_planted:
       sound: carrot_crunch
+      volume_db: -2
     livingtree:
       sound: creepy_moan
+      volume_db: -10
     tomb:
       sound: bell_toll
+      volume_db: -6
     eyebone:
       sound: cartoon_blinking
+      volume_db: -6
     reeds:
       sound: bamboo_hit
+      volume_db: -8
     boulder:
       sound: rocks_break1
+      volume_db: -2
     marble:
       sound: rocks_break2
+      volume_db: -8
     resurrectionstone:
       sound: bata_drum
+      volume_db: -2
     mushroom:
       sound: cartoon_boing
+      volume_db: -6
     flower:
       sound: magic_sparkle
+      volume_db: -6
     evilflower:
       sound: dissonant_piano
     pond:
