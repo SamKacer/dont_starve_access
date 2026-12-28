@@ -2485,7 +2485,7 @@ local sonar_sounds = (function()
 	local tree_sound = sonar_prefix .. "evergreen"
 	local boulder_sound = sonar_prefix .. "boulder"
 	local marble_sound = sonar_prefix .. "marble"
-	local tracking_sound = sonar_prefix .. "animaltrack "
+	local tracking_sound = sonar_prefix .. "animaltrack"
 	local teleportado_part_sound = sonar_prefix .. "teleportado_part"
 	local pond_sound = sonar_prefix .. "pond"
 	return {
