@@ -9,6 +9,7 @@ Assets = {
 local require = GLOBAL.require
 
 local BookmarkManager = require("screens/bookmarkmanagerscreen")
+local SoundTweakingScreen = require("screens/soundtweakingscreen")
 local ControllerCrafting = require("widgets/controllercrafting")
 local ControlsScreen = require("screens/controlsscreen")
 local FollowText = require("widgets/followtext")
@@ -2536,6 +2537,44 @@ local sonar_sounds = (function()
 		pondcave = pond_sound,
 	}
 end)()
+
+-- Sound Tweaking Studio: build a deterministic, de-duplicated catalogue from
+-- the sound event values already used by the sonar feature.
+local function BuildSonarSoundCatalogue()
+	local prefix = "dont_starve_access/sonar/"
+	local seen = {}
+	local sounds = {}
+
+	for _, sound_event in pairs(sonar_sounds) do
+		if type(sound_event) == "string" and not seen[sound_event] then
+			seen[sound_event] = true
+			local label = sound_event
+			if string.sub(label, 1, #prefix) == prefix then
+				label = string.sub(label, #prefix + 1)
+			end
+			label = string.gsub(label, "%s+$", "")
+			table.insert(sounds, {
+				sound = sound_event,
+				label = label,
+			})
+		end
+	end
+
+	table.sort(sounds, function(a, b)
+		return a.label < b.label
+	end)
+
+	return sounds
+end
+
+AddHotkeyHandler(GLOBAL.KEY_F10, function()
+	if IsCtrlDown() and IsShiftDown() then
+		local active_screen = GLOBAL.TheFrontEnd:GetActiveScreen()
+		if active_screen == nil or active_screen.name ~= "SoundTweakingScreen" then
+			GLOBAL.TheFrontEnd:PushScreen(SoundTweakingScreen(BuildSonarSoundCatalogue()))
+		end
+	end
+end)
 
 local function CanPlayerSeeTarget(inst)
 	local player = GLOBAL.GetPlayer()
