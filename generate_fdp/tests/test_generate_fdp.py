@@ -862,9 +862,9 @@ def test_volume_db_parameterized_adds_independent_parameter_and_envelope(
     parameter = event.find("parameter")
     assert parameter is not None
     assert parameter.findtext("name") == "volume_db"
-    assert parameter.findtext("rangemin") == "-60"
-    assert parameter.findtext("rangemax") == "0"
-    assert parameter.findtext("rangespacing") == "1"
+    assert parameter.findtext("rangemin") == "0"
+    assert parameter.findtext("rangemax") == "1"
+    assert parameter.findtext("rangespacing") == "0.01"
     assert parameter.findtext("primary") == "1"
     assert event.findtext("layer/envelope_nextid") == "1"
     envelope = event.find("layer/envelope")

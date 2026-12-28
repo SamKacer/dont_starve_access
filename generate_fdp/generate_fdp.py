@@ -541,7 +541,7 @@ def make_pan_envelope(layer: ET.Element) -> ET.Element:
 
 
 def make_volume_db_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
-    """Build a linear layer Volume automation envelope in decibels."""
+    """Build a linear 0.0..1.0 layer Volume automation envelope."""
     envelope = ET.Element("envelope")
     fields = (
         ("name", envelope_name),
@@ -552,9 +552,9 @@ def make_volume_db_envelope(layer: ET.Element, envelope_name: str) -> ET.Element
     for tag, value in fields:
         ET.SubElement(envelope, tag).text = value
 
-    # The parameter range is -60..0 dB. The diagonal maps its value directly
-    # to the layer Volume property. Event-level volume_db remains a separate
-    # overall event trim, so the two dB gains combine additively.
+    # Lua supplies a linear amplitude percentage in the range 0.0..1.0.
+    # The diagonal passes that value directly to the native layer Volume
+    # property automation without an FMOD-side conversion.
     for point in ("0,0,0,1", "1,1,0,1"):
         ET.SubElement(envelope, "point").text = point
 
@@ -657,7 +657,7 @@ def add_pitch_parameter(event: ET.Element) -> None:
     set_text(layer, "envelope_nextid", str(envelope_count + 1))
 
 def add_volume_db_parameter(event: ET.Element) -> None:
-    """Add an independent -60..0 dB offset parameter and Volume automation."""
+    """Add a 0.0..1.0 linear-amplitude parameter and Volume automation."""
     layer = event.find("layer")
     if layer is None:
         raise RuntimeError("FMOD event template has no layer for Volume automation")
@@ -665,7 +665,7 @@ def add_volume_db_parameter(event: ET.Element) -> None:
     # Keep exactly one primary parameter. Existing pan/pitch parameters retain
     # primary status when present; volume_db is primary when it is the only one.
     primary = "0" if event.findall("parameter") else "1"
-    parameter = make_parameter("volume_db", "-60", "0", spacing="1", primary=primary)
+    parameter = make_parameter("volume_db", "0", "1", spacing="0.01", primary=primary)
     insert_event_parameter(event, parameter)
     set_text(event, "parameter_nextid", str(len(event.findall("parameter"))))
 

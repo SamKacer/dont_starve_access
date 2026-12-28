@@ -30,7 +30,7 @@ event_groups:
     volume_db_parameterized: true
     click:
       sound: confirm
-      volume_db: -3  # event-level baseline in dB, defaults to 0
+      volume_db: -3  # event-level baseline in dB; Lua volume_db parameter expects 0.0..1.0 amplitude
       pitch: 2  # event-level baseline in semitones, defaults to 0
     cancel:
       sound: cancel

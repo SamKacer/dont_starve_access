@@ -143,16 +143,18 @@ event_groups:
 - `volume_db_parameterized` independently enables a `volume_db` parameter. It
   defaults to `false` and can be specified on an event group or event; an
   event-level value overrides the group default. It does not depend on
-  `parameterized`. The parameter range is -60 to 0 dB, spacing 1. Its linear
-  Volume property-automation envelope maps the parameter value to the event
-  layer's volume. The event's static `volume_db` property remains the overall
-  event trim, so the layer's automated dB offset combines additively with that
-  baseline. Values above 0 are clamped by FMOD to 0; this parameter cannot
-  provide positive gain relative to the YAML baseline.
+  `parameterized`. The FMOD parameter range is 0.0 to 1.0, with spacing 0.01.
+  Despite the parameter name, Lua must pass a linear amplitude multiplier,
+  not a dB value. The native Volume property-automation envelope maps the
+  parameter directly to the layer Volume property using a straight linear
+  0.0-to-1.0 curve. No FMOD-side conversion or DSP is used. A value of 1.0
+  is neutral; 0.0 is silence. The YAML event-level `volume_db` remains a
+  separate baseline in dB.
 - Each event may optionally specify `volume_db`, a finite YAML number written
   directly to the FMOD event's overall `volume_db` property. It defaults to
   `0` dB. Positive and negative values, including decimals, are accepted. This
   is event-level only and is not inherited from the group.
+
 - Each event may optionally specify `pitch`, a finite YAML number in semitones
   written to the event's overall Pitch property. It defaults to `0`. This is
   event-level only and is not inherited from the group. When `parameterized`
@@ -165,8 +167,8 @@ event_groups:
 - FMOD event parameters initialize to their minimum when no value is supplied
   (observed with the `pan` parameter). Therefore, explicitly supply neutral
   offsets at playback start: `pitch = 0` for parameterized pitch,
-  `volume_db = 0` for parameterized volume, and `pan = 0` for centred 2D
-  playback. Use DST `PlaySoundWithParams` to supply these values at playback
+  `volume_db = 1.0` for neutral parameterized volume, and `pan = 0` for
+  centred 2D playback. Use DST `PlaySoundWithParams` to supply these values at playback
   start; use `SetParameter` for subsequent changes.
 - Names cannot contain `/` or `\`.
 - Duplicate YAML mapping keys are rejected.
@@ -178,36 +180,48 @@ event_groups:
 
 A `parameterized` 2D event exposes `pan` and `pitch`; a parameterized 3D
 event exposes `pitch` only. Independently, `volume_db_parameterized` adds a
-`volume_db` parameter to either event mode. Both runtime parameters are offsets
-from the event-level YAML baselines. Pitch is specified directly in semitones:
--12 is one octave down, 0 is neutral, and +12 is one octave up. The volume
-parameter range is -60 to 0 dB.
+`volume_db` parameter to either event mode. The `pitch` parameter is specified
+directly in semitones. The `volume_db` parameter is different: despite its
+name, it expects a linear amplitude multiplier from 0.0 to 1.0.
 
-Start a centred 2D event with neutral pitch and volume offsets:
+Convert a desired dB adjustment to the amplitude multiplier in Lua:
+
+```lua
+local function DbToVolumePercentage(db)
+    db = math.max(-60, math.min(0, db))
+    return 10 ^ (db / 20)
+end
+```
+
+For example, -20 dB becomes 0.1, -10 dB becomes approximately 0.3162,
+and 0 dB becomes 1.0. The parameter's neutral value is therefore 1.0,
+not 0.0. FMOD initializes omitted parameters to their minimum, so explicitly
+supply `volume_db = 1.0` when starting an event without a volume adjustment.
+
+Start a centred 2D event with neutral pitch and volume:
 
 ```lua
 inst.SoundEmitter:PlaySoundWithParams(
     "my_mod/sfx/loop",
-    { pan = 0, pitch = 0, volume_db = 0 }
+    { pan = 0, pitch = 0, volume_db = 1.0 }
 )
 ```
 
-Change pitch on a named active instance:
+Change pitch and volume on a named active instance:
 
 ```lua
 inst.SoundEmitter:PlaySound("my_mod/sfx/loop", "loop")
 inst.SoundEmitter:SetParameter("loop", "pitch", 4)
-inst.SoundEmitter:SetParameter("loop", "volume_db", -6)
+inst.SoundEmitter:SetParameter("loop", "volume_db", DbToVolumePercentage(-6))
 ```
 
-For example, an event with YAML `pitch: 3` and Lua `pitch = -2` has an
-intended combined pitch of +1 semitone. An event with YAML `volume_db: -10`
-and Lua `volume_db = -6` has an intended combined volume of -16 dB. The
-volume parameter is limited to -60..0 dB, so FMOD clamps values outside that
-range. The native event Pitch property changes playback rate, so pitch shifts
-also change the sample's duration. Explicitly supply neutral offsets at
-playback start because omitted FMOD parameters initialize to their minimum:
-`pitch = 0`, `volume_db = 0`, and, for centred 2D playback, `pan = 0`.
+The YAML event-level `volume_db` remains a dB baseline. For example, an event
+with YAML `volume_db: -10` and Lua `volume_db` set to `DbToVolumePercentage(-6)`
+has an intended combined volume of -16 dB. The Lua parameter is clamped by
+FMOD to its 0.0..1.0 range. The native event Pitch property changes playback
+rate, so pitch shifts also change the sample's duration. Explicitly supply
+neutral values at playback start: `pitch = 0`, `volume_db = 1.0`, and, for
+centred 2D playback, `pan = 0`.
 
 ## Path handling
 
