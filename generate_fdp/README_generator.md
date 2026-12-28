@@ -67,9 +67,11 @@ event_groups:
     mode: 2d
     category: HUD
     parameterized: true  # inherited unless an event overrides it
+    volume_db_parameterized: true  # independently inherited by events
     click:
       sound: confirm
-      volume_db: -3  # optional; event volume in decibels, defaults to 0
+      volume_db: -3  # event-level baseline in dB, defaults to 0
+      pitch: 2  # event-level baseline in semitones, defaults to 0
     footsteps:
       sound: footsteps
       mode: 3d  # event-level override
@@ -110,12 +112,15 @@ event_groups:
 - Event names must be unique within their event group. They may be reused in
   other groups.
 - Event groups may define inherited defaults for `bank`, `category`, `mode`,
-  and `parameterized`. These are YAML configuration defaults; the resolved
-  values are written to each generated event. These four keys are reserved
-  within an event group and cannot also be used as event names.
-- An event inherits each of those properties from its group when it does not
-  specify the property itself. An event-level value overrides the group value,
-  including an explicit `parameterized: false`.
+  `parameterized`, and `volume_db_parameterized`. These are YAML configuration
+  defaults; the resolved values are written to each generated event. These
+  five keys are reserved within an event group and cannot also be used as event
+  names.
+- An event inherits each group-supported property from its group when it does
+  not specify the property itself. An event-level value overrides the group
+  value, including explicit `parameterized: false` and
+  `volume_db_parameterized: false`. `volume_db` and `pitch` are event-only
+  properties and cannot be set on the group.
 - `bank` and `mode` must be defined either on the group or on each event that
   does not inherit them. They are required after inheritance is resolved.
   An event may override the group's bank or mode.
@@ -128,46 +133,62 @@ event_groups:
   `mute` are aliases for `set_sfx/everything_else_muted`.
 - `parameterized` defaults to `false` if neither the group nor the event
   specifies it. It must be a YAML boolean. When `true`, the generator adds a
-  native event `Pitch` property automation controlled by a `pitch` parameter
-  in semitones, range -12 to +12, spacing 1, neutral 0. This is playback-rate
-  pitch: it changes sample duration as well as pitch and does not use the
-  Pitch Shifter DSP. Parameterized 2D events also get a `pan` parameter with
-  range -1 to +1 (0 = centre) and a Pan property-automation envelope.
-  Parameterized 3D events do not get a manual pan parameter because their
-  panning is positional.
+  native event-layer `Pitch` property automation controlled by a `pitch`
+  parameter in semitones, range -12 to +12, spacing 1, neutral offset 0. This
+  is playback-rate pitch: it changes sample duration as well as pitch and does
+  not use the Pitch Shifter DSP. Parameterized 2D events also get a `pan`
+  parameter with range -1 to +1 (0 = centre) and a Pan property-automation
+  envelope. Parameterized 3D events do not get a manual pan parameter because
+  their panning is positional.
+- `volume_db_parameterized` independently enables a `volume_db` parameter. It
+  defaults to `false` and can be specified on an event group or event; an
+  event-level value overrides the group default. It does not depend on
+  `parameterized`. The parameter range is -60 to 0 dB, spacing 1. Its linear
+  Volume property-automation envelope maps the parameter value to the event
+  layer's volume. The event's static `volume_db` property remains the overall
+  event trim, so the layer's automated dB offset combines additively with that
+  baseline. Values above 0 are clamped by FMOD to 0; this parameter cannot
+  provide positive gain relative to the YAML baseline.
+- Each event may optionally specify `volume_db`, a finite YAML number written
+  directly to the FMOD event's overall `volume_db` property. It defaults to
+  `0` dB. Positive and negative values, including decimals, are accepted. This
+  is event-level only and is not inherited from the group.
+- Each event may optionally specify `pitch`, a finite YAML number in semitones
+  written to the event's overall Pitch property. It defaults to `0`. This is
+  event-level only and is not inherited from the group. When `parameterized`
+  is enabled, the event-layer Pitch automation adds the Lua `pitch` parameter
+  offset to this event-level baseline.
 - The pitch parameter and native event Pitch property both use semitone units.
   The generated envelope is a straight linear pass-through; no Lua conversion
   or FMOD-side nonlinear mapping is required. The event's `pitch_units` field
   is set to `Semitones`.
 - FMOD event parameters initialize to their minimum when no value is supplied
-  (observed with the `pan` parameter). Therefore, explicitly set `pitch: 0`
-  when starting a parameterized sound. For 2D sounds, also set `pan: 0` if
-  centred playback is desired. Use DST `PlaySoundWithParams` to supply these
-  values at playback start; use `SetParameter` for subsequent changes.
-- Each event may optionally specify `volume_db`, a finite YAML number written
-  directly to the FMOD event's `volume_db` property. It defaults to `0` dB.
-  Positive and negative values, including decimals, are accepted. This remains
-  an event-level property, so events sharing a Sound Definition or group can
-  have different volume levels.
+  (observed with the `pan` parameter). Therefore, explicitly supply neutral
+  offsets at playback start: `pitch = 0` for parameterized pitch,
+  `volume_db = 0` for parameterized volume, and `pan = 0` for centred 2D
+  playback. Use DST `PlaySoundWithParams` to supply these values at playback
+  start; use `SetParameter` for subsequent changes.
 - Names cannot contain `/` or `\`.
 - Duplicate YAML mapping keys are rejected.
-- Unknown YAML fields are rejected, including `volume`, `pitch`, and looping
-  fields, which are not part of the current schema. `volume_db` is supported
-  specifically as an event-level property.
+- Unknown YAML fields are rejected, including `volume` and looping-related
+  fields. `volume_db`, `pitch`, and `volume_db_parameterized` are supported as
+  described above.
 
 ## Runtime parameter example
 
-A parameterized 2D event exposes `pan` and `pitch`; a parameterized 3D event
-exposes `pitch` only. Pitch is specified directly in semitones: -12 is one
-octave down, 0 is neutral, and +12 is one octave up. No conversion helper is
-needed.
+A `parameterized` 2D event exposes `pan` and `pitch`; a parameterized 3D
+event exposes `pitch` only. Independently, `volume_db_parameterized` adds a
+`volume_db` parameter to either event mode. Both runtime parameters are offsets
+from the event-level YAML baselines. Pitch is specified directly in semitones:
+-12 is one octave down, 0 is neutral, and +12 is one octave up. The volume
+parameter range is -60 to 0 dB.
 
-Start a centred 2D event at its original pitch:
+Start a centred 2D event with neutral pitch and volume offsets:
 
 ```lua
 inst.SoundEmitter:PlaySoundWithParams(
     "my_mod/sfx/loop",
-    { pan = 0, pitch = 0 }
+    { pan = 0, pitch = 0, volume_db = 0 }
 )
 ```
 
@@ -176,12 +197,17 @@ Change pitch on a named active instance:
 ```lua
 inst.SoundEmitter:PlaySound("my_mod/sfx/loop", "loop")
 inst.SoundEmitter:SetParameter("loop", "pitch", 4)
+inst.SoundEmitter:SetParameter("loop", "volume_db", -6)
 ```
 
-The native event Pitch property changes playback rate, so pitch shifts also
-change the sample's duration. Explicitly supply `pitch = 0` at playback start
-because omitted FMOD event parameters initialize to their minimum (-12).
-For a 2D event, also supply `pan = 0` for centre.
+For example, an event with YAML `pitch: 3` and Lua `pitch = -2` has an
+intended combined pitch of +1 semitone. An event with YAML `volume_db: -10`
+and Lua `volume_db = -6` has an intended combined volume of -16 dB. The
+volume parameter is limited to -60..0 dB, so FMOD clamps values outside that
+range. The native event Pitch property changes playback rate, so pitch shifts
+also change the sample's duration. Explicitly supply neutral offsets at
+playback start because omitted FMOD parameters initialize to their minimum:
+`pitch = 0`, `volume_db = 0`, and, for centred 2D playback, `pan = 0`.
 
 ## Path handling
 

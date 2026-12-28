@@ -272,8 +272,11 @@ def load_and_validate(yaml_path: Path) -> dict:
         fail("project.event_groups", "declare at least one event group")
 
     event_groups: dict[str, list[dict]] = {}
-    group_property_names = {"bank", "category", "mode", "parameterized"}
-    event_property_names = {"bank", "sound", "category", "mode", "parameterized", "volume_db"}
+    group_property_names = {"bank", "category", "mode", "parameterized", "volume_db_parameterized"}
+    event_property_names = {
+        "bank", "sound", "category", "mode", "parameterized",
+        "volume_db", "volume_db_parameterized", "pitch",
+    }
 
     def validate_mode(value: Any, where: str) -> str:
         mode_value = require_string(value, where)
@@ -325,6 +328,11 @@ def load_and_validate(yaml_path: Path) -> dict:
             group_properties["parameterized"] = validate_parameterized(
                 group_properties["parameterized"], f"{group_where}.parameterized"
             )
+        if "volume_db_parameterized" in group_properties:
+            group_properties["volume_db_parameterized"] = validate_parameterized(
+                group_properties["volume_db_parameterized"],
+                f"{group_where}.volume_db_parameterized",
+            )
         if "category" in group_properties:
             group_properties["category"] = validate_category(
                 group_properties["category"], f"{group_where}.category"
@@ -369,6 +377,14 @@ def load_and_validate(yaml_path: Path) -> dict:
             parameterized = validate_parameterized(
                 resolved_parameterized, f"{event_where}.parameterized"
             )
+            resolved_volume_db_parameterized = event.get(
+                "volume_db_parameterized",
+                group_properties.get("volume_db_parameterized", False),
+            )
+            volume_db_parameterized = validate_parameterized(
+                resolved_volume_db_parameterized,
+                f"{event_where}.volume_db_parameterized",
+            )
 
             resolved_category = event.get(
                 "category", group_properties.get("category", DEFAULT_EVENT_CATEGORY)
@@ -376,6 +392,7 @@ def load_and_validate(yaml_path: Path) -> dict:
             category = validate_category(resolved_category, f"{event_where}.category")
 
             volume_db = require_number(event.get("volume_db", 0), f"{event_where}.volume_db")
+            pitch = require_number(event.get("pitch", 0), f"{event_where}.pitch")
             sound_name = require_string(event["sound"], f"{event_where}.sound")
             if sound_name not in sounds:
                 fail(f"{event_where}.sound", f"undefined sound {sound_name!r}")
@@ -392,7 +409,9 @@ def load_and_validate(yaml_path: Path) -> dict:
                 "category": category,
                 "mode": mode,
                 "parameterized": parameterized,
+                "volume_db_parameterized": volume_db_parameterized,
                 "volume_db": volume_db,
+                "pitch": pitch,
             })
         event_groups[group_name] = events
 
@@ -521,6 +540,44 @@ def make_pan_envelope(layer: ET.Element) -> ET.Element:
     return envelope
 
 
+def make_volume_db_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
+    """Build a linear layer Volume automation envelope in decibels."""
+    envelope = ET.Element("envelope")
+    fields = (
+        ("name", envelope_name),
+        ("dsp_name", "Volume"),
+        ("dsp_paramindex", "0"),
+        ("colour", "#ff0000"),
+    )
+    for tag, value in fields:
+        ET.SubElement(envelope, tag).text = value
+
+    # The parameter range is -60..0 dB. The diagonal maps its value directly
+    # to the layer Volume property. Event-level volume_db remains a separate
+    # overall event trim, so the two dB gains combine additively.
+    for point in ("0,0,0,1", "1,1,0,1"):
+        ET.SubElement(envelope, "point").text = point
+
+    ET.SubElement(envelope, "parametername").text = "volume_db"
+    ET.SubElement(envelope, "controlparameter").text = "volume_db"
+
+    for platform_node in layer:
+        if platform_node.tag.startswith("_") and platform_node.tag.endswith("_enable"):
+            ET.SubElement(envelope, platform_node.tag).text = platform_node.text or "1"
+
+    for tag, value in (
+        ("mute", "0"),
+        ("visible", "1"),
+        ("hidden", "0"),
+        ("fromtemplate", "No"),
+        ("mappingmethod", "0"),
+        ("flags", "0"),
+        ("exflags", "0"),
+    ):
+        ET.SubElement(envelope, tag).text = value
+    return envelope
+
+
 def make_native_pitch_envelope(layer: ET.Element, envelope_name: str) -> ET.Element:
     """Build a linear native event-Pitch property envelope in semitone units."""
     envelope = ET.Element("envelope")
@@ -598,6 +655,25 @@ def add_pitch_parameter(event: ET.Element) -> None:
     envelope = make_native_pitch_envelope(layer, f"env{envelope_count:03d}")
     insert_layer_envelope(layer, envelope)
     set_text(layer, "envelope_nextid", str(envelope_count + 1))
+
+def add_volume_db_parameter(event: ET.Element) -> None:
+    """Add an independent -60..0 dB offset parameter and Volume automation."""
+    layer = event.find("layer")
+    if layer is None:
+        raise RuntimeError("FMOD event template has no layer for Volume automation")
+
+    # Keep exactly one primary parameter. Existing pan/pitch parameters retain
+    # primary status when present; volume_db is primary when it is the only one.
+    primary = "0" if event.findall("parameter") else "1"
+    parameter = make_parameter("volume_db", "-60", "0", spacing="1", primary=primary)
+    insert_event_parameter(event, parameter)
+    set_text(event, "parameter_nextid", str(len(event.findall("parameter"))))
+
+    envelope_count = len(layer.findall("envelope"))
+    envelope = make_volume_db_envelope(layer, f"env{envelope_count:03d}")
+    insert_layer_envelope(layer, envelope)
+    set_text(layer, "envelope_nextid", str(envelope_count + 1))
+
 
 def add_pan_parameter(event: ET.Element) -> None:
     """Add the pan parameter and its layer-level Pan automation."""
@@ -718,10 +794,16 @@ def generate_fdp(config: dict, template_path: Path, output_path: Path) -> None:
             set_text(event, "category", SOUND_CATEGORIES[event_data["category"]])
             set_text(event, "mode", EVENT_MODES[event_data["mode"]])
             set_text(event, "volume_db", format_number(event_data["volume_db"]))
+            set_text(event, "pitch", format_number(event_data["pitch"]))
+            # YAML pitch is always expressed in semitones, including static-only
+            # events. Dynamic pitch automation uses this same unit.
+            set_text(event, "pitch_units", "Semitones")
             if event_data["parameterized"]:
                 if event_data["mode"] == "2d":
                     add_pan_parameter(event)
                 add_pitch_parameter(event)
+            if event_data["volume_db_parameterized"]:
+                add_volume_db_parameter(event)
             sound = event.find("layer/sound")
             if sound is None:
                 raise RuntimeError("FMOD event template lost its sound layer")

@@ -27,9 +27,11 @@ event_groups:
     mode: 2d
     category: HUD
     parameterized: true
+    volume_db_parameterized: true
     click:
       sound: confirm
-      volume_db: -3  # optional; event volume in decibels, defaults to 0
+      volume_db: -3  # event-level baseline in dB, defaults to 0
+      pitch: 2  # event-level baseline in semitones, defaults to 0
     cancel:
       sound: cancel
       parameterized: false  # overrides the group default

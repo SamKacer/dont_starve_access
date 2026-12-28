@@ -817,3 +817,183 @@ def test_event_group_must_contain_at_least_one_event(project_dir: Path) -> None:
     )
     with pytest.raises(generator.ConfigError, match="declare at least one event"):
         config_for(project_dir, content)
+
+
+@pytest.mark.parametrize(("yaml_value", "expected"), [("-4", "-4"), ("2.5", "2.5"), ("0", "0")])
+def test_event_pitch_baseline_is_written_in_semitones(
+    project_dir: Path, tmp_path: Path, yaml_value: str, expected: str
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", f"      mode: 2d\n      pitch: {yaml_value}\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "pitch_baseline.fdp", "click_event")
+    assert event.findtext("pitch") == expected
+    assert event.findtext("pitch_units") == "Semitones"
+    assert event.findall("parameter") == []
+
+
+def test_event_pitch_baseline_defaults_to_zero(project_dir: Path, tmp_path: Path) -> None:
+    config = config_for(project_dir)
+    event = _generated_event(config, tmp_path / "pitch_default.fdp", "click_event")
+    assert event.findtext("pitch") == "0"
+    assert event.findtext("pitch_units") == "Semitones"
+
+
+@pytest.mark.parametrize("bad_value", ["'1'", "true", "false", "null", "[]", "{}", ".nan", ".inf", "-.inf"])
+def test_event_pitch_rejects_non_numeric_or_non_finite_values(project_dir: Path, bad_value: str) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", f"      mode: 2d\n      pitch: {bad_value}\n", 1
+    )
+    with pytest.raises(generator.ConfigError):
+        config_for(project_dir, content)
+
+
+def test_volume_db_parameterized_adds_independent_parameter_and_envelope(
+    project_dir: Path, tmp_path: Path
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      volume_db: -10\n      volume_db_parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "volume_parameter.fdp", "click_event")
+    assert event.findtext("volume_db") == "-10"
+    assert event.findtext("parameter_nextid") == "1"
+    parameter = event.find("parameter")
+    assert parameter is not None
+    assert parameter.findtext("name") == "volume_db"
+    assert parameter.findtext("rangemin") == "-60"
+    assert parameter.findtext("rangemax") == "0"
+    assert parameter.findtext("rangespacing") == "1"
+    assert parameter.findtext("primary") == "1"
+    assert event.findtext("layer/envelope_nextid") == "1"
+    envelope = event.find("layer/envelope")
+    assert envelope is not None
+    assert envelope.findtext("dsp_name") == "Volume"
+    assert envelope.findtext("dsp_paramindex") == "0"
+    assert envelope.findtext("parametername") == "volume_db"
+    assert envelope.findtext("controlparameter") == "volume_db"
+    assert [tuple(map(float, point.text.split(","))) for point in envelope.findall("point")] == [
+        (0, 0, 0, 1), (1, 1, 0, 1)
+    ]
+
+
+def test_volume_db_parameterized_is_independent_of_parameterized(
+    project_dir: Path, tmp_path: Path
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      volume_db_parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "volume_only.fdp", "click_event")
+    assert [p.findtext("name") for p in event.findall("parameter")] == ["volume_db"]
+    assert [e.findtext("dsp_name") for e in event.findall("layer/envelope")] == ["Volume"]
+
+
+def test_volume_db_parameterized_can_be_inherited_and_overridden(
+    project_dir: Path, tmp_path: Path
+) -> None:
+    content = valid_yaml().replace(
+        "  ui:\n", "  ui:\n    volume_db_parameterized: true\n", 1
+    ).replace(
+        "      mode: 3d\n", "      mode: 3d\n      volume_db_parameterized: false\n", 1
+    )
+    config = config_for(project_dir, content)
+    assert [e["volume_db_parameterized"] for e in config["event_groups"]["ui"]] == [True, False]
+    generator.generate_fdp(config, TEMPLATE, tmp_path / "volume_inheritance.fdp")
+    root = ET.parse(tmp_path / "volume_inheritance.fdp").getroot()
+    events = {
+        item.findtext("event/name"): item.find("event")
+        for item in root.findall("eventgroup/simpleevent")
+    }
+    assert [p.findtext("name") for p in events["click_event"].findall("parameter")] == ["volume_db"]
+    assert events["tap_event"].findall("parameter") == []
+
+
+def test_event_volume_db_parameterized_overrides_group_false(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "  ui:\n", "  ui:\n    volume_db_parameterized: false\n", 1
+    ).replace(
+        "      mode: 2d\n", "      mode: 2d\n      volume_db_parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    assert config["event_groups"]["ui"][0]["volume_db_parameterized"] is True
+
+
+def test_volume_db_parameterized_rejects_non_boolean_values(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      volume_db_parameterized: 'true'\n", 1
+    )
+    with pytest.raises(generator.ConfigError, match="expected a boolean"):
+        config_for(project_dir, content)
+
+
+def test_group_volume_db_parameterized_rejects_non_boolean_values(project_dir: Path) -> None:
+    content = valid_yaml().replace(
+        "  ui:\n", "  ui:\n    volume_db_parameterized: 1\n", 1
+    )
+    with pytest.raises(generator.ConfigError, match="expected a boolean"):
+        config_for(project_dir, content)
+
+
+def test_pitch_baseline_and_parameterized_pitch_are_combined_in_event(
+    project_dir: Path, tmp_path: Path
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      pitch: 3\n      parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "pitch_offset.fdp", "click_event")
+    assert event.findtext("pitch") == "3"
+    assert event.findtext("pitch_units") == "Semitones"
+    assert {p.findtext("name") for p in event.findall("parameter")} == {"pan", "pitch"}
+    assert "Pitch" in {e.findtext("dsp_name") for e in event.findall("layer/envelope")}
+
+
+def test_volume_and_pitch_parameters_coexist_with_existing_parameters(
+    project_dir: Path, tmp_path: Path
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 2d\n", "      mode: 2d\n      volume_db: -10\n      volume_db_parameterized: true\n      pitch: 2\n      parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "all_parameters.fdp", "click_event")
+    parameters = {p.findtext("name"): p for p in event.findall("parameter")}
+    assert set(parameters) == {"pan", "pitch", "volume_db"}
+    assert sum(p.findtext("primary") == "1" for p in parameters.values()) == 1
+    assert event.findtext("parameter_nextid") == "3"
+    assert event.findtext("layer/envelope_nextid") == "3"
+    assert {e.findtext("dsp_name") for e in event.findall("layer/envelope")} == {
+        "Pan", "Pitch", "Volume"
+    }
+    assert event.findtext("volume_db") == "-10"
+    assert event.findtext("pitch") == "2"
+
+
+def test_pitch_and_volume_db_are_not_group_properties(project_dir: Path) -> None:
+    for prop in ("pitch", "volume_db"):
+        content = valid_yaml().replace("  ui:\n", f"  ui:\n    {prop}: 1\n", 1)
+        with pytest.raises(generator.ConfigError):
+            config_for(project_dir, content)
+
+
+def test_volume_db_parameterized_also_works_for_3d_events(
+    project_dir: Path, tmp_path: Path
+) -> None:
+    content = valid_yaml().replace(
+        "      mode: 3d\n", "      mode: 3d\n      volume_db_parameterized: true\n", 1
+    )
+    config = config_for(project_dir, content)
+    event = _generated_event(config, tmp_path / "volume_3d.fdp", "tap_event")
+    assert event.findtext("mode") == "x_3d"
+    assert [p.findtext("name") for p in event.findall("parameter")] == ["volume_db"]
+    assert [e.findtext("dsp_name") for e in event.findall("layer/envelope")] == ["Volume"]
+
+
+def test_volume_db_parameterized_defaults_to_false(project_dir: Path) -> None:
+    config = config_for(project_dir)
+    assert all(
+        event["volume_db_parameterized"] is False
+        for events in config["event_groups"].values()
+        for event in events
+    )
