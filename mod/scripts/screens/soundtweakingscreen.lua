@@ -4,6 +4,11 @@ local Button = require("widgets/button")
 local Text = require("widgets/text")
 local Image = require("widgets/image")
 
+local function DbToVolumePercentage(db)
+	db = math.max(-60, math.min(0, db))
+	return 10 ^ (db / 20)
+end
+
 local SoundTweakingScreen = Class(Screen, function(self, sounds)
 	Screen._ctor(self, "SoundTweakingScreen")
 
@@ -93,7 +98,7 @@ end
 function SoundTweakingScreen:PlayEntry(entry)
 	TheFrontEnd:GetSound():PlaySoundWithParams(entry.sound, {
 		pitch = entry.pitch,
-		volume_db = entry.volume_db,
+		volume_db = DbToVolumePercentage(entry.volume_db),
 		pan = 0,
 	})
 end
