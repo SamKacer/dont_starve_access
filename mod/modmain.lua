@@ -3955,12 +3955,66 @@ do -- scan for sonar entities
 		"walrus",
 		"werepig",
 	}
+	local sonar_prefix = "dont_starve_access/sonar/"
+	local sapling_sound = sonar_prefix .. "sapling"
+	local berrybush_sound = sonar_prefix .. "berrybush"
+	local tree_sound = sonar_prefix .. "evergreen"
+	local boulder_sound = sonar_prefix .. "boulder"
+	local marble_sound = sonar_prefix .. "marble"
+	local tracking_sound = sonar_prefix .. "animaltrack "
+	local teleportado_part_sound = sonar_prefix .. "teleportado_part"
+	local pond_sound = sonar_prefix .. "pond"
 	local sonar_sounds = {
-		grass = "dont_starve_access/sonar/grass",
-		sapling = "dont_starve_access/sonar/sapling",
-		evergreen = "dont_starve_access/sonar/evergreen",
-		flint = "dont_starve_access/sonar/flint",
-		rocks = "dont_starve_access/sonar/rocks",
+		grass = sonar_prefix .. "grass",
+		sapling = sapling_sound,
+		marsh_bush = sapling_sound,
+		berrybush = berrybush_sound,
+		berrybush2 = berrybush_sound,
+		evergreen = tree_sound,
+		marsh_tree = tree_sound,
+		carrot_planted = sonar_prefix .. "carrot_planted",
+		red_mushroom = "dont_starve_access/sonar/mushroom",
+		green_mushroom = "dont_starve_access/sonar/mushroom",
+		blue_mushroom = "dont_starve_access/sonar/mushroom",
+		seeds = sonar_prefix .. "seeds",
+		rabbithole = sonar_prefix .. "rabbit_hole",
+		flint = sonar_prefix .. "flint",
+		rocks = sonar_prefix .. "rocks",
+		goldnugget = sonar_prefix .. "goldnugget",
+		rock1 = boulder_sound,
+		rock2 = boulder_sound,
+		rock_flintless = boulder_sound,
+		rock_flintless_med = boulder_sound,
+		rock_flintless_low = boulder_sound,
+		stalagmite_full = boulder_sound,
+		stalagmite_med = boulder_sound,
+		stalagmite_low = boulder_sound,
+		stalagmite = boulder_sound,
+		statueharp = marble_sound,
+		statuemaxwellstatueharp = marble_sound,
+		marbletree = marble_sound,
+		marbletree1 = marble_sound,
+		marbletree2 = marble_sound,
+		marbletree3 = marble_sound,
+		marbletree4 = marble_sound,
+		marblepillar = marble_sound,
+		animal_track = tracking_sound,
+		dirtpile = tracking_sound,
+		teleportato_box = teleportado_part_sound,
+		teleportato_crank = teleportado_part_sound,
+		teleportato_potato = teleportado_part_sound,
+		teleportato_base = teleportado_part_sound,
+		teleportato_checkmate = teleportado_part_sound,
+		livingtree = sonar_prefix .. "livingtree",
+		mound = sonar_prefix .. "tomb",
+		chester_eyebone = sonar_prefix .. "eyebone",
+		reeds = sonar_prefix .. "reeds",
+		resurrectionstone = sonar_prefix .. "resurrectionstone",
+		flower = sonar_prefix .. "flower",
+		flower_evil = sonar_prefix .. "evilflower",
+		pond = pond_sound,
+		pondmos = pond_sound,
+		pondcave = pond_sound,
 	}
 	local function check_generic(
 		player,

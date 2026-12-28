@@ -149,7 +149,7 @@ event_groups:
       sound: stone_small
     goldnugget:
       sound: metal_ding
-    rabbithole:
+    rabbit_hole:
       sound: digital_hop
     seeds:
       sound: gravel
@@ -157,7 +157,7 @@ event_groups:
       sound: drum
     teleportado_part:
       sound: wooden_object
-    carrotplanted:
+    carrot_planted:
       sound: carrot_crunch
     livingtree:
       sound: creepy_moan
