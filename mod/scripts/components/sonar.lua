@@ -112,7 +112,7 @@ end
 function Sonar:SetOnRadar(enabled)
 	self.on_radar = enabled
 	if enabled then
-		self.cooldown = math.min(MAX_RADAR_PING_COOLDOWN, self.cooldown)
+		self.cooldown = math.min(self.cooldown, compute_radar_cooldown(self))
 	end
 end
 
