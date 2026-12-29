@@ -4217,7 +4217,7 @@ do -- scan for sonar entities
 				entities_on_radar[sound] = nil
 			else
 				local distsq = GLOBAL.distsq(player_pos, inst:GetPosition())
-				entities_on_radar[sound] = { distsq = distsq, inst = inst }
+				nearest_for[sound] = { distsq = distsq, inst = inst }
 			end
 		end
 
