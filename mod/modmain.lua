@@ -4223,7 +4223,12 @@ do -- scan for sonar entities
 
 		for _, inst in pairs(other_in_range) do
 			local sound = inst.components.sonar and inst.components.sonar.sound
-			if sound then
+			local prefab = sonar_prefab_synonyms[inst.prefab] or inst.prefab
+			if
+				sound
+				and not disabled_sonar_prefabs[prefab]
+				and (inst.components.inventoryitem or is_harvestable(inst) or activated_sonar_prefabs[prefab])
+			then
 				local distsq = GLOBAL.distsq(player_pos, inst:GetPosition())
 				local current_nearest = nearest_for[sound]
 				-- include small distance buffer to prevent radar entity from flickering
