@@ -2,6 +2,10 @@ local PING_COOLDOWN = 2
 local MAX_PING_COOLDOWN = 25
 local FREQUENCY_DECAY_RATE = 1.7
 
+local function remove_sonar(inst)
+	inst:RemoveComponent("sonar")
+end
+
 local Sonar = Class(function(self, inst)
 	self.inst = inst
 	self.sound = "dont_starve_access/alerts/hostile_sonar"
@@ -16,17 +20,15 @@ local Sonar = Class(function(self, inst)
 	if not inst.SoundEmitter then
 		inst.entity:AddSoundEmitter()
 	end
-	self.remove_self = function()
-		self.inst:RemoveComponent("sonar")
-	end
-	self.inst:ListenForEvent("picked", self.remove_self)
-	self.inst:ListenForEvent("dsa_harvested", self.remove_self)
+
+	self.inst:ListenForEvent("picked", remove_sonar)
+	self.inst:ListenForEvent("dsa_harvested", remove_sonar)
 end)
 
--- clean up remover callbacks so that this can be garbage collected
+-- clean up event listeners
 function Sonar:OnRemoveFromEntity()
-	self.inst:RemoveEventCallback("picked", self.remove_self)
-	self.inst:RemoveEventCallback("dsa_harvested", self.remove_self)
+	self.inst:RemoveEventCallback("picked", remove_sonar)
+	self.inst:RemoveEventCallback("dsa_harvested", remove_sonar)
 end
 
 local MIN_RADAR_PING_COOLDOWN = 0.14
