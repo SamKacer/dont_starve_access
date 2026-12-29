@@ -9,6 +9,7 @@ end
 local removal_events = {
 	"picked",
 	"dsa_harvested",
+	"death",
 }
 
 local Sonar = Class(function(self, inst)
@@ -56,8 +57,7 @@ local function compute_radar_cooldown(dist)
 end
 
 function Sonar:OnUpdate(dt)
-	local health = self.inst.components.health
-	if health and health:IsDead() or self.inst:HasTag("INLIMBO") then
+	if self.inst:HasTag("INLIMBO") then
 		self.inst:RemoveComponent("sonar")
 		return
 	end
