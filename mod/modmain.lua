@@ -2543,6 +2543,23 @@ local sonar_prefab_synonyms = {
 	teleportato_checkmate = "teleportato_base",
 }
 
+-- inventory items and harvestables are active by default
+-- other prefabs have to be explicitly marked active
+local activated_sonar_prefabs = to_set({
+	"berrybush",
+	"carrot_planted",
+	"grass",
+	"sapling",
+	"resurrectionstone",
+	"red_mushroom",
+	"green_mushroom",
+	"blue_mushroom",
+})
+
+-- takes precedence over activated set
+-- meant for inventory items and harvestables which are active by default
+local disabled_sonar_prefabs = to_set({ "spoiled_food" })
+
 local function is_harvestable(inst)
 	local player = GLOBAL.GetPlayer()
 	if not player then
