@@ -2986,8 +2986,13 @@ do
 		if not selected_ent or not player then
 			return
 		end
+		local sound = not is_bookmarks_category_selected()
+				and not is_quickmark_selected()
+				and not is_unexplored_category_selected()
+				and get_sonar_sound(selected_ent)
+			or "dont_starve_access/scanner/ping"
 		local x, y, z = get_cursor_coords()
-		sound_player.Play3DSound("dont_starve_access/scanner/ping", x, y, z)
+		sound_player.Play3DSound(sound, x, y, z)
 	end
 
 	local function speak_scanner_category()
