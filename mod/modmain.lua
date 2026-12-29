@@ -2591,7 +2591,7 @@ end
 
 local function get_sonar_sound(inst)
 	return sonar_sounds[sonar_prefab_synonyms[inst.prefab] or inst.prefab]
-		or inst.components.inventoryitem and inventory_item_sonar_sound
+		or inst.components.inventoryitem and not inst.components.locomotor and inventory_item_sonar_sound
 		or is_harvestable(inst) and harvestable_sonar_sound
 end
 
@@ -4238,7 +4238,11 @@ do -- scan for sonar entities
 			if
 				sound
 				and not disabled_sonar_prefabs[prefab]
-				and (inst.components.inventoryitem or is_harvestable(inst) or activated_sonar_prefabs[prefab])
+				and (
+					inst.components.inventoryitem and not inst.components.locomotor
+					or is_harvestable(inst)
+					or activated_sonar_prefabs[prefab]
+				)
 			then
 				local distsq = GLOBAL.distsq(player_pos, inst:GetPosition())
 				local current_nearest = nearest_for[sound]
