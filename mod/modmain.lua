@@ -2478,6 +2478,8 @@ AddStatReporter(GLOBAL.KEY_K, "hunger")
 
 local entities_on_radar = {}
 
+local inventory_item_sonar_sound = "dont_starve_access/sonar/loot"
+local harvestable_sonar_sound = "dont_starve_access/sonar/harvestable"
 local sonar_sounds = (function()
 	local sonar_prefix = "dont_starve_access/sonar/"
 	local sapling_sound = sonar_prefix .. "sapling"
@@ -2540,6 +2542,30 @@ local sonar_prefab_synonyms = {
 	rock_flintless_med = "rock_flintless",
 	teleportato_checkmate = "teleportato_base",
 }
+
+local function is_harvestable(inst)
+	local player = GLOBAL.GetPlayer()
+	if not player then
+		return false
+	end
+	for _, comp in pairs(inst.components) do
+		local actions = {}
+		-- assume harvest is always left click action
+		comp:CollectSceneActions(player, actions)
+		for _, action in ipairs(actions) do
+			if action == GLOBAL.ACTIONS.HARVEST then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function get_sonar_sound(inst)
+	return sonar_sounds[sonar_prefab_synonyms[inst.prefab] or inst.prefab]
+		or inst.components.inventoryitem and inventory_item_sonar_sound
+		or is_harvestable(inst) and harvestable_sonar_sound
+end
 
 -- Sound Tweaking Studio: build a deterministic, de-duplicated catalogue from
 -- the sound event values already used by the sonar feature.
@@ -4148,14 +4174,14 @@ do -- scan for sonar entities
 	local other_in_range = {}
 	local function check_other(player)
 		check_generic(player, other_in_range, SONAR_RANGE, nil, IGNORE_TAGS_OTHER, function(inst)
-			local sound = sonar_sounds[sonar_prefab_synonyms[inst.prefab] or inst.prefab]
+			local sound = get_sonar_sound(inst)
 			if not sound then
 				return false
 			end
 			local pickable = inst.components.pickable
 			return not pickable or pickable:CanBePicked() and pickable.caninteractwith
 		end, function(inst)
-			local sound = sonar_sounds[sonar_prefab_synonyms[inst.prefab] or inst.prefab]
+			local sound = get_sonar_sound(inst)
 			if sound then
 				inst:AddComponent("sonar")
 				inst.components.sonar:SetPitchFn(compute_pitch)
