@@ -58,6 +58,14 @@ local function print_traceback(message)
 	play_error_sound()
 end
 
+local function to_set(list)
+	local set = {}
+	for _, x in ipairs(list) do
+		set[x] = true
+	end
+	return set
+end
+
 local function AddHotkeyHandler(key, handler)
 	GLOBAL.TheInput:AddKeyDownHandler(key, function()
 		quarantined(function()
