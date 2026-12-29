@@ -48,7 +48,8 @@ local RADAR_MAX_DIST = 25
 
 -- interpolate logarithmically so thatthe ping frequency changes more the closer you are to it
 -- based on sonar implementation in grimdark
-local function compute_radar_cooldown(dist)
+local function compute_radar_cooldown(self)
+	local dist = math.sqrt(distsq(GetPlayer():GetPosition(), self.inst:GetPosition()))
 	-- Clamp distance to the configured range
 	local d = math.max(RADAR_MIN_DIST, math.min(dist, RADAR_MAX_DIST))
 
@@ -75,8 +76,7 @@ function Sonar:OnUpdate(dt)
 		self:PlaySound()
 		if self.on_radar then
 			-- ping frequency is function of distance from player
-			local distance = math.sqrt(distsq(GetPlayer():GetPosition(), self.inst:GetPosition()))
-			self.cooldown = compute_radar_cooldown(distance)
+			self.cooldown = compute_radar_cooldown(self)
 		else
 			-- ping frequency is constant for hostiles and decays over time for others
 			if self.decay_frequency then
