@@ -4299,8 +4299,10 @@ do -- scan for sonar entities
 				-- include small distance buffer to prevent radar entity from flickering
 				if not current_nearest or current_nearest.distsq > (distsq + RADAR_NEAREST_BUFFER) then
 					nearest_for[sound] = { distsq = distsq, inst = inst }
+					if current_nearest then
+						current_nearest.inst.components.sonar:SetOnRadar(false)
+					end
 				end
-				inst.components.sonar:SetOnRadar(false)
 			end
 		end
 		for sound, nearest in pairs(nearest_for) do
