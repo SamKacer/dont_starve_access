@@ -2589,8 +2589,12 @@ local function is_harvestable(inst)
 	return false
 end
 
+local function normalize_sonar_prefab(inst)
+	return sonar_prefab_synonyms[inst.prefab] or inst.prefab
+end
+
 local function get_sonar_sound(inst)
-	return sonar_sounds[sonar_prefab_synonyms[inst.prefab] or inst.prefab]
+	return sonar_sounds[normalize_sonar_prefab(inst)]
 		or inst.components.inventoryitem and not inst.components.locomotor and inventory_item_sonar_sound
 		or is_harvestable(inst) and harvestable_sonar_sound
 end
@@ -4234,7 +4238,7 @@ do -- scan for sonar entities
 
 		for _, inst in pairs(other_in_range) do
 			local sound = inst.components.sonar and inst.components.sonar.sound
-			local prefab = sonar_prefab_synonyms[inst.prefab] or inst.prefab
+			local prefab = normalize_sonar_prefab(inst)
 			if
 				sound
 				and not disabled_sonar_prefabs[prefab]
