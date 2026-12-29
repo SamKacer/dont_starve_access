@@ -2565,13 +2565,16 @@ local function is_harvestable(inst)
 	if not player then
 		return false
 	end
-	for _, comp in pairs(inst.components) do
-		local actions = {}
-		-- assume harvest is always left click action
-		comp:CollectSceneActions(player, actions)
-		for _, action in ipairs(actions) do
-			if action == GLOBAL.ACTIONS.HARVEST then
-				return true
+	for name, comp in pairs(inst.components) do
+		-- disregard bird cage since it's not a real harvest action
+		if name ~= "occupiable" then
+			local actions = {}
+			-- assume harvest is always left click action
+			comp:CollectSceneActions(player, actions)
+			for _, action in ipairs(actions) do
+				if action == GLOBAL.ACTIONS.HARVEST then
+					return true
+				end
 			end
 		end
 	end
