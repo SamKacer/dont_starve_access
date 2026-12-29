@@ -2481,7 +2481,6 @@ local entities_on_radar = {}
 local sonar_sounds = (function()
 	local sonar_prefix = "dont_starve_access/sonar/"
 	local sapling_sound = sonar_prefix .. "sapling"
-	local berrybush_sound = sonar_prefix .. "berrybush"
 	local tree_sound = sonar_prefix .. "evergreen"
 	local boulder_sound = sonar_prefix .. "boulder"
 	local marble_sound = sonar_prefix .. "marble"
@@ -2492,8 +2491,7 @@ local sonar_sounds = (function()
 		grass = sonar_prefix .. "grass",
 		sapling = sapling_sound,
 		marsh_bush = sapling_sound,
-		berrybush = berrybush_sound,
-		berrybush2 = berrybush_sound,
+		berrybush = sonar_prefix .. "berrybush",
 		evergreen = tree_sound,
 		marsh_tree = tree_sound,
 		carrot_planted = sonar_prefix .. "carrot_planted",
@@ -2508,11 +2506,6 @@ local sonar_sounds = (function()
 		rock1 = boulder_sound,
 		rock2 = boulder_sound,
 		rock_flintless = boulder_sound,
-		rock_flintless_med = boulder_sound,
-		rock_flintless_low = boulder_sound,
-		stalagmite_full = boulder_sound,
-		stalagmite_med = boulder_sound,
-		stalagmite_low = boulder_sound,
 		stalagmite = boulder_sound,
 		statueharp = marble_sound,
 		statuemaxwellstatueharp = marble_sound,
@@ -2524,7 +2517,6 @@ local sonar_sounds = (function()
 		teleportato_crank = teleportado_part_sound,
 		teleportato_potato = teleportado_part_sound,
 		teleportato_base = teleportado_part_sound,
-		teleportato_checkmate = teleportado_part_sound,
 		livingtree = sonar_prefix .. "livingtree",
 		mound = sonar_prefix .. "tomb",
 		chester_eyebone = sonar_prefix .. "eyebone",
@@ -2537,6 +2529,17 @@ local sonar_sounds = (function()
 		pondcave = pond_sound,
 	}
 end)()
+
+-- prefabs that are similar to each other enough that they should be treated the same for sonar toggling
+local sonar_prefab_synonyms = {
+	BERRYBUSH2 = "berrybush",
+	stalagmite_full = "stalagmite",
+	stalagmite_med = "stalagmite",
+	stalagmite_low = "stalagmite",
+	rock_flintless_low = "rock_flintless",
+	rock_flintless_med = "rock_flintless",
+	teleportato_checkmate = "teleportato_base",
+}
 
 -- Sound Tweaking Studio: build a deterministic, de-duplicated catalogue from
 -- the sound event values already used by the sonar feature.
@@ -4145,14 +4148,14 @@ do -- scan for sonar entities
 	local other_in_range = {}
 	local function check_other(player)
 		check_generic(player, other_in_range, SONAR_RANGE, nil, IGNORE_TAGS_OTHER, function(inst)
-			local sound = sonar_sounds[inst.prefab]
+			local sound = sonar_sounds[sonar_prefab_synonyms[inst.prefab] or inst.prefab]
 			if not sound then
 				return false
 			end
 			local pickable = inst.components.pickable
 			return not pickable or pickable:CanBePicked() and pickable.caninteractwith
 		end, function(inst)
-			local sound = sonar_sounds[inst.prefab]
+			local sound = sonar_sounds[sonar_prefab_synonyms[inst.prefab] or inst.prefab]
 			if sound then
 				inst:AddComponent("sonar")
 				inst.components.sonar:SetPitchFn(compute_pitch)
