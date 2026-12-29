@@ -20,11 +20,13 @@ local Sonar = Class(function(self, inst)
 		self.inst:RemoveComponent("sonar")
 	end
 	self.inst:ListenForEvent("picked", self.remove_self)
+	self.inst:ListenForEvent("dsa_harvested", self.remove_self)
 end)
 
 -- clean up remover callbacks so that this can be garbage collected
 function Sonar:OnRemoveFromEntity()
 	self.inst:RemoveEventCallback("picked", self.remove_self)
+	self.inst:RemoveEventCallback("dsa_harvested", self.remove_self)
 end
 
 local MIN_RADAR_PING_COOLDOWN = 0.14
