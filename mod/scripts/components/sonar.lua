@@ -43,17 +43,17 @@ end
 
 local MIN_RADAR_PING_COOLDOWN = 0.14
 local MAX_RADAR_PING_COOLDOWN = 0.8
-local RADAR_DIST_NEAR = 2
-local RADAR_DIST_FAR = 25
+local RADAR_MIN_DIST = 2
+local RADAR_MAX_DIST = 25
 
 -- interpolate logarithmically so thatthe ping frequency changes more the closer you are to it
 -- based on sonar implementation in grimdark
 local function compute_radar_cooldown(dist)
 	-- Clamp distance to the configured range
-	local d = math.max(RADAR_DIST_NEAR, math.min(dist, RADAR_DIST_FAR))
+	local d = math.max(RADAR_MIN_DIST, math.min(dist, RADAR_MAX_DIST))
 
 	-- Linear interpolation in logarithmic distance
-	local u = math.log(d / RADAR_DIST_NEAR) / math.log(RADAR_DIST_FAR / RADAR_DIST_NEAR)
+	local u = math.log(d / RADAR_MIN_DIST) / math.log(RADAR_MAX_DIST / RADAR_MIN_DIST)
 
 	return MIN_RADAR_PING_COOLDOWN + u * (MAX_RADAR_PING_COOLDOWN - MIN_RADAR_PING_COOLDOWN)
 end
