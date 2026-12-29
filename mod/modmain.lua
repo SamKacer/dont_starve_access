@@ -2575,7 +2575,7 @@ local function is_harvestable(inst)
 	end
 	for name, comp in pairs(inst.components) do
 		-- disregard bird cage since it's not a real harvest action
-		if name ~= "occupiable" then
+		if comp.CollectSceneActions and name ~= "occupiable" then
 			local actions = {}
 			-- assume harvest is always left click action
 			comp:CollectSceneActions(player, actions)
