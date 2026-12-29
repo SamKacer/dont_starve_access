@@ -1712,6 +1712,35 @@ do -- report controller target
 				return
 			end
 
+			if
+				GetModConfigData("prefer_active_sonar_action_target")
+				and not (self.controller_target.components.sonar and self.controller_target.components.sonar.on_radar)
+				and not (self.controllertargetage and self.controllertargetage < 0.2)
+			then
+				local player_pos = GLOBAL.GetPlayer():GetPosition()
+				local nearby_ents = GLOBAL.TheSim:FindEntities(
+					player_pos.x,
+					player_pos.y,
+					player_pos.z,
+					6,
+					nil,
+					{ "FX", "INLIMBO", "NOCLICK", "DECOR" }
+				)
+				local nearest_active = nil
+				for _, inst in ipairs(nearby_ents) do
+					if inst.components.sonar and inst.components.sonar.on_radar then
+						local distsq = GLOBAL.distsq(player_pos, inst:GetPosition())
+						if not nearest_active or nearest_active.distsq > distsq then
+							nearest_active = { inst = inst, distsq = distsq }
+						end
+					end
+				end
+				if nearest_active then
+					self.controller_target = nearest_active.inst
+					self.controllertargetage = 0
+				end
+			end
+
 			local main, alt = self:GetSceneItemControllerAction(self.controller_target)
 			local inv_obj = self:GetCursorInventoryObject()
 			local inv_action = inv_obj and self:GetItemUseAction(inv_obj, self.controller_target)

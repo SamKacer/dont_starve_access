@@ -71,4 +71,5 @@ configuration_options = {
 		label = "Interval of Periodic Hunger Change Announcements",
 	}),
 	toggle_option({ name = "ping_controller_target", label = "Play ping sound for action button target" }),
+	toggle_option({ name = "prefer_active_sonar_action_target", label = "Prefer targetting nearby active sonar items" }),
 }
