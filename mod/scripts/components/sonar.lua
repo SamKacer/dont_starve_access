@@ -41,8 +41,8 @@ function Sonar:OnRemoveFromEntity()
 	end
 end
 
-local MIN_RADAR_PING_COOLDOWN = 0.14
-local MAX_RADAR_PING_COOLDOWN = 0.8
+local MIN_RADAR_PING_COOLDOWN = 0.2
+local MAX_RADAR_PING_COOLDOWN = 1.2
 local RADAR_MIN_DIST = 2
 local RADAR_MAX_DIST = 25
 
