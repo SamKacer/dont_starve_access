@@ -110,9 +110,11 @@ function Sonar:ToggleOnRadar()
 end
 
 function Sonar:SetOnRadar(enabled)
-	self.on_radar = enabled
-	if enabled then
-		self.cooldown = math.min(self.cooldown, compute_radar_cooldown(self))
+	if self.on_radar ~= enabled then
+		self.on_radar = enabled
+		if enabled then
+			self.cooldown = math.min(self.cooldown, compute_radar_cooldown(self))
+		end
 	end
 end
 
