@@ -4255,6 +4255,21 @@ do -- scan for sonar entities
 			end)
 		end)
 	end)
+	-- add custom on harvest event
+	local original_harvest_fn = GLOBAL.ACTIONS.HARVEST.fn
+	GLOBAL.ACTIONS.HARVEST.fn = function(act)
+		local harvested = original_harvest_fn(act)
+		quarantined(function()
+			-- bird cage is not real harvest action
+			if act.target.components.occupiable then
+				return
+			end
+			if harvested then
+				act.target:PushEvent("dsa_harvested", { harvester = act.doer })
+			end
+		end)
+		return harvested
+	end
 end
 
 -- lock camera to face north
