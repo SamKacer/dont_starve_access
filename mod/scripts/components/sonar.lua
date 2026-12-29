@@ -6,6 +6,11 @@ local function remove_sonar(inst)
 	inst:RemoveComponent("sonar")
 end
 
+local removal_events = {
+	"picked",
+	"dsa_harvested",
+}
+
 local Sonar = Class(function(self, inst)
 	self.inst = inst
 	self.sound = "dont_starve_access/alerts/hostile_sonar"
@@ -21,14 +26,16 @@ local Sonar = Class(function(self, inst)
 		inst.entity:AddSoundEmitter()
 	end
 
-	self.inst:ListenForEvent("picked", remove_sonar)
-	self.inst:ListenForEvent("dsa_harvested", remove_sonar)
+	for _, event in ipairs(removal_events) do
+		self.inst:ListenForEvent(event, remove_sonar)
+	end
 end)
 
 -- clean up event listeners
 function Sonar:OnRemoveFromEntity()
-	self.inst:RemoveEventCallback("picked", remove_sonar)
-	self.inst:RemoveEventCallback("dsa_harvested", remove_sonar)
+	for _, event in ipairs(removal_events) do
+		self.inst:RemoveEventCallback(event, remove_sonar)
+	end
 end
 
 local MIN_RADAR_PING_COOLDOWN = 0.14
