@@ -10,6 +10,7 @@ local removal_events = {
 	"picked",
 	"dsa_harvested",
 	"death",
+	"enterlimbo",
 }
 
 local Sonar = Class(function(self, inst)
@@ -57,11 +58,6 @@ local function compute_radar_cooldown(dist)
 end
 
 function Sonar:OnUpdate(dt)
-	if self.inst:HasTag("INLIMBO") then
-		self.inst:RemoveComponent("sonar")
-		return
-	end
-
 	local should_ping = false
 	if self.cooldown <= 0 then
 		should_ping = true
