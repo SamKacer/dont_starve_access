@@ -3206,6 +3206,11 @@ do
 				return
 			end
 
+			-- no action for ctrl
+			if IsCtrlDown() then
+				return
+			end
+
 			local category_index = is_world_map_open() and spec.world_scanner_index
 				or not is_world_map_open() and spec.category_index
 			if not category_index then
@@ -3407,6 +3412,9 @@ do
 
 	-- toggle radar on current scanner cursor
 	AddHotkeyHandler(GLOBAL.KEY_R, function()
+		if not IsCtrlDown() then
+			return
+		end
 		if
 			is_world_map_open()
 			or not scanner_state.selected_ent
@@ -3417,7 +3425,40 @@ do
 		then
 			return
 		end
-		scanner_state.selected_ent.components.sonar:ToggleOnRadar()
+		local inst = scanner_state.selected_ent
+		local prefab = normalize_sonar_prefab(inst)
+		local active_by_default = inst.components.inventoryitem and not inst.components.locomotor
+			or is_harvestable(inst)
+		local was_activated = nil
+		if active_by_default then
+			if disabled_sonar_prefabs[prefab] then
+				disabled_sonar_prefabs[prefab] = nil
+				was_activated = true
+			else
+				disabled_sonar_prefabs[prefab] = true
+				was_activated = false
+			end
+		else
+			if activated_sonar_prefabs[prefab] then
+				activated_sonar_prefabs[prefab] = nil
+				was_activated = false
+			else
+				activated_sonar_prefabs[prefab] = true
+				was_activated = true
+			end
+		end
+		if not was_activated then
+			local sound = get_sonar_sound(inst)
+			for s, i in pairs(entities_on_radar) do
+				if s == sound then
+					entities_on_radar[sound] = nil
+					i.components.sonar:SetOnRadar(false)
+					break
+				end
+			end
+		end
+		Speak(get_minimap_icon_name(inst) .. " sonar " .. (was_activated and "active" or "passive"))
+		-- to do: play toggle sound
 	end)
 end
 
