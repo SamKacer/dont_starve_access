@@ -1,4 +1,5 @@
-local PING_COOLDOWN = 2
+local CONSTANT_PING_COOLDOWN = 2
+local DECAYING_BASE_COOLDOWN = 5
 local MAX_PING_COOLDOWN = 25
 local FREQUENCY_DECAY_RATE = 1.7
 
@@ -79,11 +80,11 @@ function Sonar:OnUpdate(dt)
 		else
 			-- ping frequency is constant for hostiles and decays over time for others
 			if self.decay_frequency then
-				self.cooldown = PING_COOLDOWN * FREQUENCY_DECAY_RATE ^ self.ping_count
+				self.cooldown = DECAYING_BASE_COOLDOWN * FREQUENCY_DECAY_RATE ^ self.ping_count
 				self.cooldown = math.min(self.cooldown, MAX_PING_COOLDOWN)
 				self.ping_count = self.ping_count + 1
 			else
-				self.cooldown = PING_COOLDOWN
+				self.cooldown = CONSTANT_PING_COOLDOWN
 			end
 		end
 		self.last_ping_position = self.inst:GetPosition()
